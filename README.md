@@ -12,7 +12,7 @@ OmniDash puts your Xbox 360 on your phone. It is an Android app for consoles run
 - **Store**: search the game catalog and send titles to the download queue on your PC.
 - **Queue**: follow progress, retry failed jobs, and clear finished ones.
 - **Console games**: browse what is installed on the console and jump to its folder.
-- **Files**: upload, download, rename, and delete files over FTP. FTP has to be enabled in Omni360 first.
+- **Files**: browse, upload, download, rename, move, copy, merge, and delete files and folders (including non-empty folders) over FTP. FTP has to be enabled in Omni360 first.
 - **Updates**: update OmniDash and the PC helper from GitHub Releases.
 
 The interface is available in 11 languages: English, Polish, German, Spanish, French, Hungarian, Italian, Portuguese (Brazil), Russian, Turkish, and Chinese (Simplified). English is the default.
