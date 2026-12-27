@@ -1,10 +1,10 @@
-# OmniDash Dev: kierunek redesignu
+# OmniDash: system wizualny
 
-Dokument na podstawie audytu `DESIGN-AUDIT.md`, katalogu avoid-ai-design, wskazówek superdesign i biblioteki Kinetics (kinetics.colorion.co). Obowiązuje wersję Dev (`org.omnidash.demo`, `DEMO_BUILD`). Produkcyjnego `0.2.4` nie zmieniamy.
+Opis kierunku i zasad wizualnych aktualnej aplikacji, zarówno w wersji demo, jak i produkcyjnej (`0.2.12`). Powstał na podstawie audytu wyglądu, katalogu avoid-ai-design, wskazówek superdesign i biblioteki Kinetics (kinetics.colorion.co).
 
 ## Kierunek: panel konsoli, nie dashboard z kafelkami
 
-Telefon ma być pilotem do konsoli Xbox 360, którą widzisz w pokoju. Ekran pokazuje przede wszystkim to, co konsola robi teraz, a resztę chowa w spokojną listę. Marka Omni360 zostaje: ciemne tło i zieleń Xbox. Zieleń przestaje być tłem i ozdobą, zaczyna znaczyć stan. W wersji Dev typografia to IBM Plex Sans (tekst) i IBM Plex Mono (dane techniczne). Inter i Space Grotesk zostają tylko w wersji produkcyjnej.
+Telefon ma być pilotem do konsoli Xbox 360, którą widzisz w pokoju. Ekran pokazuje przede wszystkim to, co konsola robi teraz, a resztę chowa w spokojną listę. Marka Omni360 zostaje: ciemne tło i zieleń Xbox. Zieleń przestaje być tłem i ozdobą, zaczyna znaczyć stan. Typografia to IBM Plex Sans (tekst) i IBM Plex Mono (dane techniczne). Ikony pochodzą z Solar Linear (`icons.d2studio.dev`).
 
 ## Zasady widoczne na ekranie
 
@@ -16,6 +16,7 @@ Telefon ma być pilotem do konsoli Xbox 360, którą widzisz w pokoju. Ekran pok
 6. Liczby, które coś znaczą, pokazujemy raz i w kontekście. Rząd czterech kafelków KPI (Home, Kolejka) zastępuje jedna linia stanu.
 7. Poziome filtry mają widoczną krawędź następnego elementu i podpowiedź przewijania, a etykiety nie łamią się w środku wyrazu.
 8. Typografia: IBM Plex Sans na cały tekst (tytuły Bold, śródtytuły SemiBold, opisy Regular), IBM Plex Mono Medium na dane liczbowe: temperatury, pamięć, rozmiary, procenty i liczniki.
+9. Filtry, przyciski i małe akcje wyglądają jak smukłe pastylki z pełnym zaokrągleniem, bez białej obwódki po naciśnięciu lub na fokusie.
 
 ## Paleta (propozycja tokenów)
 
@@ -38,23 +39,27 @@ Neutralne szarości są lekko ciepłe i zielonkawe, żeby pasowały do grafitu, 
 ## Promienie i odstępy
 
 - Duże powierzchnie: 18, a nie 20 z cieniem i squircle na wszystkim.
-- Karty gier w sklepie: 14. Wiersze list: 14. Chipy filtrów: 10, nie pigułki.
+- Karty gier w sklepie: 14. Wiersze list: 14.
+- Filtry, przyciski i małe akcje: pełny pill i smuklejsza wysokość, spójna z dolną nawigacją.
 - Squircle tylko na logo i awatarze, nie na każdej karcie.
 - Odstępy w rytmie 4/8/12/16/24/32, z większym światłem między sekcjami niż wewnątrz.
 
-## Ruch z Kinetics (tylko tam, gdzie komunikuje)
+## Ruch
 
-Biblioteka Kinetics daje 162 wzorce ruchu. Bierzemy cztery, nie wszystkie:
+Z Kinetics bierzemy tylko wzorce, które komunikują zmianę stanu:
 
-| Wzorzec z Kinetics | Gdzie w OmniDash | Wartości |
+| Wzorzec | Gdzie w OmniDash | Wartości |
 |---|---|---|
 | Push Button | przyciski główne i „Dodaj do kolejki” | dół o 4 px przy wciśnięciu, 60 ms, krawędź znika |
-| Tab Pill Glide | dolna nawigacja i filtry | podświetlenie przesuwa się między zakładkami, cubic-bezier(0.65, 0, 0.35, 1), 0.4 s |
-| Toast Overshoot | potwierdzenia „Dodano do kolejki” | wysuwa się z dołu z lekkim przestrzeleniem, cubic-bezier(0.18, 1.25, 0.4, 1), 0.55 s |
-| Number Counter | postęp pobierania, temperatura | cyfra podskakuje o 1.2 przy zmianie, tylko gdy wartość naprawdę się zmienia |
+| Tab Pill Glide | dolna nawigacja i filtry | pływająca kapsuła z aktywną ikoną i etykietą przesuwa się między zakładkami, 0,4 s |
+| Notification Slide-in | powiadomienia | wjeżdżają z górnej krawędzi i sprężyście osiadają |
+| Toast Overshoot | potwierdzenia „Dodano do kolejki” | wysuwa się z dołu z lekkim przestrzeleniem, 0,55 s |
+| Swipe to Reveal | tablety zadań w Kolejce | przesunięcie w lewo odsłania „Usuń”, a dla błędu także „Ponów”; próg 50%, jedno otwarte zadanie, dotknięcie przełącza, usunięcie wymaga potwierdzenia Tak/Nie |
+| Number Counter | postęp pobierania, temperatura | cyfra podskakuje o 1,2 przy zmianie, tylko gdy wartość naprawdę się zmienia |
 
 - Panel, który się rozwija, używa cubic-bezier(0.16, 1, 0.3, 1) 0.45 s, bez sprężyny.
-- `reduce_motion` wyłącza podskoki i overshoot, zostaje zwykłe przejście.
+- Aktywna ikona w dolnym menu lekko rośnie przy przełączeniu zakładki.
+- `reduce_motion` wyłącza podskoki, overshoot i animacje ikon, zostaje zwykłe przejście.
 - Zakaz: falowanie tekstu, obracające się kostki, magnetyczne przyciski, animowane tła.
 
 ## Ekran po ekranie
@@ -62,8 +67,8 @@ Biblioteka Kinetics daje 162 wzorce ruchu. Bierzemy cztery, nie wszystkie:
 **Home**
 - Na górze pasek: nazwa, a obok po prawej przełącznik konsoli (Online/Demo) i zębatka.
 - Główny bohater to jedna karta stanu: duża nazwa gry na konsoli, pod nią linia pamięci i cztery odczyty temperatur jedno obok drugiego, bez czterech kafelków.
-- Pod nią pasek kolejki: „Castle Crashers 40%” z kreskowym postępem i przyciskiem Otwórz.
-- Liczniki Ready/W trakcie/Oczekuje/Błędy jako jedna linia tekstu, nie cztery karty.
+- Pod nią pasek kolejki: „Castle Crashers 40%” z podzielonym paskiem postępu i przyciskiem Otwórz.
+- Liczniki Ready, W trakcie, Oczekuje i Błędy jako jedna linia tekstu, nie cztery karty.
 
 **Sklep**
 - Nagłówek z licznikiem gier i sortowaniem jako zwykły tekst po prawej.
@@ -72,12 +77,13 @@ Biblioteka Kinetics daje 162 wzorce ruchu. Bierzemy cztery, nie wszystkie:
 
 **Kolejka**
 - Liczniki jako jedna linia pod tytułem.
-- Każde zadanie to wiersz: nazwa, pasek postępu, stan tekstem, menu trzech kropek. Przyciski „Usuń z kolejki” schowane w menu, nie w każdym wierszu.
-- Aktywny transfer jako pierwszy wiersz z większym paskiem.
+- Każde zadanie to osobna, zaokrąglona tabletka: nazwa, pasek postępu i stan tekstem. Bez pierścieni postępu i bez menu trzech kropek.
+- Przesunięcie tabletki w lewo odsłania „Usuń” (84 dp). Zadanie z błędem odsłania „Ponów” i „Usuń” (168 dp). Po wybraniu „Usuń” pojawia się potwierdzenie Tak/Nie.
+- Aktywny transfer jako pierwsza tabletka z większym paskiem.
 
 **Gry**
 - Lista wierszy: ikona gry bez tła, nazwa, typ i ID, folder po prawej. Bez kwadratowych chipów.
-- Pasek filtrów naprawiony: pełna nazwa, przewijanie z podpowiedzią.
+- Pasek filtrów z pełną nazwą i przewijaniem z podpowiedzią.
 
 **Pliki**
 - Nagłówek: tytuł, ścieżka, potem jeden przycisk „Dodaj” z menu (folder, upload). Odświeżanie w menu. Zębatka zostaje jedna.
@@ -88,18 +94,12 @@ Biblioteka Kinetics daje 162 wzorce ruchu. Bierzemy cztery, nie wszystkie:
 - Karty tylko dla trzech grup: Język, Aplikacja, Połączenie. Nagłówki normalnymi zdaniami.
 
 **Kreator**
-- Bez trzech slajdów z ikonkami w kwadratach. Jeden ekran powitalny: logo, zdanie, co robi aplikacja jako krótka lista, przycisk. Krok języka i QR zostają.
+- Powitanie z logo, wyśrodkowanym tekstem i przyciskiem „Get started” przypiętym do dołu.
+- Domyślny język to English. Krok QR ma ikonę `qr-code` Line Duotone z icons.d2studio.dev, powiększoną do 108.
+- Ręczne wpisanie adresu i tokenu otwiera połączenie w kreatorze, a strzałka wstecz wraca do kroku QR.
 
-## Kolejność wdrożenia w Dev
+## Stan i granice
 
-1. Tokeny w `theme.blood`: paleta, promienie, typografia, brak squircle na kartach.
-2. Home i dolna nawigacja (Tab Pill Glide, Push Button).
-3. Sklep, Kolejka, Gry, Pliki: wiersze zamiast kart, naprawa filtrów i łamania tekstu.
-4. Ustawienia i kreator.
-5. Zrzuty PL i EN z emulatora, `blood check --all-errors`, `blood test --engine vm`, porównanie z audytem.
-
-## Czego nie robimy
-
+- Zasady są wdrożone w aktualnej aplikacji. Nowe ekrany i poprawki powinny ich przestrzegać.
 - Nie kopiujemy kolorów ani animacji z Kinetics jeden do jednego, bierzemy tylko wzorce ruchu pasujące do pilota.
-- Nie zmieniamy logiki, danych demo ani działania przycisków.
-- Nie ruszamy produkcyjnej wersji `0.2.4` ani wydań na GitHubie.
+- Zmiany logiki, dane demo i działanie przycisków opisują kod i testy, nie ten dokument.

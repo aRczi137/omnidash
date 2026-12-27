@@ -140,7 +140,7 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                         if online_c {
                             v.text("np", tr(s.lang, "now_playing"), v.style(ts_eyebrow(DC_MUTED)))
                             if s.console_title.len() > 0u64 {
-                                v.text_box("gt", s.console_title, .Fill, .Hug, v.style(ts_disp(28.0, DC_TEXT)))
+                                v.text_box("gt", console_title_label(s.lang, s.console_title), .Fill, .Hug, v.style(ts_disp(28.0, DC_TEXT)))
                             } else {
                                 v.text_box("gt", tr(s.lang, "title_unavail"), .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_MUTED)))
                             }
@@ -350,7 +350,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                                 v.text("l", tr(s.lang, "now_playing"), v.style(ts_eyebrow(TC_LIME)))
                             }
                             if s.console_title.len() > 0u64 {
-                                v.text("gt", s.console_title, v.style(ts_text(17.0, F_SEMI, TC_TEXT)))
+                                v.text("gt", console_title_label(s.lang, s.console_title), v.style(ts_text(17.0, F_SEMI, TC_TEXT)))
                             } else {
                                 v.text_box("gt", tr(s.lang, "title_unavail"), .Fill, .Hug, v.style(ts_text(12.5, F_MED, TC_MUTED)))
                             }

@@ -72,10 +72,6 @@ def main() -> None:
         backups[f] = f.read_bytes()
     so_bak = so_path.read_bytes() if so_path.exists() else None
 
-    demo_fonts = WD / "android" / "demo-assets" / "fonts"
-    assets_fonts = WD / "android" / "assets" / "fonts"
-    copied_fonts: list[Path] = []
-
     flag_txt = backups[flag].decode("utf-8")
     if "const DEMO_BUILD: bool = false" not in flag_txt:
         sys.exit("demo.blood is missing 'const DEMO_BUILD: bool = false'")
@@ -114,17 +110,6 @@ def main() -> None:
             encoding="utf-8", newline="\n",
         )
 
-        # IBM Plex fonts are production assets now; copy only any missing demo font.
-        if demo_fonts.is_dir():
-            assets_fonts.mkdir(parents=True, exist_ok=True)
-            for src in sorted(demo_fonts.iterdir()):
-                if src.is_file():
-                    dst = assets_fonts / src.name
-                    if dst.exists():
-                        continue
-                    shutil.copy2(src, dst)
-                    copied_fonts.append(dst)
-
         rd.run([str(rd.BLOOD), "check", "--all-errors"], cwd=WD)
         rd.run([str(rd.BLOOD), "build", "omnidash.main", "--emit", "cdylib", "--target", "android-arm64", "-o", "libomnidash.so"], cwd=WD)
 
@@ -152,8 +137,6 @@ def main() -> None:
             f.write_bytes(data)
         if so_bak is not None:
             so_path.write_bytes(so_bak)
-        for dst in copied_fonts:
-            dst.unlink(missing_ok=True)
         rd.run([str(rd.BLOOD), "check", "--all-errors"], cwd=WD, check=False)
 
 

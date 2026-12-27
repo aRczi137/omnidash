@@ -893,6 +893,15 @@ fn console_label(lang: str, state: str) -> str {
     else { tr(lang, "con_unknown") }
 }
 
+// XBDM reports the dashboard's executable path while Omni360 is on its home screen.
+fn console_title_label(lang: str, raw: str) -> str {
+    let low = ascii_lower(raw.trim())
+    if low.ends_with("\\omni360.xex") || low.ends_with("/omni360.xex") {
+        return tr(lang, "console_home")
+    }
+    raw.clone()
+}
+
 priv fn console_color(state: str) -> u32 {
     if state == C_ONLINE { CLR_GREEN_TEXT }
     else if state == C_IDLE { CLR_WARN }
@@ -1612,6 +1621,14 @@ test "valid helper JSON becomes online helper and console state" {
     assert res.console_address == "192.168.1.50" && res.console_version == "0.23.0" && res.console_protocol == 2u64
     assert res.console_title == "" && !res.mem_present && !res.temps_present
     assert res.queue_total == 0i64 && !res.qcur_present
+}
+
+test "dashboard executable path is shown as Home" {
+    let path = "\\Device\\Harddisk0\\Partition1\\apps\\omni360\\Omni360.xex"
+    assert console_title_label("en-ca", path) == "Home"
+    assert console_title_label("pl", "\\Device\\Harddisk0\\Partition1\\apps\\omni360\\OMNI360.XEX") == "Ekran główny"
+    assert console_title_label("en-ca", "Halo 3") == "Halo 3"
+    assert console_title_label("en-ca", "/apps/omni360/omni360.xex") == "Home"
 }
 
 test "dashboard telemetry and queue fields parse when present" {

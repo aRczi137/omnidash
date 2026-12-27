@@ -279,6 +279,7 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("home_no_helper")
     v.push("home_wait_console")
     v.push("now_playing")
+    v.push("console_home")
     v.push("title_unavail")
     v.push("ram_label")
     v.push("ram_free_of")
@@ -619,6 +620,7 @@ fn tr_en(key: str) -> str {
     if key == "home_no_helper" { return "No helper" }
     if key == "home_wait_console" { return "Helper connected. Waiting for console check-in (up to 30 s)." }
     if key == "now_playing" { return "NOW ON CONSOLE" }
+    if key == "console_home" { return "Home" }
     if key == "title_unavail" { return "Title unavailable (console not answering XBDM)" }
     if key == "ram_label" { return "RAM" }
     if key == "ram_free_of" { return "Free {1} of {2} MB" }
@@ -959,6 +961,7 @@ fn tr_pl(key: str) -> str {
     if key == "home_no_helper" { return "Brak helpera" }
     if key == "home_wait_console" { return "Helper połączony. Oczekuję na meldunek konsoli (do 30 s)." }
     if key == "now_playing" { return "TERAZ NA KONSOLI" }
+    if key == "console_home" { return "Ekran główny" }
     if key == "title_unavail" { return "Tytuł niedostępny (konsola nie odpowiada po XBDM)" }
     if key == "ram_label" { return "Pamięć RAM" }
     if key == "ram_free_of" { return "Wolne {1} z {2} MB" }
@@ -1299,6 +1302,7 @@ fn tr_de(key: str) -> str {
     if key == "home_no_helper" { return "Kein Helper" }
     if key == "home_wait_console" { return "Helper verbunden. Warte auf Meldung der Konsole (bis zu 30 s)." }
     if key == "now_playing" { return "JETZT AUF DER KONSOLE" }
+    if key == "console_home" { return "Startbildschirm" }
     if key == "title_unavail" { return "Titel nicht verfügbar (Konsole antwortet nicht per XBDM)" }
     if key == "ram_label" { return "RAM-Speicher" }
     if key == "ram_free_of" { return "Frei {1} von {2} MB" }
@@ -1639,6 +1643,7 @@ fn tr_es(key: str) -> str {
     if key == "home_no_helper" { return "Sin helper" }
     if key == "home_wait_console" { return "Helper conectado. Esperando señal de la consola (hasta 30 s)." }
     if key == "now_playing" { return "AHORA EN LA CONSOLA" }
+    if key == "console_home" { return "Inicio" }
     if key == "title_unavail" { return "Título no disponible (la consola no responde por XBDM)" }
     if key == "ram_label" { return "Memoria RAM" }
     if key == "ram_free_of" { return "Libre {1} de {2} MB" }
@@ -1979,6 +1984,7 @@ fn tr_fr(key: str) -> str {
     if key == "home_no_helper" { return "Pas d'assistant" }
     if key == "home_wait_console" { return "Assistant connecté. En attente du signalement de la console (jusqu'à 30 s)." }
     if key == "now_playing" { return "EN COURS SUR LA CONSOLE" }
+    if key == "console_home" { return "Accueil" }
     if key == "title_unavail" { return "Titre indisponible (la console ne répond pas en XBDM)" }
     if key == "ram_label" { return "Mémoire RAM" }
     if key == "ram_free_of" { return "Libre {1} sur {2} Mo" }
@@ -2319,6 +2325,7 @@ fn tr_hu(key: str) -> str {
     if key == "home_no_helper" { return "Nincs helper" }
     if key == "home_wait_console" { return "Helper csatlakozva. Várakozás a konzol jelentésére (max. 30 s)." }
     if key == "now_playing" { return "MOST A KONZOLON" }
+    if key == "console_home" { return "Főképernyő" }
     if key == "title_unavail" { return "Cím nem elérhető (a konzol nem válaszol XBDM-en)" }
     if key == "ram_label" { return "RAM memória" }
     if key == "ram_free_of" { return "Szabad {1} / {2} MB" }
@@ -2659,6 +2666,7 @@ fn tr_it(key: str) -> str {
     if key == "home_no_helper" { return "Nessun helper" }
     if key == "home_wait_console" { return "Helper connesso. In attesa della console (fino a 30 s)." }
     if key == "now_playing" { return "ORA SULLA CONSOLE" }
+    if key == "console_home" { return "Home" }
     if key == "title_unavail" { return "Titolo non disponibile (la console non risponde via XBDM)" }
     if key == "ram_label" { return "Memoria RAM" }
     if key == "ram_free_of" { return "Liberi {1} di {2} MB" }
@@ -2999,6 +3007,7 @@ fn tr_pt(key: str) -> str {
     if key == "home_no_helper" { return "Sem helper" }
     if key == "home_wait_console" { return "Helper conectado. Aguardando o console (até 30 s)." }
     if key == "now_playing" { return "AGORA NO CONSOLE" }
+    if key == "console_home" { return "Início" }
     if key == "title_unavail" { return "Título indisponível (console não responde via XBDM)" }
     if key == "ram_label" { return "Memória RAM" }
     if key == "ram_free_of" { return "Livre {1} de {2} MB" }
@@ -3339,6 +3348,7 @@ fn tr_ru(key: str) -> str {
     if key == "home_no_helper" { return "Нет помощника" }
     if key == "home_wait_console" { return "Помощник подключён. Ожидание сигнала консоли (до 30 с)." }
     if key == "now_playing" { return "СЕЙЧАС НА КОНСОЛИ" }
+    if key == "console_home" { return "Главная" }
     if key == "title_unavail" { return "Название недоступно (консоль не отвечает по XBDM)" }
     if key == "ram_label" { return "Память RAM" }
     if key == "ram_free_of" { return "Свободно {1} из {2} МБ" }
@@ -3679,6 +3689,7 @@ fn tr_tr(key: str) -> str {
     if key == "home_no_helper" { return "Yardımcı yok" }
     if key == "home_wait_console" { return "Yardımcı bağlandı. Konsolun bildirmesi bekleniyor (30 sn'ye kadar)." }
     if key == "now_playing" { return "ŞU AN KONSOLDA" }
+    if key == "console_home" { return "Ana ekran" }
     if key == "title_unavail" { return "Başlık alınamadı (konsol XBDM'ye yanıt vermiyor)" }
     if key == "ram_label" { return "RAM belleği" }
     if key == "ram_free_of" { return "Boş {1} / {2} MB" }
@@ -4019,6 +4030,7 @@ fn tr_zh(key: str) -> str {
     if key == "home_no_helper" { return "未找到助手" }
     if key == "home_wait_console" { return "助手已连接。正在等待主机上线报告（最多 30 秒）。" }
     if key == "now_playing" { return "主机当前运行" }
+    if key == "console_home" { return "主页" }
     if key == "title_unavail" { return "标题不可用（主机未响应 XBDM）" }
     if key == "ram_label" { return "内存 RAM" }
     if key == "ram_free_of" { return "可用 {1} / 共 {2} MB" }
