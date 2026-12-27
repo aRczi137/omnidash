@@ -1237,7 +1237,11 @@ impl ui.App<Msg> for Model {
             v.col("app", ui.Box { w: .Fill, h: .Fill, style: clear_st }) { mut v =>
                 v.col("screen", ui.Box { w: .Fill, h: .Fill, style: clear_st }) { mut v =>
                     if !s.onboarded {
-                        draw_onboarding(s, mut v)
+                        if s.settings_open {
+                            draw_settings_screen(s, mut v)
+                        } else {
+                            draw_onboarding(s, mut v)
+                        }
                     } else if s.settings_open {
                         draw_settings_screen(s, mut v)
                     } else if s.tab == 0u64 {
