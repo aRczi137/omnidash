@@ -1,6 +1,6 @@
 namespace omnidash
 
-// Generated from the translation catalog (306 keys x 11 languages).
+// Generated from the translation catalog (307 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
 // Default language is en-ca (English (Canada)), matching the dashboard.
 const DEFAULT_LANG: str = "en-ca"
@@ -441,6 +441,7 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("tile_errs")
     v.push("sec_update")
     v.push("upd_cur_ver")
+    v.push("upd_up_to_date_ver")
     v.push("upd_auto_t")
     v.push("upd_auto_s")
     v.push("upd_check_btn")
@@ -751,6 +752,7 @@ fn tr_en(key: str) -> str {
     if key == "tile_errs" { return "Errors" }
     if key == "sec_update" { return "Updates" }
     if key == "upd_cur_ver" { return "App version: {1}" }
+    if key == "upd_up_to_date_ver" { return "Version {1} is up to date." }
     if key == "upd_auto_t" { return "Download new versions automatically" }
     if key == "upd_auto_s" { return "Phone checks through the PC helper and downloads ready updates on Wi-Fi. Installing always asks for confirmation." }
     if key == "upd_check_btn" { return "Check for updates" }
@@ -1061,6 +1063,7 @@ fn tr_pl(key: str) -> str {
     if key == "tile_errs" { return "Błędy" }
     if key == "sec_update" { return "Aktualizacje" }
     if key == "upd_cur_ver" { return "Wersja aplikacji: {1}" }
+    if key == "upd_up_to_date_ver" { return "Masz najnowszą wersję ({1})." }
     if key == "upd_auto_t" { return "Automatycznie pobieraj nowe wersje" }
     if key == "upd_auto_s" { return "Telefon sprawdza przez helper na PC i pobiera gotowe aktualizacje przez Wi-Fi. Instalacja zawsze wymaga potwierdzenia." }
     if key == "upd_check_btn" { return "Sprawdź aktualizacje" }
@@ -1371,6 +1374,7 @@ fn tr_de(key: str) -> str {
     if key == "tile_errs" { return "Fehler" }
     if key == "sec_update" { return "Aktualisierungen" }
     if key == "upd_cur_ver" { return "App-Version: {1}" }
+    if key == "upd_up_to_date_ver" { return "Version {1} ist aktuell." }
     if key == "upd_auto_t" { return "Neue Versionen automatisch herunterladen" }
     if key == "upd_auto_s" { return "Das Telefon prüft über den PC-Helper und lädt bereite Updates per WLAN. Die Installation erfordert immer eine Bestätigung." }
     if key == "upd_check_btn" { return "Nach Updates suchen" }
@@ -1681,6 +1685,7 @@ fn tr_es(key: str) -> str {
     if key == "tile_errs" { return "Errores" }
     if key == "sec_update" { return "Actualizaciones" }
     if key == "upd_cur_ver" { return "Versión de la aplicación: {1}" }
+    if key == "upd_up_to_date_ver" { return "La versión {1} está actualizada." }
     if key == "upd_auto_t" { return "Descargar nuevas versiones automáticamente" }
     if key == "upd_auto_s" { return "El teléfono comprueba mediante el asistente de PC y descarga las actualizaciones por Wi-Fi. La instalación siempre pide confirmación." }
     if key == "upd_check_btn" { return "Buscar actualizaciones" }
@@ -1991,6 +1996,7 @@ fn tr_fr(key: str) -> str {
     if key == "tile_errs" { return "Erreurs" }
     if key == "sec_update" { return "Mises à jour" }
     if key == "upd_cur_ver" { return "Version de l'application : {1}" }
+    if key == "upd_up_to_date_ver" { return "La version {1} est à jour." }
     if key == "upd_auto_t" { return "Télécharger automatiquement les nouvelles versions" }
     if key == "upd_auto_s" { return "Le téléphone vérifie via l'assistant PC et télécharge les mises à jour par Wi-Fi. L'installation demande toujours confirmation." }
     if key == "upd_check_btn" { return "Rechercher des mises à jour" }
@@ -2301,6 +2307,7 @@ fn tr_hu(key: str) -> str {
     if key == "tile_errs" { return "Hibák" }
     if key == "sec_update" { return "Frissítések" }
     if key == "upd_cur_ver" { return "Alkalmazás verziója: {1}" }
+    if key == "upd_up_to_date_ver" { return "A(z) {1} verzió naprakész." }
     if key == "upd_auto_t" { return "Új verziók automatikus letöltése" }
     if key == "upd_auto_s" { return "A telefon a PC-segédprogramon keresztül ellenőriz és Wi-Fi-n letölti a kész frissítéseket. A telepítés mindig megerősítést kér." }
     if key == "upd_check_btn" { return "Frissítések keresése" }
@@ -2611,6 +2618,7 @@ fn tr_it(key: str) -> str {
     if key == "tile_errs" { return "Errori" }
     if key == "sec_update" { return "Aggiornamenti" }
     if key == "upd_cur_ver" { return "Versione dell'app: {1}" }
+    if key == "upd_up_to_date_ver" { return "La versione {1} è aggiornata." }
     if key == "upd_auto_t" { return "Scarica automaticamente le nuove versioni" }
     if key == "upd_auto_s" { return "Il telefono controlla tramite l'helper PC e scarica gli aggiornamenti pronti via Wi-Fi. L'installazione richiede sempre conferma." }
     if key == "upd_check_btn" { return "Controlla aggiornamenti" }
@@ -2921,6 +2929,7 @@ fn tr_pt(key: str) -> str {
     if key == "tile_errs" { return "Erros" }
     if key == "sec_update" { return "Atualizações" }
     if key == "upd_cur_ver" { return "Versão do app: {1}" }
+    if key == "upd_up_to_date_ver" { return "A versão {1} está atualizada." }
     if key == "upd_auto_t" { return "Baixar novas versões automaticamente" }
     if key == "upd_auto_s" { return "O telefone verifica pelo helper do PC e baixa atualizações prontas no Wi-Fi. A instalação sempre pede confirmação." }
     if key == "upd_check_btn" { return "Verificar atualizações" }
@@ -3231,6 +3240,7 @@ fn tr_ru(key: str) -> str {
     if key == "tile_errs" { return "Ошибки" }
     if key == "sec_update" { return "Обновления" }
     if key == "upd_cur_ver" { return "Версия приложения: {1}" }
+    if key == "upd_up_to_date_ver" { return "Версия {1} актуальна." }
     if key == "upd_auto_t" { return "Автоматически скачивать новые версии" }
     if key == "upd_auto_s" { return "Телефон проверяет через помощник на ПК и скачивает готовые обновления по Wi-Fi. Установка всегда требует подтверждения." }
     if key == "upd_check_btn" { return "Проверить обновления" }
@@ -3541,6 +3551,7 @@ fn tr_tr(key: str) -> str {
     if key == "tile_errs" { return "Hatalar" }
     if key == "sec_update" { return "Güncellemeler" }
     if key == "upd_cur_ver" { return "Uygulama sürümü: {1}" }
+    if key == "upd_up_to_date_ver" { return "{1} sürümü güncel." }
     if key == "upd_auto_t" { return "Yeni sürümleri otomatik indir" }
     if key == "upd_auto_s" { return "Telefon, PC yardımcısı üzerinden kontrol eder ve hazır güncellemeleri Wi-Fi ile indirir. Kurulum her zaman onay ister." }
     if key == "upd_check_btn" { return "Güncellemeleri kontrol et" }
@@ -3851,6 +3862,7 @@ fn tr_zh(key: str) -> str {
     if key == "tile_errs" { return "错误" }
     if key == "sec_update" { return "更新" }
     if key == "upd_cur_ver" { return "应用版本：{1}" }
+    if key == "upd_up_to_date_ver" { return "版本 {1} 已是最新。" }
     if key == "upd_auto_t" { return "自动下载新版本" }
     if key == "upd_auto_s" { return "手机通过电脑助手检查并通过 Wi-Fi 下载已准备好的更新。安装始终需要确认。" }
     if key == "upd_check_btn" { return "检查更新" }

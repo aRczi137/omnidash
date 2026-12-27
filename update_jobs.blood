@@ -32,7 +32,10 @@ fn update_status_line(s: Model) -> str {
     if s.update_phase == "phone_downloading" { return tr1(s.lang, "upd_phone_dl", "${s.update_pct}") }
     if s.update_phase == "ready" && s.update_apk_local { return tr1(s.lang, "upd_ready_t", s.update_latest_name) }
     if s.update_phase == "error" { return update_error_text(s.lang, s.update_err_code) }
-    if s.update_phase == "up_to_date" { return tr(s.lang, "upd_up_to_date") }
+    if s.update_phase == "up_to_date" {
+        if s.update_latest_name.len() > 0u64 { return tr1(s.lang, "upd_up_to_date_ver", s.update_latest_name) }
+        return tr(s.lang, "upd_up_to_date")
+    }
     if s.update_available { return tr1(s.lang, "upd_avail", s.update_latest_name) }
     ""
 }
