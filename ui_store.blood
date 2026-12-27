@@ -133,7 +133,7 @@ fn draw_store_dev(s: Model, mut v: ui.View<Msg>) {
                 v.row("key_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 14.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.3)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
                     ui_icon(mut v, "ic", IC_KEY, 18.0, DC_WARN)
                     v.text_box("kt", tr(s.lang, "store_keys_banner"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT)))
-                    v.button_box("kbtn", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: dev_min48(32.0) }, v.style(ts_btn_secondary()), .KeysOpen)
+                    dev_btn_secondary(mut v, "kbtn", tr(s.lang, "keys_enter_btn"), .Hug, dev_min48(32.0), .KeysOpen)
                 }
             }
         }
@@ -143,8 +143,8 @@ fn draw_store_dev(s: Model, mut v: ui.View<Msg>) {
                 if s.store_error.len() > 0u64 && s.store_items.len() == 0u64 {
                     v.col("err", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(dev_card_style()) }) { mut v =>
                         uc_empty_card_inner(mut v, IC_WARN_CIRCLE, tr(s.lang, "store_unavail"), s.store_error)
-                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .StoreRetry)
-                        v.button_box("set", tr(s.lang, "conn_settings"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, 44.0, .StoreRetry)
+                        dev_btn_secondary(mut v, "set", tr(s.lang, "conn_settings"), .Fill, 42.0, .OpenSettings)
                     }
                 } else if (s.store_items.len() == 0u64 || (DEMO_BUILD && demo_store_count(s) == 0i64)) && !s.store_loading {
                     uc_empty_card(mut v, "empty", IC_SEARCH, tr(s.lang, "store_empty_t"), tr(s.lang, "store_empty_b"))
@@ -226,14 +226,14 @@ fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
                 }
                 v.text("cnt", cnt_str, v.style(ts_text(12.0, F_MED, TC_MUTED)))
                 v.space()
-                v.button_box("sort", if s.store_sort == "name" { tr(s.lang, "sort_name") } else { tr(s.lang, "sort_size") }, .Hug, .Fixed { pt: 30.0 }, v.style(ts_btn_ghost()), .StoreSortToggle)
+                dev_btn_ghost(mut v, "sort", if s.store_sort == "name" { tr(s.lang, "sort_name") } else { tr(s.lang, "sort_size") }, .Hug, 30.0, .StoreSortToggle)
             }
 
             if !s.store_keys_saved && s.store_loaded_once {
                 v.row("key_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(TINT_AMBER_BG)), radius: 14.0, border_w: 1.0, border: .Some(tca(TC_WARN, 0.25)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
                     ui_icon(mut v, "ic", IC_KEY, 18.0, TC_AMBER_TXT)
                     v.text_box("kt", tr(s.lang, "store_keys_banner"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_TEXT)))
-                    v.button_box("kbtn", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_secondary()), .KeysOpen)
+                    dev_btn_secondary(mut v, "kbtn", tr(s.lang, "keys_enter_btn"), .Hug, 32.0, .KeysOpen)
                 }
             }
         }
@@ -245,8 +245,8 @@ fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
                 if s.store_error.len() > 0u64 && s.store_items.len() == 0u64 {
                     v.col("err", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(ts_card()) }) { mut v =>
                         uc_empty_card_inner(mut v, IC_WARN_CIRCLE, tr(s.lang, "store_unavail"), s.store_error)
-                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .StoreRetry)
-                        v.button_box("set", tr(s.lang, "conn_settings"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, 44.0, .StoreRetry)
+                        dev_btn_secondary(mut v, "set", tr(s.lang, "conn_settings"), .Fill, 42.0, .OpenSettings)
                     }
                 } else if (s.store_items.len() == 0u64 || (DEMO_BUILD && demo_store_count(s) == 0i64)) && !s.store_loading {
                     uc_empty_card(mut v, "empty", IC_SEARCH, tr(s.lang, "store_empty_t"), tr(s.lang, "store_empty_b"))
@@ -259,7 +259,7 @@ fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
                 if s.store_loading && s.store_items.len() > 0u64 {
                     v.text_box("loading_more", tr(s.lang, "store_loading_more"), .Fill, .Fixed { pt: 32.0 }, v.style(ts_text(12.0, F_MED, TC_MUTED)))
                 } else if s.store_items.len().to_i64() < shown_total && s.store_items.len() > 0u64 {
-                    v.button_box("more", tr2(s.lang, "store_more", "${s.store_items.len()}", "${s.store_total}"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_secondary()), .StoreMore)
+                    dev_btn_secondary(mut v, "more", tr2(s.lang, "store_more", "${s.store_items.len()}", "${s.store_total}"), .Fill, 46.0, .StoreMore)
                 }
 
                 v.text_box("foot", tr(s.lang, "store_foot"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_MUTED)))
@@ -314,9 +314,9 @@ fn sc_game_card(s: Model, mut v: ui.View<Msg>, i: u64) {
             }
             v.space()
             if it.queued {
-                v.button_box("qbtn", tr(s.lang, "see_queue"), .Hug, .Fixed { pt: 38.0 }, v.style(ts_btn_secondary()), .Tab { ix: 2u64 })
+                dev_btn_secondary(mut v, "qbtn", tr(s.lang, "see_queue"), .Hug, 38.0, .Tab { ix: 2u64 })
             } else {
-                v.button_box("add", if it.discs > 1i64 { tr1(s.lang, "dl_discs_btn", "${it.discs}") } else { tr(s.lang, "dl_btn") }, .Hug, .Fixed { pt: 38.0 }, v.style(ts_btn_primary()), .QueueAdd { id: it.id })
+                dev_btn_primary(mut v, "add", if it.discs > 1i64 { tr1(s.lang, "dl_discs_btn", "${it.discs}") } else { tr(s.lang, "dl_btn") }, .Hug, 38.0, .QueueAdd { id: it.id })
             }
         }
     }

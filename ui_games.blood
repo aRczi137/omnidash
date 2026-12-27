@@ -39,7 +39,7 @@ fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
                 v.describe_heading()
                 v.space()
                 v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
-                    v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: 48.0 }, v.style(ts_btn_ghost()), .GamesRefresh)
+                    dev_btn_ghost(mut v, "refresh", tr(s.lang, "refresh"), .Hug, 48.0, .GamesRefresh)
                     dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
                 }
             }
@@ -87,7 +87,7 @@ fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
                             v.text_box("s2", "2. ${gs2}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
                             v.text_box("s3", "3. ${gs3}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
                         }
-                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .GamesRefresh)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, dev_min48(44.0), .GamesRefresh)
                     }
                 } else if s.games_list.len() == 0u64 && s.games_loaded_once {
                     uc_empty_card(mut v, "empty", IC_PAD, tr(s.lang, "games_empty_t"), tr(s.lang, "games_empty_b"))
@@ -173,7 +173,7 @@ fn draw_games_screen(s: Model, mut v: ui.View<Msg>) {
                             v.text_box("s2", "2. ${gs2}", .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
                             v.text_box("s3", "3. ${gs3}", .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
                         }
-                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .GamesRefresh)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, 44.0, .GamesRefresh)
                     }
                 } else if s.games_list.len() == 0u64 && s.games_loaded_once {
                     uc_empty_card(mut v, "empty", IC_PAD, tr(s.lang, "games_empty_t"), tr(s.lang, "games_empty_b"))

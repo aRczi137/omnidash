@@ -42,13 +42,13 @@ fn draw_files_dev(s: Model, mut v: ui.View<Msg>) {
                     v.text("title", ptitle, v.style(ts_disp(22.0, DC_TEXT)))
                     v.describe_heading()
                     v.space()
-                    v.button_box("pick_cancel", tr(s.lang, "cancel"), .Hug, .Fixed { pt: dev_min48(36.0) }, v.style(ts_btn_secondary()), .FtpPickCancel)
+                    dev_btn_secondary(mut v, "pick_cancel", tr(s.lang, "cancel"), .Hug, dev_min48(36.0), .FtpPickCancel)
                 } else {
                     v.text("title", tr(s.lang, "nav_files"), v.style(ts_disp(26.0, DC_TEXT)))
                     v.describe_heading()
                     v.space()
                     v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
-                        v.button_box("add", tr(s.lang, "add_btn"), .Hug, .Fixed { pt: dev_min48(36.0) }, v.style(ts_btn_primary_sm()), .FtpAddMenu)
+                        dev_btn_primary_sm(mut v, "add", tr(s.lang, "add_btn"), .Hug, dev_min48(36.0), .FtpAddMenu)
                         dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
                     }
                 }
@@ -77,7 +77,7 @@ fn draw_files_dev(s: Model, mut v: ui.View<Msg>) {
                     v.text_box("pick_hint", tr(s.lang, "pick_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_REG, DC_MUTED)))
                 }
                 let hb_label = if s.ftp_pick_mode == "move" { tr(s.lang, "pick_here_move") } else if s.ftp_pick_mode == "copy" { tr(s.lang, "pick_here_copy") } else { tr(s.lang, "pick_here_merge") }
-                v.button_box("pick_here", hb_label, .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .FtpPickConfirm)
+                dev_btn_primary(mut v, "pick_here", hb_label, .Fill, dev_min48(44.0), .FtpPickConfirm)
             }
         }
 
@@ -95,7 +95,7 @@ fn draw_files_dev(s: Model, mut v: ui.View<Msg>) {
                             v.text_box("s2", tr(s.lang, "ftp_on_xbox"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
                             v.text_box("s3", tr(s.lang, "ftp_login_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT2)))
                         }
-                        v.button_box("retry", tr(s.lang, "refresh"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .FtpRefresh)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "refresh"), .Fill, dev_min48(44.0), .FtpRefresh)
                     }
                 } else if s.ftp_entries.len() == 0u64 && s.ftp_loaded_once {
                     uc_empty_card(mut v, "empty", IC_FOLDER_OPEN, tr(s.lang, "ftp_empty_t"), tr(s.lang, "ftp_empty_b"))
@@ -167,7 +167,7 @@ fn draw_files_screen(s: Model, mut v: ui.View<Msg>) {
                             v.text_box("s2", tr(s.lang, "ftp_on_xbox"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
                             v.text_box("s3", tr(s.lang, "ftp_login_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_TEXT2)))
                         }
-                        v.button_box("retry", tr(s.lang, "refresh"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .FtpRefresh)
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "refresh"), .Fill, 44.0, .FtpRefresh)
                     }
                 } else if s.ftp_entries.len() == 0u64 && s.ftp_loaded_once {
                     uc_empty_card(mut v, "empty", IC_FOLDER_OPEN, tr(s.lang, "ftp_empty_t"), tr(s.lang, "ftp_empty_b"))

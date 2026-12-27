@@ -550,7 +550,7 @@ fn uc_xfer_overlay(s: Model, mut v: ui.View<Msg>) {
             v.row("r2", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
                 v.text("pct", "${s.xfer_pct}%", v.style(ts_text(12.5, F_SEMI, TC_GREEN_TEXT)))
                 v.space()
-                v.button_box("cancel", tr(s.lang, "cancel"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .CancelXfer)
+                dev_btn_ghost(mut v, "cancel", tr(s.lang, "cancel"), .Hug, 32.0, .CancelXfer)
             }
         }
     }

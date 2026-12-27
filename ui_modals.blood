@@ -42,8 +42,8 @@ fn draw_keys_modal(s: Model, mut v: ui.View<Msg>) {
             acc_ed.declare(mut v, "access", acc_lbl, ts_field())
             sec_ed.declare(mut v, "secret", sec_lbl, ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", if DEMO_BUILD { tr(s.lang, "save") } else { tr(s.lang, "m_keys_save") }, .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .KeysSave)
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(44.0), .ModalClose)
+                dev_btn_primary(mut v, "ok", if DEMO_BUILD { tr(s.lang, "save") } else { tr(s.lang, "m_keys_save") }, .Fill, dev_min48(44.0), .KeysSave)
             }
         }
     }
@@ -61,8 +61,8 @@ fn draw_mkdir_modal(s: Model, mut v: ui.View<Msg>) {
             v.text_box("p", tr1(s.lang, "m_in_dir", s.ftp_path), .Fill, .Hug, v.style(ts_text(11.5, F_MED, mcol(DC_MUTED, TC_MUTED))))
             s.mkdir_ed.declare(mut v, "name", tr(s.lang, "ph_folder_name"), ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "create_btn"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .ModalOk)
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(44.0), .ModalClose)
+                dev_btn_primary(mut v, "ok", tr(s.lang, "create_btn"), .Fill, dev_min48(44.0), .ModalOk)
             }
         }
     }
@@ -80,8 +80,8 @@ fn draw_rename_modal(s: Model, mut v: ui.View<Msg>) {
             v.text_box("p", tr1(s.lang, "m_renaming", s.ftp_sel_name), .Fill, .Hug, v.style(ts_text(12.0, F_MED, mcol(DC_MUTED, TC_MUTED))))
             s.rename_ed.declare(mut v, "name", tr(s.lang, "ph_new_name"), ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "save"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .ModalOk)
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(44.0), .ModalClose)
+                dev_btn_primary(mut v, "ok", tr(s.lang, "save"), .Fill, dev_min48(44.0), .ModalOk)
             }
         }
     }
@@ -107,22 +107,22 @@ fn draw_file_modal(s: Model, mut v: ui.View<Msg>) {
             }
             ui_divider(mut v, "d")
             if s.ftp_sel_dir {
-                v.button_box("open", tr(s.lang, "m_open_folder"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_primary()), .FtpOpenSelected)
+                dev_btn_primary(mut v, "open", tr(s.lang, "m_open_folder"), .Fill, dev_min48(45.0), .FtpOpenSelected)
             } else {
-                v.button_box("dl", tr(s.lang, "m_dl_phone"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_primary()), .FtpDownloadSel)
+                dev_btn_primary(mut v, "dl", tr(s.lang, "m_dl_phone"), .Fill, dev_min48(45.0), .FtpDownloadSel)
             }
             if !is_drive_root_path(s.ftp_sel_path) {
                 v.row("mvcp", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                    v.button_box("mv", tr(s.lang, "m_move_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpMoveAsk)
-                    v.button_box("cp", tr(s.lang, "m_copy_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpCopyAsk)
+                    dev_btn_secondary(mut v, "mv", tr(s.lang, "m_move_btn"), .Fill, dev_min48(43.0), .FtpMoveAsk)
+                    dev_btn_secondary(mut v, "cp", tr(s.lang, "m_copy_btn"), .Fill, dev_min48(43.0), .FtpCopyAsk)
                 }
                 if s.ftp_sel_dir {
-                    v.button_box("mg", tr(s.lang, "m_merge_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpMergeAsk)
+                    dev_btn_secondary(mut v, "mg", tr(s.lang, "m_merge_btn"), .Fill, dev_min48(43.0), .FtpMergeAsk)
                 }
-                v.button_box("rn", tr(s.lang, "m_rename_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpRenameAsk)
-                v.button_box("del", if DEMO_BUILD { dtr(s.lang, "demo_remove_from_list") } else { tr(s.lang, "m_del_console") }, .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_danger()), .FtpDeleteAsk)
+                dev_btn_secondary(mut v, "rn", tr(s.lang, "m_rename_btn"), .Fill, dev_min48(43.0), .FtpRenameAsk)
+                dev_btn_danger(mut v, "del", if DEMO_BUILD { dtr(s.lang, "demo_remove_from_list") } else { tr(s.lang, "m_del_console") }, .Fill, dev_min48(43.0), .FtpDeleteAsk)
             }
-            v.button_box("cancel", tr(s.lang, "close"), .Fill, .Fixed { pt: dev_min48(38.0) }, v.style(ts_btn_ghost()), .ModalClose)
+            dev_btn_ghost(mut v, "cancel", tr(s.lang, "close"), .Fill, dev_min48(38.0), .ModalClose)
         }
     }
 }
@@ -156,8 +156,8 @@ fn draw_merge_modal(s: Model, mut v: ui.View<Msg>) {
             v.text_box("dst", ftp_pick_target(s), .Fill, .Hug, v.style(ts_mono(11.5, mcol(DC_MUTED, TC_MUTED))))
             v.text_box("b", tr(s.lang, "m_merge_body"), .Fill, .Hug, v.style(ts_body_wrap(12.5, mcol(DC_TEXT2, TC_TEXT2))))
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "m_merge_btn"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_danger()), .ModalOk)
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(45.0), .ModalClose)
+                dev_btn_danger(mut v, "ok", tr(s.lang, "m_merge_btn"), .Fill, dev_min48(45.0), .ModalOk)
             }
         }
     }
@@ -190,8 +190,8 @@ fn draw_confirm_modal(s: Model, mut v: ui.View<Msg>) {
             }
             v.text_box("b", body_txt, .Fill, .Hug, v.style(ts_body_wrap(12.5, mcol(DC_TEXT2, TC_TEXT2))))
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", if DEMO_BUILD { dtr(s.lang, "demo_remove_short") } else { tr(s.lang, "delete") }, .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_danger()), .ModalOk)
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(45.0), .ModalClose)
+                dev_btn_danger(mut v, "ok", if DEMO_BUILD { dtr(s.lang, "demo_remove_short") } else { tr(s.lang, "delete") }, .Fill, dev_min48(45.0), .ModalOk)
             }
         }
     }

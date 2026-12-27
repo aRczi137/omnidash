@@ -90,10 +90,10 @@ fn draw_settings_dev(s: Model, mut v: ui.View<Msg>) {
                         }
                         v.text_box("qb", tr(s.lang, "sec_qr_sub"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
                         v.row("qbtns", ui.Box { w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
-                            v.button_box("qcam", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: dev_min48(46.0) }, v.style(ts_btn_primary()), .QrScanOpen)
-                            v.button_box("qimg", tr(s.lang, "qr_from_img"), .Fill, .Fixed { pt: dev_min48(46.0) }, v.style(ts_btn_secondary()), .QrImagePick)
+                            dev_btn_primary(mut v, "qcam", tr(s.lang, "qr_scan_btn"), .Fill, dev_min48(46.0), .QrScanOpen)
+                            dev_btn_secondary(mut v, "qimg", tr(s.lang, "qr_from_img"), .Fill, dev_min48(46.0), .QrImagePick)
                         }
-                        v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: dev_min48(42.0) }, v.style(ts_btn_ghost()), .DiscoverStart)
+                        dev_btn_ghost(mut v, "disc", tr(s.lang, "disc_find_btn"), .Fill, dev_min48(42.0), .DiscoverStart)
                     }
 
                     // Connection. FQN root.app.screen.set_root.set_scroll.set_card.host / token (direct children).
@@ -111,8 +111,8 @@ fn draw_settings_dev(s: Model, mut v: ui.View<Msg>) {
                         let bad_t = fx_on && (!valid_token(s.token_ed.value.trim()) || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_BAD_TOKEN)
                         s.token_ed.declare(mut v, "token", tr(s.lang, "ph_token"), ts_field_err(bad_t))
                         v.text_box("hint", tr(s.lang, "conn_hint"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
-                        v.button_box("save", tr(s.lang, "save_connect"), .Fill, .Fixed { pt: dev_min48(47.0) }, v.style(ts_btn_primary()), .SaveConnection)
-                        v.button_box("test", tr(s.lang, "test_no_save"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .Check)
+                        dev_btn_primary(mut v, "save", tr(s.lang, "save_connect"), .Fill, dev_min48(47.0), .SaveConnection)
+                        dev_btn_secondary(mut v, "test", tr(s.lang, "test_no_save"), .Fill, dev_min48(44.0), .Check)
                     }
 
                     // Automatic refresh switch.
@@ -213,10 +213,10 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             }
             v.text_box("qb", tr(s.lang, "sec_qr_sub"), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
             v.row("qbtns", ui.Box { w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
-                v.button_box("qcam", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_primary()), .QrScanOpen)
-                v.button_box("qimg", tr(s.lang, "qr_from_img"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_secondary()), .QrImagePick)
+                dev_btn_primary(mut v, "qcam", tr(s.lang, "qr_scan_btn"), .Fill, 45.0, .QrScanOpen)
+                dev_btn_secondary(mut v, "qimg", tr(s.lang, "qr_from_img"), .Fill, 45.0, .QrImagePick)
             }
-            v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: 40.0 }, v.style(ts_btn_ghost()), .DiscoverStart)
+            dev_btn_ghost(mut v, "disc", tr(s.lang, "disc_find_btn"), .Fill, 40.0, .DiscoverStart)
         }
 
         // Connection card — FQN root.app.screen.set_scroll.set_card.host / token (keep direct children!).
@@ -229,8 +229,8 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             let bad_t = fx_on && (!valid_token(s.token_ed.value.trim()) || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_BAD_TOKEN)
             s.token_ed.declare(mut v, "token", tr(s.lang, "ph_token"), ts_field_err(bad_t))
             v.text_box("hint", tr(s.lang, "conn_hint"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_MUTED)))
-            v.button_box("save", tr(s.lang, "save_connect"), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .SaveConnection)
-            v.button_box("test", tr(s.lang, "test_no_save"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .Check)
+            dev_btn_primary(mut v, "save", tr(s.lang, "save_connect"), .Fill, 47.0, .SaveConnection)
+            dev_btn_secondary(mut v, "test", tr(s.lang, "test_no_save"), .Fill, 43.0, .Check)
         }
         } else {
             v.col("demo_info", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(ui.Style { fade_enter: true, ..ts_card() }) }) { mut v =>

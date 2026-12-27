@@ -176,16 +176,16 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                     } else {
                         v.text_box("off_msg", s.helper_detail, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
                         if !checking {
-                            v.button_box("qr_go", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_primary()), .QrScanOpen)
+                            dev_btn_primary(mut v, "qr_go", tr(s.lang, "qr_scan_btn"), .Fill, 46.0, .QrScanOpen)
                             v.row("off_btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
-                                v.button_box("conn", if idle { tr(s.lang, "connect_helper") } else { tr(s.lang, "reconnect") }, .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .Check)
-                                v.button_box("set", tr(s.lang, "settings"), .Hug, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                                dev_btn_secondary(mut v, "conn", if idle { tr(s.lang, "connect_helper") } else { tr(s.lang, "reconnect") }, .Fill, 44.0, .Check)
+                                dev_btn_secondary(mut v, "set", tr(s.lang, "settings"), .Hug, 44.0, .OpenSettings)
                             }
                         }
                         if idle || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_OFFLINE || s.helper_state == H_BAD_TOKEN || s.helper_state == H_BAD_ADDRESS {
                             v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ts_tile()) }) { mut v =>
                                 v.text_box("qr_tip", tr(s.lang, "home_qr_tip"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
-                                v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: 38.0 }, v.style(ts_btn_ghost()), .DiscoverStart)
+                                dev_btn_ghost(mut v, "disc", tr(s.lang, "disc_find_btn"), .Fill, 38.0, .DiscoverStart)
                             }
                         }
                     }
@@ -198,7 +198,7 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                     v.row("qh", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
                         v.text("l", tr(s.lang, "queue_downloads"), v.style(ts_eyebrow(DC_TEXT2)))
                         v.space()
-                        v.button_box("go_q", tr(s.lang, "open_btn"), .Hug, .Fixed { pt: dev_min48(32.0) }, v.style(ts_btn_ghost()), .Tab { ix: 2u64 })
+                        dev_btn_ghost(mut v, "go_q", tr(s.lang, "open_btn"), .Hug, dev_min48(32.0), .Tab { ix: 2u64 })
                     }
                     if s.qcur_present {
                         let pct = queue_pct(s.qcur_size, s.qcur_have)
@@ -221,7 +221,7 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                         }
                     } else {
                         v.text_box("qempty", tr(s.lang, "q_home_empty"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_MUTED)))
-                        v.button_box("to_store", tr(s.lang, "browse_store"), .Fill, .Fixed { pt: dev_min48(42.0) }, v.style(ts_btn_secondary()), .Tab { ix: 1u64 })
+                        dev_btn_secondary(mut v, "to_store", tr(s.lang, "browse_store"), .Fill, dev_min48(42.0), .Tab { ix: 1u64 })
                     }
                 }
 
@@ -238,7 +238,7 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                         s.helper_detail
                     }
                     v.text_box("hd", hdesc, .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_MUTED)))
-                    v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: dev_min48(34.0) }, v.style(ts_btn_ghost()), .Check)
+                    dev_btn_ghost(mut v, "refresh", tr(s.lang, "refresh"), .Hug, dev_min48(34.0), .Check)
                 }
             }
         }
@@ -390,16 +390,16 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     // Offline / unauthorized / first-run guidance.
                     v.text_box("off_msg", s.helper_detail, .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_TEXT2)))
                     if !checking {
-                        v.button_box("qr_go", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .QrScanOpen)
+                        dev_btn_primary(mut v, "qr_go", tr(s.lang, "qr_scan_btn"), .Fill, 47.0, .QrScanOpen)
                         v.row("off_btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
-                            v.button_box("conn", if idle { tr(s.lang, "connect_helper") } else { tr(s.lang, "reconnect") }, .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .Check)
-                            v.button_box("set", tr(s.lang, "settings"), .Hug, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                            dev_btn_secondary(mut v, "conn", if idle { tr(s.lang, "connect_helper") } else { tr(s.lang, "reconnect") }, .Fill, 44.0, .Check)
+                            dev_btn_secondary(mut v, "set", tr(s.lang, "settings"), .Hug, 44.0, .OpenSettings)
                         }
                     }
                     if idle || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_OFFLINE || s.helper_state == H_BAD_TOKEN || s.helper_state == H_BAD_ADDRESS {
                         v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ts_tile()) }) { mut v =>
                             v.text_box("qr_tip", tr(s.lang, "home_qr_tip"), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
-                            v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: 38.0 }, v.style(ts_btn_ghost()), .DiscoverStart)
+                            dev_btn_ghost(mut v, "disc", tr(s.lang, "disc_find_btn"), .Fill, 38.0, .DiscoverStart)
                         }
                     }
                 }
@@ -422,7 +422,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     ui_icon(mut v, "ic", IC_QUEUE, 15.0, TC_LIME)
                     v.text("l", tr(s.lang, "queue_downloads"), v.style(ts_eyebrow(TC_TEXT2)))
                     v.space()
-                    v.button_box("go_q", tr(s.lang, "open_btn"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .Tab { ix: 2u64 })
+                    dev_btn_ghost(mut v, "go_q", tr(s.lang, "open_btn"), .Hug, 32.0, .Tab { ix: 2u64 })
                 }
                 if s.qcur_present {
                     let pct = queue_pct(s.qcur_size, s.qcur_have)
@@ -435,7 +435,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     }
                 } else {
                     v.text_box("qempty", tr(s.lang, "q_home_empty"), .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_MUTED)))
-                    v.button_box("to_store", tr(s.lang, "browse_store"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .Tab { ix: 1u64 })
+                    dev_btn_secondary(mut v, "to_store", tr(s.lang, "browse_store"), .Fill, 43.0, .Tab { ix: 1u64 })
                 }
             }
 
@@ -446,7 +446,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     ui_icon(mut v, "ic", IC_DESKTOP, 16.0, TC_MUTED)
                     v.text("hl", if DEMO_BUILD { "Demo mode" } else { tr(s.lang, "helper_pc") }, v.style(ts_text(13.5, F_SEMI, TC_TEXT)))
                     v.space()
-                    v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .Check)
+                    dev_btn_ghost(mut v, "refresh", tr(s.lang, "refresh"), .Hug, 32.0, .Check)
                 }
                 let vp_line = tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}")
                 let hdesc = if DEMO_BUILD {

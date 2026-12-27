@@ -73,7 +73,7 @@ fn ob_draw_welcome_dev(s: Model, mut v: ui.View<Msg>) {
         wiz_feat_row_dev(mut v, "f3", IC_KEY, tr(s.lang, "wiz_feat3"))
     }
     v.space()
-    v.button_box("w_go", tr(s.lang, "wiz_get_started"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+    dev_btn_primary(mut v, "w_go", tr(s.lang, "wiz_get_started"), .Fill, 50.0, .OnboardNext)
 }
 
 fn ob_draw_welcome(s: Model, mut v: ui.View<Msg>) {
@@ -97,7 +97,7 @@ fn ob_draw_welcome(s: Model, mut v: ui.View<Msg>) {
         wiz_feat_row(mut v, "f3", IC_KEY, tr(s.lang, "wiz_feat3"))
     }
 
-    v.button_box("w_go", tr(s.lang, "wiz_get_started"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+    dev_btn_primary(mut v, "w_go", tr(s.lang, "wiz_get_started"), .Fill, 50.0, .OnboardNext)
 }
 
 fn ob_draw_lang_dev(s: Model, mut v: ui.View<Msg>) {
@@ -111,7 +111,7 @@ fn ob_draw_lang_dev(s: Model, mut v: ui.View<Msg>) {
             ds_lang_row_dev(s, mut v, "l${li}", li)
         }
     }
-    v.button_box("l_go", tr(s.lang, "wiz_continue"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+    dev_btn_primary(mut v, "l_go", tr(s.lang, "wiz_continue"), .Fill, 50.0, .OnboardNext)
 }
 
 fn ob_draw_lang(s: Model, mut v: ui.View<Msg>) {
@@ -148,7 +148,7 @@ fn ob_draw_lang(s: Model, mut v: ui.View<Msg>) {
         }
     }
 
-    v.button_box("l_go", tr(s.lang, "wiz_continue"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+    dev_btn_primary(mut v, "l_go", tr(s.lang, "wiz_continue"), .Fill, 50.0, .OnboardNext)
 }
 
 fn ob_draw_qr(s: Model, mut v: ui.View<Msg>) {
@@ -190,8 +190,8 @@ fn ob_draw_qr(s: Model, mut v: ui.View<Msg>) {
 
     let busy_op = if s.pair_state == "connecting" { 0.55 } else { 1.0 }
     v.button_box("q_scan", tr(s.lang, "wiz_scan_qr"), .Fill, .Fixed { pt: 50.0 }, v.style(ui.Style { opacity: busy_op, ..ts_btn_primary() }), .QrScanOpen)
-    v.button_box("q_pick", tr(s.lang, "wiz_pick_qr"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_secondary()), .QrImagePick)
-    v.button_box("q_man", tr(s.lang, "wiz_manual_link"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_ghost()), .OnboardOpenManual)
+    dev_btn_secondary(mut v, "q_pick", tr(s.lang, "wiz_pick_qr"), .Fill, 46.0, .QrImagePick)
+    dev_btn_ghost(mut v, "q_man", tr(s.lang, "wiz_manual_link"), .Fill, 42.0, .OnboardOpenManual)
 }
 
 fn ob_error_card(mut v: ui.View<Msg>, msg: str, age_e: i64, red: bool) {
