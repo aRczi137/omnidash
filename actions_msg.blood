@@ -203,7 +203,9 @@ fn app_on_message(mut s: Model, move msg: Msg) {
         .FtpOpen { ix } => {
             if ix < s.ftp_entries.len() {
                 let idx = ix
-                if s.ftp_entries[idx].dir {
+                if s.ftp_pick_mode.len() > 0u64 && !s.ftp_entries[idx].dir {
+                    // In pick mode only folders can be entered.
+                } else if s.ftp_entries[idx].dir {
                     s.ftp_path = s.ftp_entries[idx].path.clone()
                     s.ftp_loaded_once = false
                     s.ftp_error = ""
@@ -218,7 +220,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
         }
         // note: FtpActions opens the same modal for folders as well
         .FtpActions { ix } => {
-            if ix < s.ftp_entries.len() {
+            if ix < s.ftp_entries.len() && s.ftp_pick_mode.len() == 0u64 {
                 let e = s.ftp_entries[ix]
                 s.ftp_sel_name = e.name.clone()
                 s.ftp_sel_path = e.path.clone()
@@ -264,10 +266,47 @@ fn app_on_message(mut s: Model, move msg: Msg) {
                 s.modal = "delete"
             }
         }
+        .FtpMoveAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) {
+                ftp_begin_pick(mut s, "move")
+            }
+        }
+        .FtpCopyAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) {
+                ftp_begin_pick(mut s, "copy")
+            }
+        }
+        .FtpMergeAsk => {
+            if s.ftp_sel_dir && !is_drive_root_path(s.ftp_sel_path) {
+                ftp_begin_pick(mut s, "merge")
+            }
+        }
+        .FtpPickCancel => {
+            ftp_clear_pick(mut s)
+        }
+        .FtpPickConfirm => {
+            if ftp_pick_target_bad(s) {
+                set_toast(mut s, tr(s.lang, "pick_no_change"), false)
+            } else if s.ftp_pick_mode == "merge" {
+                s.modal = "merge"
+            } else {
+                let dst = ftp_pick_target(s)
+                let kind = if s.ftp_pick_mode == "move" { "ftp_move" } else { "ftp_copy" }
+                set_action(mut s, kind, s.ftp_pick_src, dst, 0i64, false)
+                ftp_clear_pick(mut s)
+            }
+        }
         .ModalClose => { s.modal = "" }
         .ModalOk => {
             let m = s.modal
-            if m == "delete" {
+            if m == "merge" {
+                if s.ftp_pick_mode == "merge" && !ftp_pick_target_bad(s) {
+                    let dst = ftp_pick_target(s)
+                    set_action(mut s, "ftp_merge", s.ftp_pick_src, dst, 0i64, false)
+                }
+                ftp_clear_pick(mut s)
+                s.modal = ""
+            } else if m == "delete" {
                 set_action(mut s, "ftp_delete", s.ftp_sel_path, "", 0i64, s.ftp_sel_dir)
                 s.modal = ""
             } else if m == "rename" {

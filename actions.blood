@@ -177,6 +177,32 @@ fn content_kind_label(lang: str, ctype: str, folder: bool) -> str {
     tr(lang, "content_game")
 }
 
+fn ftp_begin_pick(mut s: Model, mode: str) {
+    s.ftp_pick_mode = mode.clone()
+    s.ftp_pick_src = s.ftp_sel_path.clone()
+    s.ftp_pick_name = s.ftp_sel_name.clone()
+    s.ftp_pick_is_dir = s.ftp_sel_dir
+    s.modal = ""
+    s.ftp_error = ""
+}
+
+fn ftp_clear_pick(mut s: Model) {
+    s.ftp_pick_mode = ""
+    s.ftp_pick_src = ""
+    s.ftp_pick_name = ""
+    s.ftp_pick_is_dir = false
+}
+
+fn ftp_pick_target(s: Model) -> str {
+    ftp_join_name(s.ftp_path, s.ftp_pick_name)
+}
+
+fn ftp_pick_target_bad(s: Model) -> bool {
+    let dst = ftp_pick_target(s)
+    let src = s.ftp_pick_src
+    dst == src || (s.ftp_pick_is_dir && dst.starts_with("${src}/"))
+}
+
 fn ftp_error_text(lang: str, code: str, msg: str) -> str {
     if code == "console_offline" { return tr(lang, "ftp_err_console_offline") }
     if code == "ftp_unreachable" { return tr(lang, "ftp_err_unreachable") }
@@ -185,6 +211,8 @@ fn ftp_error_text(lang: str, code: str, msg: str) -> str {
     if code == "too_large" { return tr(lang, "ftp_err_too_large") }
     if code == "protected_path" { return tr(lang, "ftp_err_protected") }
     if code == "bad_path" { return tr(lang, "ftp_err_bad_path") }
+    if code == "exists" { return tr(lang, "ftp_err_exists") }
+    if code == "inside_self" { return tr(lang, "ftp_err_inside_self") }
     if code == "ftp_error" && msg.len() == 0u64 { return tr(lang, "ftp_err_generic") }
     if code == "ftp_error" {
         if msg.starts_with("Blad FTP: ") { return "FTP: ${msg[11..msg.len()]}" }
@@ -196,7 +224,7 @@ fn ftp_error_text(lang: str, code: str, msg: str) -> str {
 }
 
 fn friendly_api_error(lang: str, code: str, msg: str) -> str {
-    if code == "console_offline" || code == "ftp_unreachable" || code == "ftp_auth" || code == "too_large" || code == "not_found" || code == "ftp_error" || code == "protected_path" || code == "bad_path" {
+    if code == "console_offline" || code == "ftp_unreachable" || code == "ftp_auth" || code == "too_large" || code == "not_found" || code == "ftp_error" || code == "protected_path" || code == "bad_path" || code == "exists" || code == "inside_self" {
         return ftp_error_text(lang, code, msg)
     }
     if code == "bad_json" { return tr(lang, "api_err_bad_json") }
@@ -311,6 +339,10 @@ fn handle_back_nav(mut s: Model) -> bool {
     if s.settings_open {
         s.settings_open = false
         s.settings_from_wizard = false
+        return true
+    }
+    if s.tab == 4u64 && s.ftp_pick_mode.len() > 0u64 {
+        ftp_clear_pick(mut s)
         return true
     }
     if !s.onboarded {

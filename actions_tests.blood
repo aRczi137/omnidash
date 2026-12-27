@@ -75,6 +75,55 @@ test "message reducer navigates tabs, modals and builds actions" {
     assert is_drive_root_path("/Hdd1") && is_drive_root_path("/Game") && !is_drive_root_path("/") && !is_drive_root_path("/Hdd1/Games")
 }
 
+test "ftp move copy merge pick mode validates targets" {
+    let m = default_model()
+    m.tab = 4u64
+    m.ftp_path = "/Hdd1/Games"
+    m.ftp_sel_path = "/Hdd1/Games/Halo 3"
+    m.ftp_sel_name = "Halo 3"
+    m.ftp_sel_dir = true
+    m.modal = "file"
+    app_on_message(mut m, .FtpMoveAsk)
+    assert m.modal == "" && m.ftp_pick_mode == "move" && m.ftp_pick_src == "/Hdd1/Games/Halo 3"
+    app_on_message(mut m, .FtpPickConfirm)
+    assert m.req_kind == "" && m.ftp_pick_mode == "move"
+    m.ftp_path = "/Hdd1/Games/Halo 3"
+    app_on_message(mut m, .FtpPickConfirm)
+    assert m.req_kind == "" && m.ftp_pick_mode == "move"
+    m.ftp_path = "/Game"
+    app_on_message(mut m, .FtpPickConfirm)
+    assert m.req_kind == "ftp_move" && m.req_s1 == "/Hdd1/Games/Halo 3" && m.req_s2 == "/Game/Halo 3" && m.ftp_pick_mode == ""
+
+    m.ftp_sel_path = "/Hdd1/Games/readme.txt"
+    m.ftp_sel_name = "readme.txt"
+    m.ftp_sel_dir = false
+    m.ftp_path = "/Hdd1/Games"
+    app_on_message(mut m, .FtpCopyAsk)
+    m.ftp_path = "/Game"
+    app_on_message(mut m, .FtpPickConfirm)
+    assert m.req_kind == "ftp_copy" && m.req_s2 == "/Game/readme.txt"
+
+    m.ftp_sel_path = "/Hdd1/Games/Halo 3"
+    m.ftp_sel_name = "Halo 3"
+    m.ftp_sel_dir = true
+    m.ftp_path = "/Hdd1/Games"
+    app_on_message(mut m, .FtpMergeAsk)
+    m.ftp_path = "/Game"
+    app_on_message(mut m, .FtpPickConfirm)
+    assert m.modal == "merge" && m.req_kind == "ftp_copy"
+    app_on_message(mut m, .ModalOk)
+    assert m.modal == "" && m.req_kind == "ftp_merge" && m.req_s2 == "/Game/Halo 3" && m.ftp_pick_mode == ""
+
+    m.ftp_sel_dir = false
+    app_on_message(mut m, .FtpMergeAsk)
+    assert m.ftp_pick_mode == ""
+    app_on_message(mut m, .FtpCopyAsk)
+    assert m.ftp_pick_mode == "copy"
+    assert handle_back_nav(mut m) && m.ftp_pick_mode == ""
+    assert ftp_error_text("pl", "exists", "") == tr("pl", "ftp_err_exists")
+    assert ftp_error_text("en-ca", "inside_self", "") == tr("en-ca", "ftp_err_inside_self")
+}
+
 test "handle_back_nav unwinds one layer per call in exact order" {
     let m = default_model()
     m.tab = 4u64

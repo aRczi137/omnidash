@@ -102,6 +102,11 @@ pub enum Msg {
     FtpDownloadSel
     FtpRenameAsk
     FtpDeleteAsk
+    FtpMoveAsk
+    FtpCopyAsk
+    FtpMergeAsk
+    FtpPickConfirm
+    FtpPickCancel
     ModalOk
     ModalClose
     CancelXfer
@@ -325,6 +330,10 @@ struct Model {
     ftp_sel_dir: bool = false
     ftp_sel_size: i64 = 0i64
     ftp_sel_key: str = ""
+    ftp_pick_mode: str = ""
+    ftp_pick_src: str = ""
+    ftp_pick_name: str = ""
+    ftp_pick_is_dir: bool = false
     modal: str = ""
     req_kind: str = ""
     req_s1: str = ""
@@ -1272,6 +1281,8 @@ impl ui.App<Msg> for Model {
                 draw_file_modal(s, mut v)
             } else if s.modal == "delete" || s.modal == "job_remove" {
                 draw_confirm_modal(s, mut v)
+            } else if s.modal == "merge" {
+                draw_merge_modal(s, mut v)
             } else if s.modal == "ftp_add" {
                 draw_ftp_add_modal(s, mut v)
             }

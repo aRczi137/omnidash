@@ -614,6 +614,18 @@ fn execute_action_req(mut s: Model, now_ns: u64) -> bool needs { DashNet, DashFi
         base = "/api/dash/ftp/delete"
         body_s = "{\"path\":${json_quote(s.req_s1)},\"dir\":${s.req_b1}}"
         push_kind = "act_ftp_delete"
+    } else if k == "ftp_move" {
+        base = "/api/dash/ftp/move"
+        body_s = "{\"from\":${json_quote(s.req_s1)},\"to\":${json_quote(s.req_s2)}}"
+        push_kind = "act_ftp_move"
+    } else if k == "ftp_copy" {
+        base = "/api/dash/ftp/copy"
+        body_s = "{\"from\":${json_quote(s.req_s1)},\"to\":${json_quote(s.req_s2)}}"
+        push_kind = "act_ftp_copy"
+    } else if k == "ftp_merge" {
+        base = "/api/dash/ftp/merge"
+        body_s = "{\"from\":${json_quote(s.req_s1)},\"to\":${json_quote(s.req_s2)}}"
+        push_kind = "act_ftp_merge"
     } else {
         s.req_kind = ""
         return false
@@ -632,7 +644,7 @@ fn apply_action_job(mut s: Model, kind: str, tag: str, stage: u8, status: u16, b
     if stage != 2u8 {
         set_toast(mut s, tr(s.lang, "err_no_reply_action"), false)
         if kind == "act_queue_add" || kind == "act_queue_retry" || kind == "act_queue_remove" { s.queue_refresh_now = true }
-        if kind == "act_ftp_mkdir" || kind == "act_ftp_rename" || kind == "act_ftp_delete" { s.ftp_loaded_once = false }
+        if kind == "act_ftp_mkdir" || kind == "act_ftp_rename" || kind == "act_ftp_delete" || kind == "act_ftp_move" || kind == "act_ftp_copy" || kind == "act_ftp_merge" { s.ftp_loaded_once = false }
         return
     }
     let parsed = parse_api_simple(body)
@@ -670,6 +682,18 @@ fn apply_action_job(mut s: Model, kind: str, tag: str, stage: u8, status: u16, b
                 set_toast(mut s, tr(s.lang, "ok_deleted"), true)
                 s.ftp_loaded_once = false
             }
+            "act_ftp_move" => {
+                set_toast(mut s, tr(s.lang, "ok_moved"), true)
+                s.ftp_loaded_once = false
+            }
+            "act_ftp_copy" => {
+                set_toast(mut s, tr(s.lang, "ok_copied"), true)
+                s.ftp_loaded_once = false
+            }
+            "act_ftp_merge" => {
+                set_toast(mut s, tr(s.lang, "ok_merged"), true)
+                s.ftp_loaded_once = false
+            }
             _ => {}
         }
         return
@@ -682,6 +706,7 @@ fn apply_action_job(mut s: Model, kind: str, tag: str, stage: u8, status: u16, b
         s.modal = "keys"
     }
     if kind == "act_queue_add" || kind == "act_queue_retry" || kind == "act_queue_remove" { s.queue_refresh_now = true }
+    if kind == "act_ftp_move" || kind == "act_ftp_copy" || kind == "act_ftp_merge" { s.ftp_loaded_once = false }
 }
 
 fn close_transfer_jobs(mut s: Model) -> bool needs { DashNet } {

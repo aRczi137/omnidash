@@ -492,9 +492,47 @@ fn demo_on_message(mut s: Model, msg: Msg) -> bool {
             set_info_toast(mut s, dtr(s.lang, "toast_sim_download"))
             true
         }
+        .FtpMoveAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) { ftp_begin_pick(mut s, "move") }
+            true
+        }
+        .FtpCopyAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) { ftp_begin_pick(mut s, "copy") }
+            true
+        }
+        .FtpMergeAsk => {
+            if s.ftp_sel_dir && !is_drive_root_path(s.ftp_sel_path) { ftp_begin_pick(mut s, "merge") }
+            true
+        }
+        .FtpPickCancel => {
+            ftp_clear_pick(mut s)
+            true
+        }
+        .FtpPickConfirm => {
+            if ftp_pick_target_bad(s) {
+                set_toast(mut s, tr(s.lang, "pick_no_change"), false)
+            } else if s.ftp_pick_mode == "merge" {
+                s.modal = "merge"
+            } else {
+                if s.ftp_pick_mode == "move" {
+                    set_toast(mut s, tr(s.lang, "ok_moved"), true)
+                } else {
+                    set_toast(mut s, tr(s.lang, "ok_copied"), true)
+                }
+                ftp_clear_pick(mut s)
+                demo_seed_ftp(mut s, s.ftp_path.clone())
+            }
+            true
+        }
         .ModalOk => {
             let m = s.modal
-            if m == "delete" {
+            if m == "merge" {
+                ftp_clear_pick(mut s)
+                s.modal = ""
+                set_toast(mut s, tr(s.lang, "ok_merged"), true)
+                demo_seed_ftp(mut s, s.ftp_path.clone())
+                true
+            } else if m == "delete" {
                 let _ = demo_ftp_remove(mut s, s.ftp_sel_path.clone())
                 s.modal = ""
                 set_toast(mut s, dtr(s.lang, "toast_ftp_removed_local"), true)

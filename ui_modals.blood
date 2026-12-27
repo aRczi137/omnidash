@@ -112,6 +112,13 @@ fn draw_file_modal(s: Model, mut v: ui.View<Msg>) {
                 v.button_box("dl", tr(s.lang, "m_dl_phone"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_primary()), .FtpDownloadSel)
             }
             if !is_drive_root_path(s.ftp_sel_path) {
+                v.row("mvcp", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                    v.button_box("mv", tr(s.lang, "m_move_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpMoveAsk)
+                    v.button_box("cp", tr(s.lang, "m_copy_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpCopyAsk)
+                }
+                if s.ftp_sel_dir {
+                    v.button_box("mg", tr(s.lang, "m_merge_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpMergeAsk)
+                }
                 v.button_box("rn", tr(s.lang, "m_rename_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpRenameAsk)
                 v.button_box("del", if DEMO_BUILD { dtr(s.lang, "demo_remove_from_list") } else { tr(s.lang, "m_del_console") }, .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_danger()), .FtpDeleteAsk)
             }
@@ -133,6 +140,25 @@ fn draw_ftp_add_modal(s: Model, mut v: ui.View<Msg>) {
             v.button_box("upfile", tr(s.lang, "upload_btn"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .FtpPickUpload)
             v.button_box("refresh", tr(s.lang, "refresh"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .FtpRefresh)
             v.button_box("close", tr(s.lang, "close"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .ModalClose)
+        }
+    }
+}
+
+fn draw_merge_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    v.col("m_merge", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
+                v.text("t", tr(s.lang, "m_merge_confirm"), v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
+            }
+            v.text_box("tn", s.ftp_pick_name, .Fill, .Hug, v.style(ts_text(14.5, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+            v.text_box("dst", ftp_pick_target(s), .Fill, .Hug, v.style(ts_mono(11.5, mcol(DC_MUTED, TC_MUTED))))
+            v.text_box("b", tr(s.lang, "m_merge_body"), .Fill, .Hug, v.style(ts_body_wrap(12.5, mcol(DC_TEXT2, TC_TEXT2))))
+            v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_secondary()), .ModalClose)
+                v.button_box("ok", tr(s.lang, "m_merge_btn"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_danger()), .ModalOk)
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
 namespace omnidash
 
-// Generated from the translation catalog (317 keys x 11 languages).
+// Generated from the translation catalog (336 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
-// Default language is en-ca; shown as plain "English" in the UI.
+// Default language is en-ca (English (Canada)), matching the dashboard.
 const DEFAULT_LANG: str = "en-ca"
 
 fn lang_supported(l: str) -> bool {
@@ -52,7 +52,7 @@ fn lang_index_of(code: str) -> u64 {
 }
 
 fn lang_native_name_at(ix: u64) -> str {
-    if ix == 0u64 { return "English" }
+    if ix == 0u64 { return "English (Canada)" }
     if ix == 1u64 { return "Polski" }
     if ix == 2u64 { return "Deutsch" }
     if ix == 3u64 { return "Español" }
@@ -63,7 +63,7 @@ fn lang_native_name_at(ix: u64) -> str {
     if ix == 8u64 { return "Русский" }
     if ix == 9u64 { return "Türkçe" }
     if ix == 10u64 { return "简体中文 (Chinese)" }
-    "English"
+    "English (Canada)"
 }
 
 fn token_at_byte(s: str, pos: u64, tok: str) -> bool {
@@ -161,16 +161,6 @@ fn count_games_text(lang: str, n: i64) -> str {
 
 fn i18n_all_keys() -> Vec<str> {
     let v = Vec.new<str>()
-    v.push("a11y_up_folder")
-    v.push("a11y_back")
-    v.push("a11y_job_remove")
-    v.push("a11y_actions_for")
-    v.push("q_swipe_hint")
-    v.push("games_hint")
-    v.push("add_btn")
-    v.push("upload_btn")
-    v.push("sec_app")
-    v.push("sec_conn")
     v.push("nav_start")
     v.push("nav_store")
     v.push("nav_queue")
@@ -478,6 +468,35 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("upd_helper_btn")
     v.push("upd_helper_started")
     v.push("upd_no_pc_assets")
+    v.push("add_btn")
+    v.push("upload_btn")
+    v.push("sec_app")
+    v.push("sec_conn")
+    v.push("a11y_up_folder")
+    v.push("a11y_back")
+    v.push("a11y_job_remove")
+    v.push("a11y_actions_for")
+    v.push("q_swipe_hint")
+    v.push("games_hint")
+    v.push("m_move_btn")
+    v.push("m_copy_btn")
+    v.push("m_merge_btn")
+    v.push("pick_move_title")
+    v.push("pick_copy_title")
+    v.push("pick_merge_title")
+    v.push("pick_hint")
+    v.push("pick_source")
+    v.push("pick_here_move")
+    v.push("pick_here_copy")
+    v.push("pick_here_merge")
+    v.push("pick_no_change")
+    v.push("m_merge_confirm")
+    v.push("m_merge_body")
+    v.push("ok_moved")
+    v.push("ok_copied")
+    v.push("ok_merged")
+    v.push("ftp_err_exists")
+    v.push("ftp_err_inside_self")
     v
 }
 
@@ -570,7 +589,7 @@ fn tr_en(key: str) -> str {
     if key == "ftp_empty_t" { return "Empty folder" }
     if key == "ftp_empty_b" { return "This folder contains no files or subfolders." }
     if key == "ftp_hint" { return "Tap an item to open or download it. The three-dot menu on the right has actions for folders too." }
-    if key == "ftp_folder_sub" { return "Folder, tap to enter" }
+    if key == "ftp_folder_sub" { return "Folder • tap to enter" }
     if key == "lbl_host" { return "Helper address (IP:port)" }
     if key == "ph_host" { return "Helper address" }
     if key == "lbl_token" { return "Helper token (dash_token file on PC)" }
@@ -578,17 +597,17 @@ fn tr_en(key: str) -> str {
     if key == "conn_hint" { return "Scan the QR code from your PC for automatic setup, or type the PC's IPv4 address on the same Wi-Fi. Android emulator: 10.0.2.2:36061." }
     if key == "save_connect" { return "Save and connect" }
     if key == "test_no_save" { return "Test without saving" }
-    if key == "sec_refresh" { return "Refresh" }
+    if key == "sec_refresh" { return "REFRESH" }
     if key == "auto_refresh_t" { return "Automatic refresh" }
     if key == "auto_refresh_s" { return "Every 10 s while online (15 s offline), except while editing connection fields." }
-    if key == "sec_ftp" { return "Console FTP" }
+    if key == "sec_ftp" { return "CONSOLE FTP" }
     if key == "ftp_settings_body" { return "Files and Games use the FTP server built into Omni360. Enable it in Settings > General > FTP on Xbox. Default login and password are xboxftp; set custom ones with helper flags -ftp-user and -ftp-pass." }
-    if key == "sec_helper" { return "PC helper" }
-    if key == "helper_ver_proto" { return "Version {1}, protocol {2}" }
+    if key == "sec_helper" { return "PC HELPER" }
+    if key == "helper_ver_proto" { return "Version {1} • protocol {2}" }
     if key == "helper_no_ver" { return "No version info — connect to the helper first." }
-    if key == "sec_lang" { return "Language" }
+    if key == "sec_lang" { return "LANGUAGE" }
     if key == "lang_sub" { return "Interface language. Applies immediately and is saved on this phone." }
-    if key == "sec_qr" { return "Quick setup" }
+    if key == "sec_qr" { return "QUICK SETUP" }
     if key == "sec_qr_sub" { return "Point your phone at the QR code from the PC helper tray menu. Address and token fill in automatically." }
     if key == "qr_scan_btn" { return "Scan QR code" }
     if key == "qr_from_img" { return "From image" }
@@ -599,7 +618,7 @@ fn tr_en(key: str) -> str {
     if key == "home_bad_addr" { return "Wrong helper address" }
     if key == "home_no_helper" { return "No helper" }
     if key == "home_wait_console" { return "Helper connected. Waiting for console check-in (up to 30 s)." }
-    if key == "now_playing" { return "Now on console" }
+    if key == "now_playing" { return "NOW ON CONSOLE" }
     if key == "title_unavail" { return "Title unavailable (console not answering XBDM)" }
     if key == "ram_label" { return "RAM" }
     if key == "ram_free_of" { return "Free {1} of {2} MB" }
@@ -609,7 +628,7 @@ fn tr_en(key: str) -> str {
     if key == "connect_helper" { return "Connect to helper" }
     if key == "reconnect" { return "Reconnect" }
     if key == "home_qr_tip" { return "Fastest setup: scan the QR code from the PC helper tray menu (\"Connect phone with QR…\"). Address and token fill in automatically." }
-    if key == "queue_downloads" { return "Download queue" }
+    if key == "queue_downloads" { return "DOWNLOAD QUEUE" }
     if key == "q_home_empty" { return "No active downloads. Add games from the PC store and your Xbox will install them automatically." }
     if key == "browse_store" { return "Browse store" }
     if key == "helper_pc" { return "PC helper" }
@@ -647,7 +666,7 @@ fn tr_en(key: str) -> str {
     if key == "m_del_q_job" { return "Remove from queue?" }
     if key == "m_del_confirm" { return "Confirm deletion" }
     if key == "m_del_job_body" { return "The item will leave the PC queue, and its cached file on the computer will be deleted." }
-    if key == "m_del_file_body" { return "The file or folder will be permanently deleted from the console's drive. Folders must be empty. This cannot be undone." }
+    if key == "m_del_file_body" { return "The file or folder will be permanently deleted from the console's drive. This cannot be undone." }
     if key == "ftp_err_console_offline" { return "Console is not connected to the helper. Start Omni360 on your Xbox." }
     if key == "ftp_err_unreachable" { return "Console FTP is not responding. Enable FTP in Settings > General > FTP on Xbox." }
     if key == "ftp_err_auth" { return "FTP rejected login or password. Default is xboxftp / xboxftp (helper flags -ftp-user and -ftp-pass)." }
@@ -799,6 +818,25 @@ fn tr_en(key: str) -> str {
     if key == "a11y_actions_for" { return "Actions for {1}" }
     if key == "q_swipe_hint" { return "Swipe a job left to remove it." }
     if key == "games_hint" { return "Tap a game row to open its folder in Files." }
+    if key == "m_move_btn" { return "Move" }
+    if key == "m_copy_btn" { return "Copy" }
+    if key == "m_merge_btn" { return "Merge" }
+    if key == "pick_move_title" { return "Move to folder" }
+    if key == "pick_copy_title" { return "Copy to folder" }
+    if key == "pick_merge_title" { return "Merge into folder" }
+    if key == "pick_hint" { return "Choose the destination folder." }
+    if key == "pick_source" { return "Source: {1}" }
+    if key == "pick_here_move" { return "Move here" }
+    if key == "pick_here_copy" { return "Copy here" }
+    if key == "pick_here_merge" { return "Merge here" }
+    if key == "pick_no_change" { return "Choose a different destination folder." }
+    if key == "m_merge_confirm" { return "Confirm merge" }
+    if key == "m_merge_body" { return "Files with the same names will be replaced in the destination folder. Other files stay untouched. This cannot be undone." }
+    if key == "ok_moved" { return "Moved." }
+    if key == "ok_copied" { return "Copied." }
+    if key == "ok_merged" { return "Merged." }
+    if key == "ftp_err_exists" { return "An item with that name already exists in the destination folder." }
+    if key == "ftp_err_inside_self" { return "You cannot move or copy a folder into itself." }
     key.clone()
 }
 
@@ -891,7 +929,7 @@ fn tr_pl(key: str) -> str {
     if key == "ftp_empty_t" { return "Pusty katalog" }
     if key == "ftp_empty_b" { return "Ten folder nie zawiera plików ani podfolderów." }
     if key == "ftp_hint" { return "Dotknij elementu, aby go otworzyć lub pobrać. Menu pod trzema kropkami po prawej zawiera akcje także dla folderów." }
-    if key == "ftp_folder_sub" { return "Folder, dotknij, aby wejść" }
+    if key == "ftp_folder_sub" { return "Folder • dotknij, aby wejść" }
     if key == "lbl_host" { return "Adres helpera (IP:port)" }
     if key == "ph_host" { return "Adres helpera" }
     if key == "lbl_token" { return "Token helpera (plik dash_token na PC)" }
@@ -899,17 +937,17 @@ fn tr_pl(key: str) -> str {
     if key == "conn_hint" { return "Zeskanuj kod QR z PC dla automatycznej konfiguracji albo wpisz adres IPv4 komputera w tej samej sieci Wi-Fi. Emulator Android: 10.0.2.2:36061." }
     if key == "save_connect" { return "Zapisz i połącz" }
     if key == "test_no_save" { return "Sprawdź bez zapisywania" }
-    if key == "sec_refresh" { return "Odświeżanie" }
+    if key == "sec_refresh" { return "ODŚWIEŻANIE" }
     if key == "auto_refresh_t" { return "Automatyczne odświeżanie" }
     if key == "auto_refresh_s" { return "Co 10 s, gdy konsola jest online (15 s offline), poza edycją pól połączenia." }
-    if key == "sec_ftp" { return "FTP na konsoli" }
+    if key == "sec_ftp" { return "FTP NA KONSOLI" }
     if key == "ftp_settings_body" { return "Zakładki Pliki i Gry korzystają z serwera FTP wbudowanego w Omni360. Włącz go w Settings > General > FTP na Xboxie. Domyślnie login i hasło to xboxftp; inne dane ustawisz flagami helpera -ftp-user i -ftp-pass." }
-    if key == "sec_helper" { return "Helper na PC" }
-    if key == "helper_ver_proto" { return "Wersja {1}, protokół {2}" }
+    if key == "sec_helper" { return "HELPER NA PC" }
+    if key == "helper_ver_proto" { return "Wersja {1} • protokół {2}" }
     if key == "helper_no_ver" { return "Brak danych o wersji — najpierw połącz z helperem." }
-    if key == "sec_lang" { return "Język" }
+    if key == "sec_lang" { return "JĘZYK" }
     if key == "lang_sub" { return "Język interfejsu. Zmiana działa od razu i zapisuje się na telefonie." }
-    if key == "sec_qr" { return "Szybkie połączenie" }
+    if key == "sec_qr" { return "SZYBKIE POŁĄCZENIE" }
     if key == "sec_qr_sub" { return "Skieruj telefon na kod QR z menu helpera w zasobniku PC. Adres i token wpiszą się same." }
     if key == "qr_scan_btn" { return "Skanuj kod QR" }
     if key == "qr_from_img" { return "Z obrazka" }
@@ -920,7 +958,7 @@ fn tr_pl(key: str) -> str {
     if key == "home_bad_addr" { return "Zły adres helpera" }
     if key == "home_no_helper" { return "Brak helpera" }
     if key == "home_wait_console" { return "Helper połączony. Oczekuję na meldunek konsoli (do 30 s)." }
-    if key == "now_playing" { return "Teraz na konsoli" }
+    if key == "now_playing" { return "TERAZ NA KONSOLI" }
     if key == "title_unavail" { return "Tytuł niedostępny (konsola nie odpowiada po XBDM)" }
     if key == "ram_label" { return "Pamięć RAM" }
     if key == "ram_free_of" { return "Wolne {1} z {2} MB" }
@@ -930,7 +968,7 @@ fn tr_pl(key: str) -> str {
     if key == "connect_helper" { return "Połącz z helperem" }
     if key == "reconnect" { return "Połącz ponownie" }
     if key == "home_qr_tip" { return "Najszybciej: zeskanuj kod QR z menu helpera na PC („Connect phone with QR…”). Adres i token wpiszą się same." }
-    if key == "queue_downloads" { return "Kolejka pobrań" }
+    if key == "queue_downloads" { return "KOLEJKA POBIERAŃ" }
     if key == "q_home_empty" { return "Brak aktywnego pobierania. Dodaj gry ze sklepu na PC, a Xbox zainstaluje je automatycznie." }
     if key == "browse_store" { return "Przeglądaj sklep" }
     if key == "helper_pc" { return "Helper na PC" }
@@ -1120,6 +1158,25 @@ fn tr_pl(key: str) -> str {
     if key == "a11y_actions_for" { return "Opcje: {1}" }
     if key == "q_swipe_hint" { return "Przesu? kafelek zadania w lewo, aby je usun??." }
     if key == "games_hint" { return "Dotknij wiersza gry, aby otworzyć jej folder w Plikach." }
+    if key == "m_move_btn" { return "Przenieś" }
+    if key == "m_copy_btn" { return "Kopiuj" }
+    if key == "m_merge_btn" { return "Scal" }
+    if key == "pick_move_title" { return "Przenieś do folderu" }
+    if key == "pick_copy_title" { return "Kopiuj do folderu" }
+    if key == "pick_merge_title" { return "Scal z folderem" }
+    if key == "pick_hint" { return "Wybierz folder docelowy." }
+    if key == "pick_source" { return "Źródło: {1}" }
+    if key == "pick_here_move" { return "Przenieś tutaj" }
+    if key == "pick_here_copy" { return "Kopiuj tutaj" }
+    if key == "pick_here_merge" { return "Scal tutaj" }
+    if key == "pick_no_change" { return "Wybierz inny folder docelowy." }
+    if key == "m_merge_confirm" { return "Potwierdź scalenie" }
+    if key == "m_merge_body" { return "Pliki o tych samych nazwach zostaną nadpisane w folderze docelowym. Pozostałe pliki zostaną bez zmian. Tej operacji nie da się cofnąć." }
+    if key == "ok_moved" { return "Przeniesiono." }
+    if key == "ok_copied" { return "Skopiowano." }
+    if key == "ok_merged" { return "Scalono." }
+    if key == "ftp_err_exists" { return "Element o tej nazwie już istnieje w folderze docelowym." }
+    if key == "ftp_err_inside_self" { return "Nie można przenieść ani skopiować folderu do niego samego." }
     tr_en(key)
 }
 
@@ -1164,7 +1221,7 @@ fn tr_de(key: str) -> str {
     if key == "q_empty_b" { return "Alles ist installiert oder entfernt. Schau im Shop vorbei." }
     if key == "q_hint" { return "Die Konsole prüft die PC-Warteschlange alle paar Sekunden, installiert fertige Spiele über das LAN und entfernt sie danach aus der Warteschlange und dem PC-Cache." }
     if key == "q_keys_need" { return "Downloads auf dem PC benötigen gespeicherte Internet-Archive-Schlüssel." }
-    if key == "q_remove" { return "Aus der Warteschlange entfernen" }
+    if key == "q_remove" { return "Aus Warteschlange entfernen" }
     if key == "q_retry" { return "Wiederholen" }
     if key == "keys_enter_btn" { return "Eingeben" }
     if key == "keys_ok" { return "Schlüssel OK" }
@@ -1212,7 +1269,7 @@ fn tr_de(key: str) -> str {
     if key == "ftp_empty_t" { return "Leerer Ordner" }
     if key == "ftp_empty_b" { return "Dieser Ordner enthält keine Dateien oder Unterordner." }
     if key == "ftp_hint" { return "Tippe auf einen Eintrag, um ihn zu öffnen oder herunterzuladen. Das Drei-Punkte-Menü rechts enthält auch Aktionen für Ordner." }
-    if key == "ftp_folder_sub" { return "Ordner, tippen zum Öffnen" }
+    if key == "ftp_folder_sub" { return "Ordner • tippen zum Öffnen" }
     if key == "lbl_host" { return "Helper-Adresse (IP:Port)" }
     if key == "ph_host" { return "Helper-Adresse" }
     if key == "lbl_token" { return "Helper-Token (Datei dash_token auf dem PC)" }
@@ -1220,17 +1277,17 @@ fn tr_de(key: str) -> str {
     if key == "conn_hint" { return "QR-Code vom PC für automatische Einrichtung scannen oder die IPv4-Adresse des PCs im selben WLAN eingeben. Android-Emulator: 10.0.2.2:36061." }
     if key == "save_connect" { return "Speichern und verbinden" }
     if key == "test_no_save" { return "Ohne Speichern testen" }
-    if key == "sec_refresh" { return "Aktualisierung" }
+    if key == "sec_refresh" { return "AKTUALISIERUNG" }
     if key == "auto_refresh_t" { return "Automatische Aktualisierung" }
     if key == "auto_refresh_s" { return "Alle 10 s online (15 s offline), außer beim Bearbeiten der Verbindungsfelder." }
-    if key == "sec_ftp" { return "Konsolen-FTP" }
+    if key == "sec_ftp" { return "KONSOLEN-FTP" }
     if key == "ftp_settings_body" { return "Dateien und Spiele nutzen den in Omni360 eingebauten FTP-Server. Aktiviere ihn unter Settings > General > FTP auf der Xbox. Standardmäßig lauten Login und Passwort xboxftp; eigene Daten setzt du mit -ftp-user und -ftp-pass." }
-    if key == "sec_helper" { return "PC-Helfer" }
-    if key == "helper_ver_proto" { return "Version {1}, Protokoll {2}" }
+    if key == "sec_helper" { return "PC-HELPER" }
+    if key == "helper_ver_proto" { return "Version {1} • Protokoll {2}" }
     if key == "helper_no_ver" { return "Keine Versionsinfo — verbinde dich zuerst mit dem Helper." }
-    if key == "sec_lang" { return "Sprache" }
+    if key == "sec_lang" { return "SPRACHE" }
     if key == "lang_sub" { return "Sprache der Oberfläche. Sofort aktiv und auf diesem Telefon gespeichert." }
-    if key == "sec_qr" { return "Schnelle Einrichtung" }
+    if key == "sec_qr" { return "SCHNELLE EINRICHTUNG" }
     if key == "sec_qr_sub" { return "Richte dein Telefon auf den QR-Code aus dem PC-Helper-Tray-Menü. Adresse und Token werden automatisch eingetragen." }
     if key == "qr_scan_btn" { return "QR-Code scannen" }
     if key == "qr_from_img" { return "Aus Bild" }
@@ -1241,7 +1298,7 @@ fn tr_de(key: str) -> str {
     if key == "home_bad_addr" { return "Falsche Helper-Adresse" }
     if key == "home_no_helper" { return "Kein Helper" }
     if key == "home_wait_console" { return "Helper verbunden. Warte auf Meldung der Konsole (bis zu 30 s)." }
-    if key == "now_playing" { return "Jetzt auf der Konsole" }
+    if key == "now_playing" { return "JETZT AUF DER KONSOLE" }
     if key == "title_unavail" { return "Titel nicht verfügbar (Konsole antwortet nicht per XBDM)" }
     if key == "ram_label" { return "RAM-Speicher" }
     if key == "ram_free_of" { return "Frei {1} von {2} MB" }
@@ -1251,7 +1308,7 @@ fn tr_de(key: str) -> str {
     if key == "connect_helper" { return "Mit Helper verbinden" }
     if key == "reconnect" { return "Neu verbinden" }
     if key == "home_qr_tip" { return "Am schnellsten: QR-Code aus dem PC-Helper-Tray-Menü scannen (\"Connect phone with QR…\"). Adresse und Token werden automatisch eingetragen." }
-    if key == "queue_downloads" { return "Download-Warteschlange" }
+    if key == "queue_downloads" { return "DOWNLOAD-WARTESCHLANGE" }
     if key == "q_home_empty" { return "Keine aktiven Downloads. Füge Spiele im PC-Shop hinzu und dein Xbox installiert sie automatisch." }
     if key == "browse_store" { return "Shop durchstöbern" }
     if key == "helper_pc" { return "PC-Helper" }
@@ -1441,6 +1498,25 @@ fn tr_de(key: str) -> str {
     if key == "a11y_actions_for" { return "Aktionen für {1}" }
     if key == "q_swipe_hint" { return "Wische eine Aufgabe nach links, um sie zu entfernen." }
     if key == "games_hint" { return "Tippe auf eine Spielzeile, um ihren Ordner in Dateien zu öffnen." }
+    if key == "m_move_btn" { return "Verschieben" }
+    if key == "m_copy_btn" { return "Kopieren" }
+    if key == "m_merge_btn" { return "Zusammenführen" }
+    if key == "pick_move_title" { return "In Ordner verschieben" }
+    if key == "pick_copy_title" { return "In Ordner kopieren" }
+    if key == "pick_merge_title" { return "In Ordner zusammenführen" }
+    if key == "pick_hint" { return "Zielordner wählen." }
+    if key == "pick_source" { return "Quelle: {1}" }
+    if key == "pick_here_move" { return "Hierher verschieben" }
+    if key == "pick_here_copy" { return "Hierher kopieren" }
+    if key == "pick_here_merge" { return "Hierher zusammenführen" }
+    if key == "pick_no_change" { return "Wähle einen anderen Zielordner." }
+    if key == "m_merge_confirm" { return "Zusammenführen bestätigen" }
+    if key == "m_merge_body" { return "Gleichnamige Dateien werden im Zielordner ersetzt. Andere Dateien bleiben unverändert. Dies kann nicht rückgängig gemacht werden." }
+    if key == "ok_moved" { return "Verschoben." }
+    if key == "ok_copied" { return "Kopiert." }
+    if key == "ok_merged" { return "Zusammengeführt." }
+    if key == "ftp_err_exists" { return "Ein Element mit diesem Namen existiert bereits im Zielordner." }
+    if key == "ftp_err_inside_self" { return "Ein Ordner kann nicht in sich selbst verschoben oder kopiert werden." }
     tr_en(key)
 }
 
@@ -1472,10 +1548,10 @@ fn tr_es(key: str) -> str {
     if key == "sum_downloading" { return "Descarga" }
     if key == "sum_xbox" { return "En Xbox" }
     if key == "sum_waiting" { return "Pendiente" }
-    if key == "sum_missing" { return "Falta" }
+    if key == "sum_missing" { return "Faltan" }
     if key == "q_done" { return "Completado" }
     if key == "q_progress" { return "Progreso" }
-    if key == "q_wait_slot" { return "Esperando un hueco libre de descarga en el PC" }
+    if key == "q_wait_slot" { return "Esperando un espacio libre de descarga en el PC" }
     if key == "q_refresh" { return "Actualizar cola" }
     if key == "q_loading_t" { return "Cargando cola" }
     if key == "q_loading_b" { return "Obteniendo el estado de la cola del helper del PC…" }
@@ -1510,7 +1586,7 @@ fn tr_es(key: str) -> str {
     if key == "games_sing" { return "{1} juego" }
     if key == "games_pauc" { return "{1} juegos" }
     if key == "games_plur" { return "{1} juegos" }
-    if key == "games_title" { return "Juegos en la consola" }
+    if key == "games_title" { return "Juegos de la consola" }
     if key == "ph_filter_games" { return "Filtrar juegos…" }
     if key == "src_library" { return "biblioteca Omni360" }
     if key == "src_ftp" { return "escaneo FTP" }
@@ -1533,7 +1609,7 @@ fn tr_es(key: str) -> str {
     if key == "ftp_empty_t" { return "Carpeta vacía" }
     if key == "ftp_empty_b" { return "Esta carpeta no contiene archivos ni subcarpetas." }
     if key == "ftp_hint" { return "Toca un elemento para abrirlo o descargarlo. El menú de tres puntos de la derecha también tiene acciones para carpetas." }
-    if key == "ftp_folder_sub" { return "Carpeta, toca para entrar" }
+    if key == "ftp_folder_sub" { return "Carpeta • toca para entrar" }
     if key == "lbl_host" { return "Dirección del helper (IP:puerto)" }
     if key == "ph_host" { return "Dirección del helper" }
     if key == "lbl_token" { return "Token del helper (archivo dash_token en el PC)" }
@@ -1541,17 +1617,17 @@ fn tr_es(key: str) -> str {
     if key == "conn_hint" { return "Escanea el código QR del PC para configurar automáticamente o escribe la IPv4 del PC en la misma Wi-Fi. Emulador Android: 10.0.2.2:36061." }
     if key == "save_connect" { return "Guardar y conectar" }
     if key == "test_no_save" { return "Probar sin guardar" }
-    if key == "sec_refresh" { return "Actualización" }
+    if key == "sec_refresh" { return "ACTUALIZACIÓN" }
     if key == "auto_refresh_t" { return "Actualización automática" }
     if key == "auto_refresh_s" { return "Cada 10 s en línea (15 s sin conexión), salvo al editar los campos de conexión." }
-    if key == "sec_ftp" { return "FTP de la consola" }
+    if key == "sec_ftp" { return "FTP DE LA CONSOLA" }
     if key == "ftp_settings_body" { return "Archivos y Juegos usan el servidor FTP integrado en Omni360. Actívalo en Settings > General > FTP en Xbox. Por defecto usuario y contraseña son xboxftp; cambia los datos con -ftp-user y -ftp-pass." }
-    if key == "sec_helper" { return "Helper en PC" }
-    if key == "helper_ver_proto" { return "Versión {1}, protocolo {2}" }
+    if key == "sec_helper" { return "HELPER EN PC" }
+    if key == "helper_ver_proto" { return "Versión {1} • protocolo {2}" }
     if key == "helper_no_ver" { return "Sin datos de versión — conéctate primero al helper." }
-    if key == "sec_lang" { return "Idioma" }
+    if key == "sec_lang" { return "IDIOMA" }
     if key == "lang_sub" { return "Idioma de la interfaz. Se aplica al instante y se guarda en este teléfono." }
-    if key == "sec_qr" { return "Configuración rápida" }
+    if key == "sec_qr" { return "CONFIGURACIÓN RÁPIDA" }
     if key == "sec_qr_sub" { return "Apunta con el teléfono al código QR del menú de la bandeja del helper en PC. La dirección y el token se rellenan solos." }
     if key == "qr_scan_btn" { return "Escanear QR" }
     if key == "qr_from_img" { return "De imagen" }
@@ -1562,7 +1638,7 @@ fn tr_es(key: str) -> str {
     if key == "home_bad_addr" { return "Dirección del helper incorrecta" }
     if key == "home_no_helper" { return "Sin helper" }
     if key == "home_wait_console" { return "Helper conectado. Esperando señal de la consola (hasta 30 s)." }
-    if key == "now_playing" { return "Ahora en la consola" }
+    if key == "now_playing" { return "AHORA EN LA CONSOLA" }
     if key == "title_unavail" { return "Título no disponible (la consola no responde por XBDM)" }
     if key == "ram_label" { return "Memoria RAM" }
     if key == "ram_free_of" { return "Libre {1} de {2} MB" }
@@ -1572,7 +1648,7 @@ fn tr_es(key: str) -> str {
     if key == "connect_helper" { return "Conectar al helper" }
     if key == "reconnect" { return "Reconectar" }
     if key == "home_qr_tip" { return "Lo más rápido: escanea el código QR del menú del helper en el PC (\"Connect phone with QR…\"). La dirección y el token se rellenan solos." }
-    if key == "queue_downloads" { return "Cola de descargas" }
+    if key == "queue_downloads" { return "COLA DE DESCARGAS" }
     if key == "q_home_empty" { return "Sin descargas activas. Añade juegos en la tienda del PC y tu Xbox los instalará automáticamente." }
     if key == "browse_store" { return "Explorar tienda" }
     if key == "helper_pc" { return "Helper en PC" }
@@ -1720,7 +1796,7 @@ fn tr_es(key: str) -> str {
     if key == "disc_found" { return "Helper encontrado en {1}. Escanea el QR para completar el token." }
     if key == "disc_not_found" { return "No se recibe difusión del helper (¿firewall o Wi-Fi de invitados?). Usa el QR." }
     if key == "wiz_feat3" { return "Claves de archive.org compartidas automáticamente con consola y PC" }
-    if key == "tile_ready" { return "Listo" }
+    if key == "tile_ready" { return "Listos" }
     if key == "tile_progress" { return "En curso" }
     if key == "tile_errs" { return "Errores" }
     if key == "sec_update" { return "Actualizaciones" }
@@ -1762,6 +1838,25 @@ fn tr_es(key: str) -> str {
     if key == "a11y_actions_for" { return "Acciones para {1}" }
     if key == "q_swipe_hint" { return "Desliza una tarea a la izquierda para quitarla." }
     if key == "games_hint" { return "Toca un juego para abrir su carpeta en Archivos." }
+    if key == "m_move_btn" { return "Mover" }
+    if key == "m_copy_btn" { return "Copiar" }
+    if key == "m_merge_btn" { return "Combinar" }
+    if key == "pick_move_title" { return "Mover a carpeta" }
+    if key == "pick_copy_title" { return "Copiar a carpeta" }
+    if key == "pick_merge_title" { return "Combinar con carpeta" }
+    if key == "pick_hint" { return "Elige la carpeta de destino." }
+    if key == "pick_source" { return "Origen: {1}" }
+    if key == "pick_here_move" { return "Mover aquí" }
+    if key == "pick_here_copy" { return "Copiar aquí" }
+    if key == "pick_here_merge" { return "Combinar aquí" }
+    if key == "pick_no_change" { return "Elige otra carpeta de destino." }
+    if key == "m_merge_confirm" { return "Confirmar fusión" }
+    if key == "m_merge_body" { return "Los archivos con el mismo nombre se reemplazarán en la carpeta de destino. Los demás archivos no se modificarán. Esto no se puede deshacer." }
+    if key == "ok_moved" { return "Movido." }
+    if key == "ok_copied" { return "Copiado." }
+    if key == "ok_merged" { return "Combinado." }
+    if key == "ftp_err_exists" { return "Ya existe un elemento con ese nombre en la carpeta de destino." }
+    if key == "ftp_err_inside_self" { return "No se puede mover ni copiar una carpeta dentro de sí misma." }
     tr_en(key)
 }
 
@@ -1793,10 +1888,10 @@ fn tr_fr(key: str) -> str {
     if key == "sum_downloading" { return "Téléchargement" }
     if key == "sum_xbox" { return "Sur Xbox" }
     if key == "sum_waiting" { return "En attente" }
-    if key == "sum_missing" { return "Manquant" }
+    if key == "sum_missing" { return "Manquants" }
     if key == "q_done" { return "Terminé" }
     if key == "q_progress" { return "Progression" }
-    if key == "q_wait_slot" { return "En attente d'un créneau de téléchargement libre sur le PC" }
+    if key == "q_wait_slot" { return "En attente d'un emplacement de téléchargement sur le PC" }
     if key == "q_refresh" { return "Actualiser la file" }
     if key == "q_loading_t" { return "Chargement de la file" }
     if key == "q_loading_b" { return "Lecture de l'état de la file depuis l'assistant PC…" }
@@ -1807,7 +1902,7 @@ fn tr_fr(key: str) -> str {
     if key == "q_hint" { return "La console vérifie la file du PC toutes les quelques secondes, installe les jeux prêts en LAN, puis les retire de la file et vide le cache du PC." }
     if key == "q_keys_need" { return "Les téléchargements sur PC nécessitent des clés archive.org enregistrées." }
     if key == "q_remove" { return "Retirer de la file" }
-    if key == "q_retry" { return "Réessayer" }
+    if key == "q_retry" { return "Relancer" }
     if key == "keys_enter_btn" { return "Saisir" }
     if key == "keys_ok" { return "Clés OK" }
     if key == "keys_btn" { return "Clés" }
@@ -1831,7 +1926,7 @@ fn tr_fr(key: str) -> str {
     if key == "games_sing" { return "{1} jeu" }
     if key == "games_pauc" { return "{1} jeux" }
     if key == "games_plur" { return "{1} jeux" }
-    if key == "games_title" { return "Jeux sur la console" }
+    if key == "games_title" { return "Jeux de la console" }
     if key == "ph_filter_games" { return "Filtrer les jeux…" }
     if key == "src_library" { return "bibliothèque Omni360" }
     if key == "src_ftp" { return "analyse FTP" }
@@ -1854,7 +1949,7 @@ fn tr_fr(key: str) -> str {
     if key == "ftp_empty_t" { return "Dossier vide" }
     if key == "ftp_empty_b" { return "Ce dossier ne contient ni fichiers ni sous-dossiers." }
     if key == "ftp_hint" { return "Touchez un élément pour l'ouvrir ou le télécharger. Le menu à trois points à droite propose aussi des actions pour les dossiers." }
-    if key == "ftp_folder_sub" { return "Dossier, toucher pour entrer" }
+    if key == "ftp_folder_sub" { return "Dossier • toucher pour entrer" }
     if key == "lbl_host" { return "Adresse de l'assistant (IP:port)" }
     if key == "ph_host" { return "Adresse de l'assistant" }
     if key == "lbl_token" { return "Jeton de l'assistant (fichier dash_token sur le PC)" }
@@ -1862,28 +1957,28 @@ fn tr_fr(key: str) -> str {
     if key == "conn_hint" { return "Scannez le QR code du PC pour une configuration automatique ou saisissez l'IPv4 du PC sur le même Wi-Fi. Émulateur Android : 10.0.2.2:36061." }
     if key == "save_connect" { return "Enregistrer et connecter" }
     if key == "test_no_save" { return "Tester sans enregistrer" }
-    if key == "sec_refresh" { return "Actualisation" }
+    if key == "sec_refresh" { return "ACTUALISATION" }
     if key == "auto_refresh_t" { return "Actualisation automatique" }
     if key == "auto_refresh_s" { return "Toutes les 10 s en ligne (15 s hors ligne), sauf pendant l'édition des champs de connexion." }
-    if key == "sec_ftp" { return "FTP de la console" }
+    if key == "sec_ftp" { return "FTP DE LA CONSOLE" }
     if key == "ftp_settings_body" { return "Fichiers et Jeux utilisent le serveur FTP intégré à Omni360. Activez-le dans Settings > General > FTP sur Xbox. Par défaut, identifiant et mot de passe sont xboxftp ; changez-les avec -ftp-user et -ftp-pass." }
-    if key == "sec_helper" { return "Assistant PC" }
-    if key == "helper_ver_proto" { return "Version {1}, protocole {2}" }
+    if key == "sec_helper" { return "ASSISTANT PC" }
+    if key == "helper_ver_proto" { return "Version {1} • protocole {2}" }
     if key == "helper_no_ver" { return "Pas d'info de version — connectez-vous d'abord à l'assistant." }
-    if key == "sec_lang" { return "Langue" }
+    if key == "sec_lang" { return "LANGUE" }
     if key == "lang_sub" { return "Langue de l'interface. Appliquée immédiatement et enregistrée sur ce téléphone." }
-    if key == "sec_qr" { return "Configuration rapide" }
+    if key == "sec_qr" { return "CONFIGURATION RAPIDE" }
     if key == "sec_qr_sub" { return "Visez le QR code du menu de la zone de notification de l'assistant PC. L'adresse et le jeton se remplissent automatiquement." }
     if key == "qr_scan_btn" { return "Scanner un QR" }
     if key == "qr_from_img" { return "Depuis image" }
-    if key == "home_subtitle" { return "Panneau de console Xbox 360" }
+    if key == "home_subtitle" { return "Panneau console Xbox 360" }
     if key == "home_connecting" { return "Connexion…" }
     if key == "home_config" { return "Configuration de connexion" }
     if key == "home_bad_token" { return "Mauvais jeton" }
     if key == "home_bad_addr" { return "Mauvaise adresse de l'assistant" }
     if key == "home_no_helper" { return "Pas d'assistant" }
     if key == "home_wait_console" { return "Assistant connecté. En attente du signalement de la console (jusqu'à 30 s)." }
-    if key == "now_playing" { return "Maintenant sur la console" }
+    if key == "now_playing" { return "EN COURS SUR LA CONSOLE" }
     if key == "title_unavail" { return "Titre indisponible (la console ne répond pas en XBDM)" }
     if key == "ram_label" { return "Mémoire RAM" }
     if key == "ram_free_of" { return "Libre {1} sur {2} Mo" }
@@ -1893,7 +1988,7 @@ fn tr_fr(key: str) -> str {
     if key == "connect_helper" { return "Se connecter à l'assistant" }
     if key == "reconnect" { return "Reconnecter" }
     if key == "home_qr_tip" { return "Le plus simple : scannez le QR code du menu de l'assistant sur PC (\"Connect phone with QR…\"). L'adresse et le jeton se remplissent automatiquement." }
-    if key == "queue_downloads" { return "File de téléchargement" }
+    if key == "queue_downloads" { return "FILE DE TÉLÉCHARGEMENT" }
     if key == "q_home_empty" { return "Aucun téléchargement actif. Ajoutez des jeux dans la boutique du PC et votre Xbox les installera automatiquement." }
     if key == "browse_store" { return "Parcourir la boutique" }
     if key == "helper_pc" { return "Assistant PC" }
@@ -2041,7 +2136,7 @@ fn tr_fr(key: str) -> str {
     if key == "disc_found" { return "Assistant trouvé sur {1}. Scannez le QR pour compléter le jeton." }
     if key == "disc_not_found" { return "Pas de diffusion de l'assistant reçue (pare-feu ou Wi-Fi invité ?). Utilisez le QR." }
     if key == "wiz_feat3" { return "Clés archive.org partagées automatiquement avec console et PC" }
-    if key == "tile_ready" { return "Prêt" }
+    if key == "tile_ready" { return "Prêts" }
     if key == "tile_progress" { return "En cours" }
     if key == "tile_errs" { return "Erreurs" }
     if key == "sec_update" { return "Mises à jour" }
@@ -2083,6 +2178,25 @@ fn tr_fr(key: str) -> str {
     if key == "a11y_actions_for" { return "Actions pour {1}" }
     if key == "q_swipe_hint" { return "Faites glisser une t?che vers la gauche pour la retirer." }
     if key == "games_hint" { return "Touchez un jeu pour ouvrir son dossier dans Fichiers." }
+    if key == "m_move_btn" { return "Déplacer" }
+    if key == "m_copy_btn" { return "Copier" }
+    if key == "m_merge_btn" { return "Fusionner" }
+    if key == "pick_move_title" { return "Déplacer vers un dossier" }
+    if key == "pick_copy_title" { return "Copier vers un dossier" }
+    if key == "pick_merge_title" { return "Fusionner dans un dossier" }
+    if key == "pick_hint" { return "Choisissez le dossier de destination." }
+    if key == "pick_source" { return "Source : {1}" }
+    if key == "pick_here_move" { return "Déplacer ici" }
+    if key == "pick_here_copy" { return "Copier ici" }
+    if key == "pick_here_merge" { return "Fusionner ici" }
+    if key == "pick_no_change" { return "Choisissez un autre dossier de destination." }
+    if key == "m_merge_confirm" { return "Confirmer la fusion" }
+    if key == "m_merge_body" { return "Les fichiers de même nom seront remplacés dans le dossier de destination. Les autres fichiers restent inchangés. Cette action est irréversible." }
+    if key == "ok_moved" { return "Déplacé." }
+    if key == "ok_copied" { return "Copié." }
+    if key == "ok_merged" { return "Fusionné." }
+    if key == "ftp_err_exists" { return "Un élément portant ce nom existe déjà dans le dossier de destination." }
+    if key == "ftp_err_inside_self" { return "Impossible de déplacer ou copier un dossier dans lui-même." }
     tr_en(key)
 }
 
@@ -2113,11 +2227,11 @@ fn tr_hu(key: str) -> str {
     if key == "st_waiting_short" { return "Várakozik" }
     if key == "sum_downloading" { return "Letöltés" }
     if key == "sum_xbox" { return "Xboxon" }
-    if key == "sum_waiting" { return "Függőben" }
-    if key == "sum_missing" { return "Hiányzik" }
-    if key == "q_done" { return "Befejezve" }
-    if key == "q_progress" { return "Folyamat" }
-    if key == "q_wait_slot" { return "Szabad PC-s letöltési helyre vár" }
+    if key == "sum_waiting" { return "Várakozó" }
+    if key == "sum_missing" { return "Hiányzó" }
+    if key == "q_done" { return "Kész" }
+    if key == "q_progress" { return "Haladás" }
+    if key == "q_wait_slot" { return "Szabad letöltési helyre vár a PC-n" }
     if key == "q_refresh" { return "Sor frissítése" }
     if key == "q_loading_t" { return "Sor betöltése" }
     if key == "q_loading_b" { return "Sor állapotának lekérése a PC-helperből…" }
@@ -2130,7 +2244,7 @@ fn tr_hu(key: str) -> str {
     if key == "q_remove" { return "Eltávolítás a sorból" }
     if key == "q_retry" { return "Újra" }
     if key == "keys_enter_btn" { return "Megadás" }
-    if key == "keys_ok" { return "Kulcsok rendben" }
+    if key == "keys_ok" { return "Kulcsok OK" }
     if key == "keys_btn" { return "Kulcsok" }
     if key == "ph_search_games" { return "Játékok keresése…" }
     if key == "sort_name" { return "Rendezés: A–Z" }
@@ -2148,11 +2262,11 @@ fn tr_hu(key: str) -> str {
     if key == "discs_count" { return "Lemezek: {1}" }
     if key == "dl_btn" { return "Letöltés" }
     if key == "dl_discs_btn" { return "Letöltés ({1})" }
-    if key == "see_queue" { return "Sor megnyitása" }
+    if key == "see_queue" { return "Sor megtekintése" }
     if key == "games_sing" { return "{1} játék" }
     if key == "games_pauc" { return "{1} játék" }
     if key == "games_plur" { return "{1} játék" }
-    if key == "games_title" { return "Konzolos játékok" }
+    if key == "games_title" { return "Konzol játékok" }
     if key == "ph_filter_games" { return "Játékok szűrése…" }
     if key == "src_library" { return "Omni360 könyvtár" }
     if key == "src_ftp" { return "FTP keresés" }
@@ -2175,7 +2289,7 @@ fn tr_hu(key: str) -> str {
     if key == "ftp_empty_t" { return "Üres mappa" }
     if key == "ftp_empty_b" { return "Ez a mappa nem tartalmaz fájlokat vagy almappákat." }
     if key == "ftp_hint" { return "Koppints egy elemre a megnyitáshoz vagy letöltéshez. A jobb oldali hárompontos menü mappákhoz is ad műveleteket." }
-    if key == "ftp_folder_sub" { return "Mappa, koppintás a belépéshez" }
+    if key == "ftp_folder_sub" { return "Mappa • koppintás a belépéshez" }
     if key == "lbl_host" { return "Helper címe (IP:port)" }
     if key == "ph_host" { return "Helper címe" }
     if key == "lbl_token" { return "Helper token (dash_token fájl a PC-n)" }
@@ -2183,28 +2297,28 @@ fn tr_hu(key: str) -> str {
     if key == "conn_hint" { return "Olvasd be a PC QR-kódját az automatikus beállításhoz, vagy írd be a PC IPv4-címét ugyanazon a Wi-Fi-n. Android emulátor: 10.0.2.2:36061." }
     if key == "save_connect" { return "Mentés és csatlakozás" }
     if key == "test_no_save" { return "Tesztelés mentés nélkül" }
-    if key == "sec_refresh" { return "Frissítés" }
+    if key == "sec_refresh" { return "FRISSÍTÉS" }
     if key == "auto_refresh_t" { return "Automatikus frissítés" }
     if key == "auto_refresh_s" { return "10 másodpercenként online állapotban (offline 15 s), a mezők szerkesztése közben nem." }
-    if key == "sec_ftp" { return "Konzol FTP" }
+    if key == "sec_ftp" { return "KONZOL FTP" }
     if key == "ftp_settings_body" { return "A Fájlok és a Játékok az Omni360 beépített FTP-kiszolgálóját használják. Kapcsold be a Settings > General > FTP alatt az Xboxon. Alapértelmezés szerint xboxftp a felhasználónév és a jelszó; saját adatokat a -ftp-user és -ftp-pass kapcsolókkal állíthatsz be." }
-    if key == "sec_helper" { return "PC-segéd" }
-    if key == "helper_ver_proto" { return "Verzió {1}, protokoll {2}" }
+    if key == "sec_helper" { return "PC HELPER" }
+    if key == "helper_ver_proto" { return "Verzió {1} • protokoll {2}" }
     if key == "helper_no_ver" { return "Nincs verzióadat — először csatlakozz a helperhez." }
-    if key == "sec_lang" { return "Nyelv" }
+    if key == "sec_lang" { return "NYELV" }
     if key == "lang_sub" { return "A felület nyelve. Azonnal érvényesül és elmentődik ezen a telefonon." }
-    if key == "sec_qr" { return "Gyors beállítás" }
+    if key == "sec_qr" { return "GYORS BEÁLLÍTÁS" }
     if key == "sec_qr_sub" { return "Tartsd a telefont a PC helper tálcaikonjának QR-kódja felé. A cím és a token automatikusan kitöltődik." }
     if key == "qr_scan_btn" { return "QR-kód beolvasása" }
     if key == "qr_from_img" { return "Képből" }
-    if key == "home_subtitle" { return "Xbox 360 konzolpanel" }
+    if key == "home_subtitle" { return "Xbox 360 konzol panel" }
     if key == "home_connecting" { return "Csatlakozás…" }
     if key == "home_config" { return "Kapcsolat beállítása" }
     if key == "home_bad_token" { return "Hibás token" }
     if key == "home_bad_addr" { return "Hibás helper-cím" }
     if key == "home_no_helper" { return "Nincs helper" }
     if key == "home_wait_console" { return "Helper csatlakozva. Várakozás a konzol jelentésére (max. 30 s)." }
-    if key == "now_playing" { return "Most a konzolon" }
+    if key == "now_playing" { return "MOST A KONZOLON" }
     if key == "title_unavail" { return "Cím nem elérhető (a konzol nem válaszol XBDM-en)" }
     if key == "ram_label" { return "RAM memória" }
     if key == "ram_free_of" { return "Szabad {1} / {2} MB" }
@@ -2214,7 +2328,7 @@ fn tr_hu(key: str) -> str {
     if key == "connect_helper" { return "Csatlakozás a helperhez" }
     if key == "reconnect" { return "Újracsatlakozás" }
     if key == "home_qr_tip" { return "A leggyorsabb: olvasd be a PC-helper tálca menüjének QR-kódját (\"Connect phone with QR…\"). A cím és a token maguktól kitöltődnek." }
-    if key == "queue_downloads" { return "Letöltési sor" }
+    if key == "queue_downloads" { return "LETÖLTÉSI SOR" }
     if key == "q_home_empty" { return "Nincs aktív letöltés. Adj hozzá játékokat a PC-s áruházból, és az Xbox automatikusan telepíti őket." }
     if key == "browse_store" { return "Áruház böngészése" }
     if key == "helper_pc" { return "PC-helper" }
@@ -2404,6 +2518,25 @@ fn tr_hu(key: str) -> str {
     if key == "a11y_actions_for" { return "Műveletek ehhez: {1}" }
     if key == "q_swipe_hint" { return "H?zz egy feladatot balra az elt?vol?t?s?hoz." }
     if key == "games_hint" { return "Érintsd meg a játék sorát a mappájának megnyitásához a Fájlokban." }
+    if key == "m_move_btn" { return "Áthelyezés" }
+    if key == "m_copy_btn" { return "Másolás" }
+    if key == "m_merge_btn" { return "Egyesítés" }
+    if key == "pick_move_title" { return "Áthelyezés mappába" }
+    if key == "pick_copy_title" { return "Másolás mappába" }
+    if key == "pick_merge_title" { return "Egyesítés mappával" }
+    if key == "pick_hint" { return "Válaszd ki a célmappát." }
+    if key == "pick_source" { return "Forrás: {1}" }
+    if key == "pick_here_move" { return "Áthelyezés ide" }
+    if key == "pick_here_copy" { return "Másolás ide" }
+    if key == "pick_here_merge" { return "Egyesítés ide" }
+    if key == "pick_no_change" { return "Válassz másik célmappát." }
+    if key == "m_merge_confirm" { return "Egyesítés megerősítése" }
+    if key == "m_merge_body" { return "A azonos nevű fájlok felülíródnak a célmappában. A többi fájl változatlan marad. Ez nem visszavonható." }
+    if key == "ok_moved" { return "Áthelyezve." }
+    if key == "ok_copied" { return "Másolva." }
+    if key == "ok_merged" { return "Egyesítve." }
+    if key == "ftp_err_exists" { return "Ilyen nevű elem már létezik a célmappában." }
+    if key == "ftp_err_inside_self" { return "A mappa nem helyezhető és nem másolható önmagába." }
     tr_en(key)
 }
 
@@ -2435,7 +2568,7 @@ fn tr_it(key: str) -> str {
     if key == "sum_downloading" { return "Download" }
     if key == "sum_xbox" { return "Su Xbox" }
     if key == "sum_waiting" { return "In attesa" }
-    if key == "sum_missing" { return "Mancante" }
+    if key == "sum_missing" { return "Mancanti" }
     if key == "q_done" { return "Completato" }
     if key == "q_progress" { return "Avanzamento" }
     if key == "q_wait_slot" { return "In attesa di uno slot di download libero sul PC" }
@@ -2496,7 +2629,7 @@ fn tr_it(key: str) -> str {
     if key == "ftp_empty_t" { return "Cartella vuota" }
     if key == "ftp_empty_b" { return "Questa cartella non contiene file né sottocartelle." }
     if key == "ftp_hint" { return "Tocca un elemento per aprirlo o scaricarlo. Il menu a tre puntini a destra include anche azioni per le cartelle." }
-    if key == "ftp_folder_sub" { return "Cartella, tocca per entrare" }
+    if key == "ftp_folder_sub" { return "Cartella • tocca per entrare" }
     if key == "lbl_host" { return "Indirizzo del helper (IP:porta)" }
     if key == "ph_host" { return "Indirizzo del helper" }
     if key == "lbl_token" { return "Token del helper (file dash_token sul PC)" }
@@ -2504,17 +2637,17 @@ fn tr_it(key: str) -> str {
     if key == "conn_hint" { return "Scansiona il QR code dal PC per la configurazione automatica o inserisci l'IPv4 del PC sulla stessa rete Wi-Fi. Emulatore Android: 10.0.2.2:36061." }
     if key == "save_connect" { return "Salva e connetti" }
     if key == "test_no_save" { return "Prova senza salvare" }
-    if key == "sec_refresh" { return "Aggiornamento" }
+    if key == "sec_refresh" { return "AGGIORNAMENTO" }
     if key == "auto_refresh_t" { return "Aggiornamento automatico" }
     if key == "auto_refresh_s" { return "Ogni 10 s online (15 s offline), tranne durante la modifica dei campi." }
-    if key == "sec_ftp" { return "FTP della console" }
+    if key == "sec_ftp" { return "FTP DELLA CONSOLE" }
     if key == "ftp_settings_body" { return "File e Giochi usano il server FTP integrato in Omni360. Attivalo in Settings > General > FTP su Xbox. Di default login e password sono xboxftp; cambiali con i flag -ftp-user e -ftp-pass." }
-    if key == "sec_helper" { return "Helper per PC" }
-    if key == "helper_ver_proto" { return "Versione {1}, protocollo {2}" }
+    if key == "sec_helper" { return "HELPER SUL PC" }
+    if key == "helper_ver_proto" { return "Versione {1} • protocollo {2}" }
     if key == "helper_no_ver" { return "Nessun dato di versione — connettiti prima al helper." }
-    if key == "sec_lang" { return "Lingua" }
+    if key == "sec_lang" { return "LINGUA" }
     if key == "lang_sub" { return "Lingua dell'interfaccia. Si applica subito e viene salvata sul telefono." }
-    if key == "sec_qr" { return "Configurazione rapida" }
+    if key == "sec_qr" { return "CONFIGURAZIONE RAPIDA" }
     if key == "sec_qr_sub" { return "Inquadra con il telefono il QR code dal menu del helper sul PC. Indirizzo e token si compilano da soli." }
     if key == "qr_scan_btn" { return "Scansiona QR" }
     if key == "qr_from_img" { return "Da immagine" }
@@ -2525,7 +2658,7 @@ fn tr_it(key: str) -> str {
     if key == "home_bad_addr" { return "Indirizzo del helper errato" }
     if key == "home_no_helper" { return "Nessun helper" }
     if key == "home_wait_console" { return "Helper connesso. In attesa della console (fino a 30 s)." }
-    if key == "now_playing" { return "Ora sulla console" }
+    if key == "now_playing" { return "ORA SULLA CONSOLE" }
     if key == "title_unavail" { return "Titolo non disponibile (la console non risponde via XBDM)" }
     if key == "ram_label" { return "Memoria RAM" }
     if key == "ram_free_of" { return "Liberi {1} di {2} MB" }
@@ -2535,7 +2668,7 @@ fn tr_it(key: str) -> str {
     if key == "connect_helper" { return "Connetti al helper" }
     if key == "reconnect" { return "Riconnetti" }
     if key == "home_qr_tip" { return "Il modo più rapido: scansiona il QR code dal menu del helper sul PC (\"Connect phone with QR…\"). Indirizzo e token si compilano da soli." }
-    if key == "queue_downloads" { return "Coda download" }
+    if key == "queue_downloads" { return "CODA DI DOWNLOAD" }
     if key == "q_home_empty" { return "Nessun download attivo. Aggiungi giochi dal negozio sul PC e l'Xbox li installerà automaticamente." }
     if key == "browse_store" { return "Sfoglia negozio" }
     if key == "helper_pc" { return "Helper sul PC" }
@@ -2573,7 +2706,7 @@ fn tr_it(key: str) -> str {
     if key == "m_del_q_job" { return "Rimuovere dalla coda?" }
     if key == "m_del_confirm" { return "Conferma eliminazione" }
     if key == "m_del_job_body" { return "La voce uscirà dalla coda sul PC e il file nella cache del computer verrà eliminato." }
-    if key == "m_del_file_body" { return "Il file o la cartella verrà eliminato definitivamente dal disco della console. Le cartelle devono essere vuote. Operazione irreversibile." }
+    if key == "m_del_file_body" { return "Il file o la cartella verrà eliminato definitivamente dal disco della console. Operazione irreversibile." }
     if key == "ftp_err_console_offline" { return "La console non è connessa al helper. Avvia Omni360 su Xbox." }
     if key == "ftp_err_unreachable" { return "L'FTP della console non risponde. Attivalo in Settings > General > FTP su Xbox." }
     if key == "ftp_err_auth" { return "FTP ha rifiutato login o password. Default xboxftp / xboxftp (flag -ftp-user e -ftp-pass)." }
@@ -2683,7 +2816,7 @@ fn tr_it(key: str) -> str {
     if key == "disc_found" { return "Helper trovato su {1}. Scansiona il QR per completare il token." }
     if key == "disc_not_found" { return "Nessun broadcast del helper ricevuto (firewall o Wi-Fi ospiti?). Usa il QR." }
     if key == "wiz_feat3" { return "Chiavi archive.org condivise automaticamente con console e PC" }
-    if key == "tile_ready" { return "Pronto" }
+    if key == "tile_ready" { return "Pronti" }
     if key == "tile_progress" { return "In corso" }
     if key == "tile_errs" { return "Errori" }
     if key == "sec_update" { return "Aggiornamenti" }
@@ -2725,6 +2858,25 @@ fn tr_it(key: str) -> str {
     if key == "a11y_actions_for" { return "Azioni per {1}" }
     if key == "q_swipe_hint" { return "Scorri un'attivit? a sinistra per rimuoverla." }
     if key == "games_hint" { return "Tocca un gioco per aprire la sua cartella in File." }
+    if key == "m_move_btn" { return "Sposta" }
+    if key == "m_copy_btn" { return "Copia" }
+    if key == "m_merge_btn" { return "Unisci" }
+    if key == "pick_move_title" { return "Sposta nella cartella" }
+    if key == "pick_copy_title" { return "Copia nella cartella" }
+    if key == "pick_merge_title" { return "Unisci nella cartella" }
+    if key == "pick_hint" { return "Scegli la cartella di destinazione." }
+    if key == "pick_source" { return "Origine: {1}" }
+    if key == "pick_here_move" { return "Sposta qui" }
+    if key == "pick_here_copy" { return "Copia qui" }
+    if key == "pick_here_merge" { return "Unisci qui" }
+    if key == "pick_no_change" { return "Scegli un'altra cartella di destinazione." }
+    if key == "m_merge_confirm" { return "Conferma unione" }
+    if key == "m_merge_body" { return "I file con lo stesso nome verranno sostituiti nella cartella di destinazione. Gli altri file restano invariati. L'operazione non può essere annullata." }
+    if key == "ok_moved" { return "Spostato." }
+    if key == "ok_copied" { return "Copiato." }
+    if key == "ok_merged" { return "Unito." }
+    if key == "ftp_err_exists" { return "Esiste già un elemento con questo nome nella cartella di destinazione." }
+    if key == "ftp_err_inside_self" { return "Non è possibile spostare o copiare una cartella dentro se stessa." }
     tr_en(key)
 }
 
@@ -2756,10 +2908,10 @@ fn tr_pt(key: str) -> str {
     if key == "sum_downloading" { return "Download" }
     if key == "sum_xbox" { return "No Xbox" }
     if key == "sum_waiting" { return "Pendente" }
-    if key == "sum_missing" { return "Ausente" }
+    if key == "sum_missing" { return "Ausentes" }
     if key == "q_done" { return "Concluído" }
     if key == "q_progress" { return "Progresso" }
-    if key == "q_wait_slot" { return "Aguardando uma vaga livre de download no PC" }
+    if key == "q_wait_slot" { return "Aguardando um slot livre de download no PC" }
     if key == "q_refresh" { return "Atualizar fila" }
     if key == "q_loading_t" { return "Carregando fila" }
     if key == "q_loading_b" { return "Lendo o estado da fila no helper do PC…" }
@@ -2770,7 +2922,7 @@ fn tr_pt(key: str) -> str {
     if key == "q_hint" { return "O console verifica a fila do PC a cada poucos segundos, instala os jogos prontos pela LAN e depois os remove da fila e limpa o cache do PC." }
     if key == "q_keys_need" { return "Downloads no PC exigem chaves do archive.org salvas." }
     if key == "q_remove" { return "Remover da fila" }
-    if key == "q_retry" { return "Tentar de novo" }
+    if key == "q_retry" { return "Repetir" }
     if key == "keys_enter_btn" { return "Informar" }
     if key == "keys_ok" { return "Chaves OK" }
     if key == "keys_btn" { return "Chaves" }
@@ -2794,7 +2946,7 @@ fn tr_pt(key: str) -> str {
     if key == "games_sing" { return "{1} jogo" }
     if key == "games_pauc" { return "{1} jogos" }
     if key == "games_plur" { return "{1} jogos" }
-    if key == "games_title" { return "Jogos no console" }
+    if key == "games_title" { return "Jogos do console" }
     if key == "ph_filter_games" { return "Filtrar jogos…" }
     if key == "src_library" { return "biblioteca Omni360" }
     if key == "src_ftp" { return "varredura FTP" }
@@ -2817,7 +2969,7 @@ fn tr_pt(key: str) -> str {
     if key == "ftp_empty_t" { return "Pasta vazia" }
     if key == "ftp_empty_b" { return "Esta pasta não contém arquivos nem subpastas." }
     if key == "ftp_hint" { return "Toque em um item para abrir ou baixar. O menu de três pontos à direita também tem ações para pastas." }
-    if key == "ftp_folder_sub" { return "Pasta, toque para entrar" }
+    if key == "ftp_folder_sub" { return "Pasta • toque para entrar" }
     if key == "lbl_host" { return "Endereço do helper (IP:porta)" }
     if key == "ph_host" { return "Endereço do helper" }
     if key == "lbl_token" { return "Token do helper (arquivo dash_token no PC)" }
@@ -2825,17 +2977,17 @@ fn tr_pt(key: str) -> str {
     if key == "conn_hint" { return "Escaneie o código QR do PC para configurar automaticamente ou digite o IPv4 do PC na mesma rede Wi-Fi. Emulador Android: 10.0.2.2:36061." }
     if key == "save_connect" { return "Salvar e conectar" }
     if key == "test_no_save" { return "Testar sem salvar" }
-    if key == "sec_refresh" { return "Atualização" }
+    if key == "sec_refresh" { return "ATUALIZAÇÃO" }
     if key == "auto_refresh_t" { return "Atualização automática" }
     if key == "auto_refresh_s" { return "A cada 10 s online (15 s offline), exceto ao editar os campos de conexão." }
-    if key == "sec_ftp" { return "FTP do console" }
+    if key == "sec_ftp" { return "FTP DO CONSOLE" }
     if key == "ftp_settings_body" { return "Arquivos e Jogos usam o servidor FTP integrado ao Omni360. Ative em Settings > General > FTP no Xbox. Por padrão o login e a senha são xboxftp; altere com as flags -ftp-user e -ftp-pass." }
-    if key == "sec_helper" { return "Helper no PC" }
-    if key == "helper_ver_proto" { return "Versão {1}, protocolo {2}" }
+    if key == "sec_helper" { return "HELPER NO PC" }
+    if key == "helper_ver_proto" { return "Versão {1} • protocolo {2}" }
     if key == "helper_no_ver" { return "Sem dados de versão — conecte-se primeiro ao helper." }
-    if key == "sec_lang" { return "Idioma" }
+    if key == "sec_lang" { return "IDIOMA" }
     if key == "lang_sub" { return "Idioma da interface. Aplicado na hora e salvo neste telefone." }
-    if key == "sec_qr" { return "Configuração rápida" }
+    if key == "sec_qr" { return "CONFIGURAÇÃO RÁPIDA" }
     if key == "sec_qr_sub" { return "Aponte o telefone para o código QR no menu da bandeja do helper no PC. Endereço e token são preenchidos sozinhos." }
     if key == "qr_scan_btn" { return "Ler QR code" }
     if key == "qr_from_img" { return "De imagem" }
@@ -2846,7 +2998,7 @@ fn tr_pt(key: str) -> str {
     if key == "home_bad_addr" { return "Endereço do helper incorreto" }
     if key == "home_no_helper" { return "Sem helper" }
     if key == "home_wait_console" { return "Helper conectado. Aguardando o console (até 30 s)." }
-    if key == "now_playing" { return "Agora no console" }
+    if key == "now_playing" { return "AGORA NO CONSOLE" }
     if key == "title_unavail" { return "Título indisponível (console não responde via XBDM)" }
     if key == "ram_label" { return "Memória RAM" }
     if key == "ram_free_of" { return "Livre {1} de {2} MB" }
@@ -2856,7 +3008,7 @@ fn tr_pt(key: str) -> str {
     if key == "connect_helper" { return "Conectar ao helper" }
     if key == "reconnect" { return "Reconectar" }
     if key == "home_qr_tip" { return "O jeito mais rápido: escaneie o QR code do menu da bandeja do helper no PC (\"Connect phone with QR…\"). Endereço e token se preenchem sozinhos." }
-    if key == "queue_downloads" { return "Fila de downloads" }
+    if key == "queue_downloads" { return "FILA DE DOWNLOAD" }
     if key == "q_home_empty" { return "Nenhum download ativo. Adicione jogos na loja do PC e seu Xbox os instalará automaticamente." }
     if key == "browse_store" { return "Explorar loja" }
     if key == "helper_pc" { return "Helper no PC" }
@@ -2894,7 +3046,7 @@ fn tr_pt(key: str) -> str {
     if key == "m_del_q_job" { return "Remover da fila?" }
     if key == "m_del_confirm" { return "Confirmar exclusão" }
     if key == "m_del_job_body" { return "O item sairá da fila do PC e o arquivo em cache no computador será excluído." }
-    if key == "m_del_file_body" { return "O arquivo ou pasta será excluído permanentemente do disco do console. As pastas precisam estar vazias. Não é possível desfazer." }
+    if key == "m_del_file_body" { return "O arquivo ou pasta será excluído permanentemente do disco do console. Não é possível desfazer." }
     if key == "ftp_err_console_offline" { return "O console não está conectado ao helper. Inicie o Omni360 no Xbox." }
     if key == "ftp_err_unreachable" { return "O FTP do console não responde. Ative em Settings > General > FTP no Xbox." }
     if key == "ftp_err_auth" { return "FTP recusou login ou senha. Padrão xboxftp / xboxftp (flags -ftp-user e -ftp-pass)." }
@@ -3004,7 +3156,7 @@ fn tr_pt(key: str) -> str {
     if key == "disc_found" { return "Helper encontrado em {1}. Escaneie o QR para completar o token." }
     if key == "disc_not_found" { return "Sem broadcast do helper (firewall ou Wi-Fi de visitantes?). Use o QR." }
     if key == "wiz_feat3" { return "Chaves archive.org compartilhadas automaticamente com console e PC" }
-    if key == "tile_ready" { return "Pronto" }
+    if key == "tile_ready" { return "Prontos" }
     if key == "tile_progress" { return "Em andamento" }
     if key == "tile_errs" { return "Erros" }
     if key == "sec_update" { return "Atualizações" }
@@ -3046,6 +3198,25 @@ fn tr_pt(key: str) -> str {
     if key == "a11y_actions_for" { return "Ações para {1}" }
     if key == "q_swipe_hint" { return "Deslize uma tarefa para a esquerda para remov?-la." }
     if key == "games_hint" { return "Toque em um jogo para abrir a pasta dele em Arquivos." }
+    if key == "m_move_btn" { return "Mover" }
+    if key == "m_copy_btn" { return "Copiar" }
+    if key == "m_merge_btn" { return "Mesclar" }
+    if key == "pick_move_title" { return "Mover para pasta" }
+    if key == "pick_copy_title" { return "Copiar para pasta" }
+    if key == "pick_merge_title" { return "Mesclar com pasta" }
+    if key == "pick_hint" { return "Escolha a pasta de destino." }
+    if key == "pick_source" { return "Origem: {1}" }
+    if key == "pick_here_move" { return "Mover para cá" }
+    if key == "pick_here_copy" { return "Copiar para cá" }
+    if key == "pick_here_merge" { return "Mesclar aqui" }
+    if key == "pick_no_change" { return "Escolha outra pasta de destino." }
+    if key == "m_merge_confirm" { return "Confirmar mesclagem" }
+    if key == "m_merge_body" { return "Os arquivos com o mesmo nome serão substituídos na pasta de destino. Os demais arquivos permanecem intactos. Isso não pode ser desfeito." }
+    if key == "ok_moved" { return "Movido." }
+    if key == "ok_copied" { return "Copiado." }
+    if key == "ok_merged" { return "Mesclado." }
+    if key == "ftp_err_exists" { return "Já existe um item com esse nome na pasta de destino." }
+    if key == "ftp_err_inside_self" { return "Não é possível mover ou copiar uma pasta para dentro dela mesma." }
     tr_en(key)
 }
 
@@ -3080,7 +3251,7 @@ fn tr_ru(key: str) -> str {
     if key == "sum_missing" { return "Нет файла" }
     if key == "q_done" { return "Завершено" }
     if key == "q_progress" { return "Прогресс" }
-    if key == "q_wait_slot" { return "Ожидает свободного слота загрузки на ПК" }
+    if key == "q_wait_slot" { return "Ожидание свободного слота загрузки на ПК" }
     if key == "q_refresh" { return "Обновить очередь" }
     if key == "q_loading_t" { return "Загрузка очереди" }
     if key == "q_loading_b" { return "Получение состояния очереди от помощника на ПК…" }
@@ -3138,7 +3309,7 @@ fn tr_ru(key: str) -> str {
     if key == "ftp_empty_t" { return "Пустая папка" }
     if key == "ftp_empty_b" { return "Эта папка не содержит файлов и подпапок." }
     if key == "ftp_hint" { return "Нажмите на элемент, чтобы открыть или скачать его. Меню из трёх точек справа содержит действия и для папок." }
-    if key == "ftp_folder_sub" { return "Папка, нажмите, чтобы войти" }
+    if key == "ftp_folder_sub" { return "Папка • нажмите, чтобы войти" }
     if key == "lbl_host" { return "Адрес помощника (IP:порт)" }
     if key == "ph_host" { return "Адрес помощника" }
     if key == "lbl_token" { return "Токен помощника (файл dash_token на ПК)" }
@@ -3146,17 +3317,17 @@ fn tr_ru(key: str) -> str {
     if key == "conn_hint" { return "Отсканируйте QR-код с ПК для автоматической настройки или введите IPv4 компьютера в той же сети Wi-Fi. Эмулятор Android: 10.0.2.2:36061." }
     if key == "save_connect" { return "Сохранить и подключить" }
     if key == "test_no_save" { return "Проверить без сохранения" }
-    if key == "sec_refresh" { return "Обновление" }
+    if key == "sec_refresh" { return "ОБНОВЛЕНИЕ" }
     if key == "auto_refresh_t" { return "Автообновление" }
     if key == "auto_refresh_s" { return "Каждые 10 с в сети (15 с офлайн), кроме редактирования полей подключения." }
-    if key == "sec_ftp" { return "FTP на консоли" }
+    if key == "sec_ftp" { return "FTP НА КОНСОЛИ" }
     if key == "ftp_settings_body" { return "Разделы «Файлы» и «Игры» используют FTP-сервер Omni360. Включите его в Settings > General > FTP на Xbox. По умолчанию логин и пароль xboxftp; изменить можно флагами -ftp-user и -ftp-pass." }
-    if key == "sec_helper" { return "Помощник на ПК" }
-    if key == "helper_ver_proto" { return "Версия {1}, протокол {2}" }
+    if key == "sec_helper" { return "ПОМОЩНИК НА ПК" }
+    if key == "helper_ver_proto" { return "Версия {1} • протокол {2}" }
     if key == "helper_no_ver" { return "Нет данных о версии — сначала подключитесь к помощнику." }
-    if key == "sec_lang" { return "Язык" }
+    if key == "sec_lang" { return "ЯЗЫК" }
     if key == "lang_sub" { return "Язык интерфейса. Применяется сразу и сохраняется на телефоне." }
-    if key == "sec_qr" { return "Быстрая настройка" }
+    if key == "sec_qr" { return "БЫСТРАЯ НАСТРОЙКА" }
     if key == "sec_qr_sub" { return "Наведите телефон на QR-код в меню помощника в трее ПК. Адрес и токен подставятся автоматически." }
     if key == "qr_scan_btn" { return "Сканировать QR" }
     if key == "qr_from_img" { return "Из картинки" }
@@ -3167,7 +3338,7 @@ fn tr_ru(key: str) -> str {
     if key == "home_bad_addr" { return "Неверный адрес помощника" }
     if key == "home_no_helper" { return "Нет помощника" }
     if key == "home_wait_console" { return "Помощник подключён. Ожидание сигнала консоли (до 30 с)." }
-    if key == "now_playing" { return "Сейчас на консоли" }
+    if key == "now_playing" { return "СЕЙЧАС НА КОНСОЛИ" }
     if key == "title_unavail" { return "Название недоступно (консоль не отвечает по XBDM)" }
     if key == "ram_label" { return "Память RAM" }
     if key == "ram_free_of" { return "Свободно {1} из {2} МБ" }
@@ -3177,7 +3348,7 @@ fn tr_ru(key: str) -> str {
     if key == "connect_helper" { return "Подключить помощник" }
     if key == "reconnect" { return "Переподключить" }
     if key == "home_qr_tip" { return "Самый быстрый способ: отсканируйте QR-код из меню помощника на ПК (\"Connect phone with QR…\"). Адрес и токен введутся сами." }
-    if key == "queue_downloads" { return "Очередь загрузок" }
+    if key == "queue_downloads" { return "ОЧЕРЕДЬ ЗАГРУЗОК" }
     if key == "q_home_empty" { return "Нет активных загрузок. Добавьте игры в магазине на ПК, и Xbox установит их автоматически." }
     if key == "browse_store" { return "Открыть магазин" }
     if key == "helper_pc" { return "Помощник на ПК" }
@@ -3367,6 +3538,25 @@ fn tr_ru(key: str) -> str {
     if key == "a11y_actions_for" { return "Действия для {1}" }
     if key == "q_swipe_hint" { return "???????? ?????? ?????, ????? ??????? ??." }
     if key == "games_hint" { return "Нажмите на строку игры, чтобы открыть её папку в Файлах." }
+    if key == "m_move_btn" { return "Переместить" }
+    if key == "m_copy_btn" { return "Копировать" }
+    if key == "m_merge_btn" { return "Объединить" }
+    if key == "pick_move_title" { return "Переместить в папку" }
+    if key == "pick_copy_title" { return "Копировать в папку" }
+    if key == "pick_merge_title" { return "Объединить с папкой" }
+    if key == "pick_hint" { return "Выберите папку назначения." }
+    if key == "pick_source" { return "Источник: {1}" }
+    if key == "pick_here_move" { return "Переместить сюда" }
+    if key == "pick_here_copy" { return "Копировать сюда" }
+    if key == "pick_here_merge" { return "Объединить сюда" }
+    if key == "pick_no_change" { return "Выберите другую папку назначения." }
+    if key == "m_merge_confirm" { return "Подтвердить объединение" }
+    if key == "m_merge_body" { return "Файлы с одинаковыми именами будут заменены в папке назначения. Остальные файлы останутся без изменений. Отменить это действие нельзя." }
+    if key == "ok_moved" { return "Перемещено." }
+    if key == "ok_copied" { return "Скопировано." }
+    if key == "ok_merged" { return "Объединено." }
+    if key == "ftp_err_exists" { return "Элемент с таким именем уже есть в папке назначения." }
+    if key == "ftp_err_inside_self" { return "Нельзя переместить или скопировать папку в нее саму." }
     tr_en(key)
 }
 
@@ -3396,12 +3586,12 @@ fn tr_tr(key: str) -> str {
     if key == "st_downloading" { return "İnen" }
     if key == "st_waiting_short" { return "Bekliyor" }
     if key == "sum_downloading" { return "İndirme" }
-    if key == "sum_xbox" { return "Xbox üzerinde" }
-    if key == "sum_waiting" { return "Bekliyor" }
+    if key == "sum_xbox" { return "Xbox'ta" }
+    if key == "sum_waiting" { return "Bekleyen" }
     if key == "sum_missing" { return "Eksik" }
     if key == "q_done" { return "Tamamlandı" }
     if key == "q_progress" { return "İlerleme" }
-    if key == "q_wait_slot" { return "PC'de boş bir indirme yuvası bekleniyor" }
+    if key == "q_wait_slot" { return "PC'de boş indirme yuvası bekleniyor" }
     if key == "q_refresh" { return "Sırayı yenile" }
     if key == "q_loading_t" { return "Sıra yükleniyor" }
     if key == "q_loading_b" { return "PC yardımcısından sıra durumu alınıyor…" }
@@ -3412,9 +3602,9 @@ fn tr_tr(key: str) -> str {
     if key == "q_hint" { return "Konsol PC kuyruğunu birkaç saniyede bir denetler, hazır oyunları LAN üzerinden kurar, ardından kuyruktan kaldırır ve PC önbelleğini temizler." }
     if key == "q_keys_need" { return "PC indirmeleri için kayıtlı archive.org anahtarları gerekir." }
     if key == "q_remove" { return "Kuyruktan kaldır" }
-    if key == "q_retry" { return "Tekrar dene" }
+    if key == "q_retry" { return "Yeniden dene" }
     if key == "keys_enter_btn" { return "Gir" }
-    if key == "keys_ok" { return "Anahtarlar tamam" }
+    if key == "keys_ok" { return "Anahtarlar OK" }
     if key == "keys_btn" { return "Anahtarlar" }
     if key == "ph_search_games" { return "Oyun ara…" }
     if key == "sort_name" { return "Sırala: A–Z" }
@@ -3432,7 +3622,7 @@ fn tr_tr(key: str) -> str {
     if key == "discs_count" { return "Disk: {1}" }
     if key == "dl_btn" { return "İndir" }
     if key == "dl_discs_btn" { return "İndir ({1})" }
-    if key == "see_queue" { return "Kuyruğu gör" }
+    if key == "see_queue" { return "Sırayı gör" }
     if key == "games_sing" { return "{1} oyun" }
     if key == "games_pauc" { return "{1} oyun" }
     if key == "games_plur" { return "{1} oyun" }
@@ -3459,7 +3649,7 @@ fn tr_tr(key: str) -> str {
     if key == "ftp_empty_t" { return "Boş klasör" }
     if key == "ftp_empty_b" { return "Bu klasörde dosya veya alt klasör yok." }
     if key == "ftp_hint" { return "Açmak veya indirmek için bir öğeye dokunun. Sağdaki üç nokta menüsünde klasörler için de işlemler vardır." }
-    if key == "ftp_folder_sub" { return "Klasör, girmek için dokunun" }
+    if key == "ftp_folder_sub" { return "Klasör • girmek için dokunun" }
     if key == "lbl_host" { return "Yardımcı adresi (IP:port)" }
     if key == "ph_host" { return "Yardımcı adresi" }
     if key == "lbl_token" { return "Yardımcı jetonu (PC'de dash_token dosyası)" }
@@ -3467,17 +3657,17 @@ fn tr_tr(key: str) -> str {
     if key == "conn_hint" { return "Otomatik kurulum için PC'den QR kodu okutun veya aynı Wi-Fi ağındaki IPv4 adresini yazın. Android emülatör: 10.0.2.2:36061." }
     if key == "save_connect" { return "Kaydet ve bağlan" }
     if key == "test_no_save" { return "Kaydetmeden dene" }
-    if key == "sec_refresh" { return "Yenileme" }
+    if key == "sec_refresh" { return "YENİLEME" }
     if key == "auto_refresh_t" { return "Otomatik yenileme" }
     if key == "auto_refresh_s" { return "Çevrimiçiyken her 10 sn (çevrimdışıyken 15 sn), bağlantı alanları düzenlenirken değil." }
-    if key == "sec_ftp" { return "Konsol FTP" }
+    if key == "sec_ftp" { return "KONSOL FTP" }
     if key == "ftp_settings_body" { return "Dosyalar ve Oyunlar, Omni360 içindeki FTP sunucusunu kullanır. Xbox'ta Settings > General > FTP altında açın. Varsayılan kullanıcı ve şifre xboxftp; özel bilgileri -ftp-user ve -ftp-pass ile belirleyin." }
-    if key == "sec_helper" { return "PC yardımcısı" }
-    if key == "helper_ver_proto" { return "Sürüm {1}, protokol {2}" }
+    if key == "sec_helper" { return "PC YARDIMCISI" }
+    if key == "helper_ver_proto" { return "Sürüm {1} • protokol {2}" }
     if key == "helper_no_ver" { return "Sürüm bilgisi yok — önce yardımcıya bağlanın." }
-    if key == "sec_lang" { return "Dil" }
+    if key == "sec_lang" { return "DİL" }
     if key == "lang_sub" { return "Arayüz dili. Anında uygulanır ve bu telefona kaydedilir." }
-    if key == "sec_qr" { return "Hızlı kurulum" }
+    if key == "sec_qr" { return "HIZLI KURULUM" }
     if key == "sec_qr_sub" { return "PC'de tepsi menüsündeki yardımcı QR koduna telefonu tutun. Adres ve jeton otomatik doldurulur." }
     if key == "qr_scan_btn" { return "QR kodu tara" }
     if key == "qr_from_img" { return "Görselden" }
@@ -3488,7 +3678,7 @@ fn tr_tr(key: str) -> str {
     if key == "home_bad_addr" { return "Yanlış yardımcı adresi" }
     if key == "home_no_helper" { return "Yardımcı yok" }
     if key == "home_wait_console" { return "Yardımcı bağlandı. Konsolun bildirmesi bekleniyor (30 sn'ye kadar)." }
-    if key == "now_playing" { return "Şimdi konsolda" }
+    if key == "now_playing" { return "ŞU AN KONSOLDA" }
     if key == "title_unavail" { return "Başlık alınamadı (konsol XBDM'ye yanıt vermiyor)" }
     if key == "ram_label" { return "RAM belleği" }
     if key == "ram_free_of" { return "Boş {1} / {2} MB" }
@@ -3498,7 +3688,7 @@ fn tr_tr(key: str) -> str {
     if key == "connect_helper" { return "Yardımcıya bağlan" }
     if key == "reconnect" { return "Yeniden bağlan" }
     if key == "home_qr_tip" { return "En hızlısı: PC'deki yardımcının tepsi menüsündeki QR kodunu okutun (\"Connect phone with QR…\"). Adres ve jeton otomatik yazılır." }
-    if key == "queue_downloads" { return "İndirme kuyruğu" }
+    if key == "queue_downloads" { return "İNDİRME KUYRUĞU" }
     if key == "q_home_empty" { return "Aktif indirme yok. PC mağazasından oyun ekleyin, Xbox otomatik olarak kuracaktır." }
     if key == "browse_store" { return "Mağazaya göz at" }
     if key == "helper_pc" { return "PC yardımcısı" }
@@ -3688,6 +3878,25 @@ fn tr_tr(key: str) -> str {
     if key == "a11y_actions_for" { return "Şunun için işlemler: {1}" }
     if key == "q_swipe_hint" { return "Bir g?revi kald?rmak i?in sola kayd?r?n." }
     if key == "games_hint" { return "Oyunun klasörünü Dosyalar'da açmak için satırına dokunun." }
+    if key == "m_move_btn" { return "Taşı" }
+    if key == "m_copy_btn" { return "Kopyala" }
+    if key == "m_merge_btn" { return "Birleştir" }
+    if key == "pick_move_title" { return "Klasöre taşı" }
+    if key == "pick_copy_title" { return "Klasöre kopyala" }
+    if key == "pick_merge_title" { return "Klasörle birleştir" }
+    if key == "pick_hint" { return "Hedef klasörü seçin." }
+    if key == "pick_source" { return "Kaynak: {1}" }
+    if key == "pick_here_move" { return "Buraya taşı" }
+    if key == "pick_here_copy" { return "Buraya kopyala" }
+    if key == "pick_here_merge" { return "Buraya birleştir" }
+    if key == "pick_no_change" { return "Farklı bir hedef klasör seçin." }
+    if key == "m_merge_confirm" { return "Birleştirmeyi onayla" }
+    if key == "m_merge_body" { return "Aynı adlı dosyalar hedef klasörde değiştirilecek. Diğer dosyalar olduğu gibi kalır. Bu işlem geri alınamaz." }
+    if key == "ok_moved" { return "Taşındı." }
+    if key == "ok_copied" { return "Kopyalandı." }
+    if key == "ok_merged" { return "Birleştirildi." }
+    if key == "ftp_err_exists" { return "Hedef klasörde bu adla bir öğe zaten var." }
+    if key == "ftp_err_inside_self" { return "Bir klasör kendi içine taşınamaz veya kopyalanamaz." }
     tr_en(key)
 }
 
@@ -3718,11 +3927,11 @@ fn tr_zh(key: str) -> str {
     if key == "st_waiting_short" { return "等待中" }
     if key == "sum_downloading" { return "下载" }
     if key == "sum_xbox" { return "在 Xbox 上" }
-    if key == "sum_waiting" { return "等待中" }
+    if key == "sum_waiting" { return "等待" }
     if key == "sum_missing" { return "缺失" }
     if key == "q_done" { return "已完成" }
     if key == "q_progress" { return "进度" }
-    if key == "q_wait_slot" { return "等待电脑端空闲下载槽位" }
+    if key == "q_wait_slot" { return "正在等待电脑端空闲下载槽位" }
     if key == "q_refresh" { return "刷新队列" }
     if key == "q_loading_t" { return "正在加载队列" }
     if key == "q_loading_b" { return "正在从电脑助手获取队列状态…" }
@@ -3780,7 +3989,7 @@ fn tr_zh(key: str) -> str {
     if key == "ftp_empty_t" { return "空文件夹" }
     if key == "ftp_empty_b" { return "此文件夹中没有文件或子文件夹。" }
     if key == "ftp_hint" { return "点击项目即可打开或下载。右侧三点菜单也提供针对文件夹的操作。" }
-    if key == "ftp_folder_sub" { return "文件夹，点击进入" }
+    if key == "ftp_folder_sub" { return "文件夹 • 点击进入" }
     if key == "lbl_host" { return "助手地址（IP:端口）" }
     if key == "ph_host" { return "助手地址" }
     if key == "lbl_token" { return "助手令牌（电脑上的 dash_token 文件）" }
@@ -3794,7 +4003,7 @@ fn tr_zh(key: str) -> str {
     if key == "sec_ftp" { return "主机 FTP" }
     if key == "ftp_settings_body" { return "「文件」和「游戏」使用 Omni360 内置的 FTP 服务器。请在 Xbox 的 Settings > General > FTP 中开启。默认用户名和密码均为 xboxftp；可通过助手参数 -ftp-user 和 -ftp-pass 自定义。" }
     if key == "sec_helper" { return "电脑助手" }
-    if key == "helper_ver_proto" { return "版本 {1}，协议 {2}" }
+    if key == "helper_ver_proto" { return "版本 {1} • 协议 {2}" }
     if key == "helper_no_ver" { return "暂无版本信息，请先连接助手。" }
     if key == "sec_lang" { return "语言" }
     if key == "lang_sub" { return "界面语言。立即生效并保存在此手机上。" }
@@ -4009,5 +4218,24 @@ fn tr_zh(key: str) -> str {
     if key == "a11y_actions_for" { return "操作：{1}" }
     if key == "q_swipe_hint" { return "???????????" }
     if key == "games_hint" { return "点按游戏行可在“文件”中打开其文件夹。" }
+    if key == "m_move_btn" { return "移动" }
+    if key == "m_copy_btn" { return "复制" }
+    if key == "m_merge_btn" { return "合并" }
+    if key == "pick_move_title" { return "移动到文件夹" }
+    if key == "pick_copy_title" { return "复制到文件夹" }
+    if key == "pick_merge_title" { return "合并到文件夹" }
+    if key == "pick_hint" { return "选择目标文件夹。" }
+    if key == "pick_source" { return "来源：{1}" }
+    if key == "pick_here_move" { return "移动到这里" }
+    if key == "pick_here_copy" { return "复制到这里" }
+    if key == "pick_here_merge" { return "合并到这里" }
+    if key == "pick_no_change" { return "请选择其他目标文件夹。" }
+    if key == "m_merge_confirm" { return "确认合并" }
+    if key == "m_merge_body" { return "目标文件夹中的同名文件将被替换，其他文件保持不变。此操作无法撤销。" }
+    if key == "ok_moved" { return "已移动。" }
+    if key == "ok_copied" { return "已复制。" }
+    if key == "ok_merged" { return "已合并。" }
+    if key == "ftp_err_exists" { return "目标文件夹中已存在同名项目。" }
+    if key == "ftp_err_inside_self" { return "不能将文件夹移动或复制到自身内部。" }
     tr_en(key)
 }
