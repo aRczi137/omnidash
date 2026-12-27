@@ -2,6 +2,9 @@ namespace omnidash
 
 // Message reducer for Model.on (kept separate from pure formatting helpers).
 fn app_on_message(mut s: Model, move msg: Msg) {
+    if DEMO_BUILD {
+        if demo_on_message(mut s, msg) { return }
+    }
     match move msg {
         .Check => {
             s.check_requested = true
@@ -107,6 +110,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             set_action(mut s, "queue_add", "", "", id, false)
         }
         .QueueRetry { ix } => {
+            qc_swipe_reset(mut s)
             if ix >= 0i64 && ix.to_u64() < s.queue_jobs.len() {
                 let it = s.queue_jobs[ix.to_u64()].item.clone()
                 let fi = s.queue_jobs[ix.to_u64()].file.clone()
@@ -114,13 +118,57 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             }
         }
         .QueueRemoveAsk { ix } => {
+            qc_swipe_reset(mut s)
             if ix >= 0i64 && ix.to_u64() < s.queue_jobs.len() {
                 s.pending_remove_item = s.queue_jobs[ix.to_u64()].item.clone()
                 s.pending_remove_file = s.queue_jobs[ix.to_u64()].file.clone()
                 s.modal = "job_remove"
             }
         }
+        .QueueSwipe { ix, kind, dx } => {
+            let maxw = qc_swipe_max(s, ix)
+            if maxw > 0i64 {
+                if kind == 0u8 {
+                    let base = if s.queue_swipe_open == ix { maxw } else { 0i64 }
+                    if s.queue_swipe_open != ix { s.queue_swipe_open = -1i64 }
+                    s.queue_swipe_drag = ix
+                    s.queue_swipe_base = base
+                    s.queue_swipe_amt = base
+                } else if kind == 1u8 {
+                    if s.queue_swipe_drag == ix {
+                        let next = s.queue_swipe_base - dx
+                        s.queue_swipe_amt = if next < 0i64 { 0i64 } else if next > maxw { maxw } else { next }
+                    }
+                } else if s.queue_swipe_drag == ix {
+                    // on_drag claims a pointer tap and suppresses on_click, so a near-zero drag toggles here.
+                    let tap = kind == 2u8 && dx > -6i64 && dx < 6i64
+                    let keep = if tap {
+                        s.queue_swipe_base == 0i64
+                    } else {
+                        kind != 3u8 && s.queue_swipe_amt * 2i64 >= maxw
+                    }
+                    s.queue_swipe_open = if keep { ix } else { -1i64 }
+                    s.queue_swipe_drag = -1i64
+                    s.queue_swipe_base = 0i64
+                    s.queue_swipe_amt = 0i64
+                }
+            }
+        }
+        .QueueRevealToggle { ix } => {
+            if s.queue_swipe_open == ix {
+                qc_swipe_reset(mut s)
+            } else if ix >= 0i64 && ix.to_u64() < s.queue_jobs.len() {
+                s.queue_swipe_open = ix
+                s.queue_swipe_drag = -1i64
+                s.queue_swipe_base = 0i64
+                s.queue_swipe_amt = 0i64
+            }
+        }
+        .FtpAddMenu => {
+            s.modal = "ftp_add"
+        }
         .QueueRefresh => {
+            qc_swipe_reset(mut s)
             s.queue_loaded_once = false
         }
         .GamesRefresh => {
@@ -144,6 +192,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             s.ftp_error = ""
         }
         .FtpRefresh => {
+            if s.modal == "ftp_add" { s.modal = "" }
             s.ftp_loaded_once = false
         }
         .FtpJumpDrive { ix } => {
@@ -190,6 +239,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             s.modal = "mkdir"
         }
         .FtpPickUpload => {
+            if s.modal == "ftp_add" { s.modal = "" }
             if ftp_parent_path(s.ftp_path) == "/" && s.ftp_path != "/" {
                 // /Hdd1 etc. are valid target directories; only "/" root is ambiguous.
             }

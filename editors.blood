@@ -70,6 +70,18 @@ fn ed_receive_all(mut s: Model, ev: ui.engine.HostEvent, text: [u8]) -> bool {
     hit
 }
 
+// Accessibility SET_TEXT applies a whole-field replacement with a fresh revision.
+fn ed_set_slot_text(mut s: Model, slot: i64, text: str) {
+    if slot == ED_HOST.to_i64() { ed_set_text(mut s.host_ed, text) }
+    else if slot == ED_TOKEN.to_i64() { ed_set_text(mut s.token_ed, text) }
+    else if slot == ED_STORE_Q.to_i64() { ed_set_text(mut s.store_q_ed, text) }
+    else if slot == ED_GAMES_Q.to_i64() { ed_set_text(mut s.games_q_ed, text) }
+    else if slot == ED_KEYS_ACCESS.to_i64() { ed_set_text(mut s.keys_access_ed, text) }
+    else if slot == ED_KEYS_SECRET.to_i64() { ed_set_text(mut s.keys_secret_ed, text) }
+    else if slot == ED_RENAME.to_i64() { ed_set_text(mut s.rename_ed, text) }
+    else if slot == ED_MKDIR.to_i64() { ed_set_text(mut s.mkdir_ed, text) }
+}
+
 fn ed_overlay_focused(mut surf: ui.android.Surface<Msg>, focused: ui.Id) -> bool {
     let slot = slot_of_field_id(focused)
     if slot < 0i64 { return false }

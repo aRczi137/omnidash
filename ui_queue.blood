@@ -9,7 +9,210 @@ fn qc_count_state(s: Model, state: str, fallback: i64) -> i64 {
     c
 }
 
+// ---------- Dev queue (DESIGN.md): one stats line, separate rounded job tablets, swipe left to remove ----------
+
+const QC_SWIPE_ONE: i64 = 84i64
+const QC_SWIPE_TWO: i64 = 168i64
+
+fn qc_swipe_max(s: Model, ix: i64) -> i64 {
+    if ix < 0i64 || ix.to_u64() >= s.queue_jobs.len() { return 0i64 }
+    let st = s.queue_jobs[ix.to_u64()].state
+    if st == "failed" || st == "missing" { return QC_SWIPE_TWO }
+    QC_SWIPE_ONE
+}
+
+fn qc_swipe_reset(mut s: Model) {
+    s.queue_swipe_open = -1i64
+    s.queue_swipe_drag = -1i64
+    s.queue_swipe_base = 0i64
+    s.queue_swipe_amt = 0i64
+}
+
+fn qc_stat_dev(mut v: ui.View<Msg>, key: str, n: i64, label: str, c: u32) {
+    // "Label: N" reads cleanly in Polish at zero ("Błędy: 0") and matches sentence labels.
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+        v.text("l", "${label}:", v.style(ts_text(11.5, F_MED, DC_MUTED)))
+        v.text("n", "${n}", v.style(ts_mono(12.5, if n > 0i64 { c } else { DC_MUTED })))
+    }
+}
+
+fn qc_reveal_action(mut v: ui.View<Msg>, key: str, a11y_label: str, short: str, code: u32, w: f32, danger: bool, msg: Msg) {
+    let bg = if danger { DC_TINT_RED } else { DC_PANEL_HI }
+    let hover = if danger { 0x37201Du32 } else { DC_ROW_DOWN }
+    let down = if danger { 0x3C211Eu32 } else { 0x333730u32 }
+    let fg = if danger { DC_ERROR } else { DC_TEXT2 }
+    let hit_st = v.style(ui.Style {
+        bg: .Some(tc(bg))
+        hover_bg: .Some(tc(hover))
+        pressed_bg: .Some(tc(down))
+        pressed_opacity: .Some(0.85)
+        radius: 16.0
+        color: .Some(tca(fg, 0.0))
+        font: ui.Font.sized(1.0, F_REG)
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fill }) { mut v =>
+        v.button_box("hit", a11y_label, .Fill, .Fill, hit_st, msg)
+        v.col("in", ui.Box { w: .Fill, h: .Fill, gap: 4.0, align: .Center, justify: .Center }) { mut v =>
+            ui_icon(mut v, "ic", code, 18.0, fg)
+            v.text("lbl", short, v.style(ts_text(11.5, F_SEMI, fg)))
+        }
+        v.decorative()
+    }
+}
+
+fn qc_job_row_dev(s: Model, mut v: ui.View<Msg>, i: u64) {
+    let j = s.queue_jobs[i]
+    let st_c = if j.state == "downloading" || j.state == "xbox" || j.state == "ready" { DC_GREEN_HI } else if j.state == "failed" || j.state == "missing" { DC_ERROR } else if j.state == "waiting" { DC_WARN } else { DC_TEXT2 }
+    let pct = queue_pct(j.size, j.have)
+    let active = j.state == "downloading" || j.state == "xbox"
+    let bad = j.state == "failed" || j.state == "missing"
+    let max_shift = qc_swipe_max(s, i.to_i64()).to_f32()
+    let target = if s.queue_swipe_drag == i.to_i64() {
+        s.queue_swipe_amt.to_f32()
+    } else if s.queue_swipe_open == i.to_i64() {
+        max_shift
+    } else {
+        0.0
+    }
+    let shift_raw = if s.reduce_motion { target } else { v.spring("swipe_${j.item}", target, dev_reveal_token()) }
+    let shift = std.num.min<f32>(max_shift, std.num.max<f32>(0.0, shift_raw))
+    let full_w = v.vp().w - 40.0
+    let card_clip_w = std.num.max<f32>(0.0, full_w - shift)
+    let tablet_st = v.style(ui.Style {
+        bg: .Some(tc(DC_PANEL))
+        radius: 16.0
+        border_w: 1.0
+        border: .Some(tc(DC_LINE))
+        clip_children: true
+    })
+    // Stable key per job item (not list index) so removal ghosts and sibling FLIP stay correct.
+    let row_st = v.style(ui.Style { fade_exit: true, animate: true, transition: .Curve(dev_spring_glide()) })
+    v.stack("job_${j.item}", ui.Box { w: .Fill, h: .Hug, style: row_st }) { mut v =>
+        v.row("reveal", ui.Box { w: .Fill, h: .Fill, gap: 8.0, justify: .End }) { mut v =>
+            // Hidden actions are not hit-testable or focusable until the card actually slides.
+            if shift > 0.25 {
+                if bad {
+                    qc_reveal_action(mut v, "retry", tr(s.lang, "q_retry"), tr(s.lang, "q_retry"), IC_REFRESH, 80.0, false, .QueueRetry { ix: i.to_i64() })
+                }
+                qc_reveal_action(mut v, "del", tr1(s.lang, "a11y_job_remove", j.name), tr(s.lang, "delete"), IC_TRASH, if bad { 80.0 } else { 84.0 }, true, .QueueRemoveAsk { ix: i.to_i64() })
+            }
+        }
+        v.row("card_clip", ui.Box { w: .Fixed { pt: card_clip_w }, h: .Hug, justify: .End, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+            v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, pad: ui.Insets.xy(16.0, 14.0), style: tablet_st }) { mut v =>
+                v.row("top", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                    v.col("names", ui.Box { w: .Fill, h: .Hug, gap: 3.0, justify: .Center }) { mut v =>
+                        v.text_box("name", j.name, .Fill, .Hug, v.style(ts_text(15.0, F_SEMI, DC_TEXT)))
+                        v.row("strow", ui.Box { w: .Hug, h: .Hug, gap: 3.0, align: .Center }) { mut v =>
+                            if active {
+                                uc_live_dot(mut v, "live", s.fx_clock_ms, s.reduce_motion, st_c)
+                            }
+                            v.text("stline", job_state_label(s.lang, j.state), v.style(ts_text(12.0, F_MED, st_c)))
+                        }
+                    }
+                    if j.size > 0i64 && !bad && j.state != "waiting" {
+                        let anim = v.spring("pct_bump", pct.to_f32(), dev_bump_token())
+                        v.text("ppct", "${pct}%", v.style(ui.Style { scale: dev_bump_scale(anim, pct.to_f32()), ..ts_mono(14.0, st_c) }))
+                    }
+                }
+                if j.state == "waiting" && j.have == 0i64 {
+                    v.text("wait_l", tr(s.lang, "q_wait_slot"), v.style(ts_body_wrap(12.0, DC_MUTED)))
+                } else if j.size > 0i64 && !bad {
+                    ui_progress(mut v, "bar", pct, st_c, if active { 8.0 } else { 6.0 })
+                    v.row("sizes", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                        v.text("have", "${fmt_mb(j.have)} / ${fmt_mb(j.size)}", v.style(ts_mono(11.5, DC_MUTED)))
+                    }
+                }
+                if j.error.len() > 0u64 {
+                    v.text_box("err", friendly_api_error(s.lang, "queue_rejected", j.error), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_ERROR)))
+                }
+            }
+        }
+        v.on_click(.QueueRevealToggle { ix: i.to_i64() })
+        v.on_drag(|ev| {
+            let k: u8 = if ev.kind is .Start { 0u8 } else if ev.kind is .Move { 1u8 } else if ev.kind is .End { 2u8 } else { 3u8 }
+            .Some(.QueueSwipe { ix: i.to_i64(), kind: k, dx: ev.dx.to_i64() })
+        })
+    }
+}
+
+fn draw_queue_dev(s: Model, mut v: ui.View<Msg>) {
+    let c_dl = qc_count_state(s, "downloading", s.queue_downloading)
+    let c_xb = qc_count_state(s, "xbox", s.queue_xbox)
+    let c_wt = qc_count_state(s, "waiting", s.queue_waiting)
+    let c_rd = qc_count_state(s, "ready", s.queue_ready)
+    let c_er = qc_count_state(s, "failed", s.queue_failed)
+    v.col("queue_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { ..dev_screen_enter() }) }) { mut v =>
+        v.col("queue_hdr", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("title", tr(s.lang, "nav_queue"), v.style(ts_disp(26.0, DC_TEXT)))
+                v.describe_heading()
+                v.space()
+                v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+                    let rl = tr(s.lang, "refresh")
+                    let rw = std.num.max<f32>(64.0, v.measure_text(rl, ui.Font.sized(12.5, F_MED)) + 24.0)
+                    dev_center_btn(mut v, "refresh", rl, rw, 48.0, ts_btn_ghost(), ts_text(12.5, F_MED, DC_TEXT2), .QueueRefresh)
+                    dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
+                }
+            }
+            v.scroll("qstats_scroll", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 } }) { mut v =>
+                v.row("stats", ui.Box { w: .Hug, h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets { left: 4.0, top: 0.0, right: 4.0, bottom: 0.0, specified: true } }) { mut v =>
+                    qc_stat_dev(mut v, "s1", c_dl, tr(s.lang, "sum_downloading"), DC_GREEN_HI)
+                    qc_stat_dev(mut v, "s2", c_xb, tr(s.lang, "sum_xbox"), DC_GREEN_HI)
+                    qc_stat_dev(mut v, "s3", c_wt, tr(s.lang, "sum_waiting"), DC_WARN)
+                    qc_stat_dev(mut v, "s4", c_rd, tr(s.lang, "tile_ready"), DC_GREEN_HI)
+                    qc_stat_dev(mut v, "s5", c_er, tr(s.lang, "tile_errs"), DC_ERROR)
+                }
+            }
+        }
+
+        v.scroll("queue_list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("qitems", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if !s.store_keys_saved && s.queue_loaded_once {
+                    v.row("kb", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 14.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.3)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_KEY, 18.0, DC_WARN)
+                        v.text_box("t", tr(s.lang, "q_keys_need"), .Fill, .Hug, v.style(ts_text(12.0, F_MED, DC_TEXT)))
+                        v.button_box("b", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: dev_min48(34.0) }, v.style(ts_btn_secondary()), .KeysOpen)
+                    }
+                }
+
+                if s.queue_error.len() > 0u64 {
+                    v.col("qerr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(dev_card_style()) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_WARN_CIRCLE, 24.0, DC_ERROR)
+                        v.text_box("et", s.queue_error, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
+                        v.button_box("er", tr(s.lang, "q_refresh"), .Fill, .Fixed { pt: dev_min48(42.0) }, v.style(ts_btn_secondary()), .QueueRefresh)
+                    }
+                } else if s.queue_jobs.len() == 0u64 {
+                    if s.queue_loading {
+                        uc_empty_card(mut v, "ld", IC_CLOCK, tr(s.lang, "q_loading_t"), tr(s.lang, "q_loading_b"))
+                    } else if !s.queue_loaded_once {
+                        uc_empty_card(mut v, "init", IC_QUEUE, tr(s.lang, "q_init_t"), tr(s.lang, "q_init_b"))
+                    } else {
+                        uc_empty_card(mut v, "empty", IC_CHECK_CIRCLE, tr(s.lang, "q_empty_t"), tr(s.lang, "q_empty_b"))
+                    }
+                }
+
+                if s.queue_jobs.len() > 0u64 {
+                    v.col("queue_tablets", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                        for i in 0..s.queue_jobs.len() {
+                            qc_job_row_dev(s, mut v, i)
+                        }
+                    }
+                }
+
+                let swipe_hint = if DEMO_BUILD { dtr(s.lang, "demo_swipe_hint") } else { tr(s.lang, "q_swipe_hint") }
+                v.text_box("hint", "${tr(s.lang, "q_hint")} ${swipe_hint}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+            }
+        }
+    }
+}
+
 fn draw_queue_screen(s: Model, mut v: ui.View<Msg>) {
+    draw_queue_dev(s, mut v)
+    return
+    if DEMO_BUILD {
+        draw_queue_dev(s, mut v)
+        return
+    }
     v.col("queue_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
         v.col("queue_hdr", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_header_style()) }) { mut v =>
             v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>

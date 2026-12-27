@@ -1,6 +1,181 @@
 namespace omnidash
 
+// ---------- Dev store (DESIGN.md): one scrolling list of rows, count and sort as plain text ----------
+
+// Cover placeholder shows initials of the game title, never platform codes.
+fn sc_title_initials(name: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let in_word = false
+    let words = 0u64
+    let fw_len = 0u64
+    let fw_second: u8 = 0u8
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        let is_sep = c == 32u8 || c == 58u8 || c == 45u8 || c == 39u8
+        if is_sep {
+            in_word = false
+        } else if !in_word {
+            in_word = true
+            words += 1u64
+            if words <= 2u64 {
+                if c >= 97u8 && c <= 122u8 { out.push_byte(c - 32u8) } else { out.push_byte(c) }
+            }
+            if words == 1u64 { fw_len += 1u64 }
+        } else {
+            if words == 1u64 && fw_len == 1u64 { fw_second = c }
+            if words == 1u64 { fw_len += 1u64 }
+        }
+    }
+    if words == 1u64 && fw_second != 0u8 {
+        if fw_second >= 97u8 && fw_second <= 122u8 { out.push_byte(fw_second - 32u8) } else { out.push_byte(fw_second) }
+    }
+    if out.len() == 0u64 { return "?" }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn sc_cover_dev(mut v: ui.View<Msg>, key: str, w: f32, h: f32, tag: str) {
+    let st = v.style(ui.Style { bg: .Some(tc(DC_PANEL_HI)), radius: 9.0, clip_children: true })
+    let tag_st = v.style(ui.Style { font: ui.Font.sized(12.0, F_MONO), color: .Some(tc(DC_TEXT2)) })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.text("tag", tag, tag_st)
+        v.decorative()
+    }
+}
+
+fn sc_game_row_dev(s: Model, mut v: ui.View<Msg>, i: u64, show_div: bool) {
+    let it = s.store_items[i]
+    // Store rows themselves do not act; only the explicit right-hand action button is interactive.
+    let row_st = v.style(dev_row_style())
+    v.col("s_${it.id}", ui.Box { w: .Fill, h: .Hug, style: row_st }) { mut v =>
+      v.row("r", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets.xy(14.0, 11.0) }) { mut v =>
+        let key = cover_key(it.id)
+        let slot = tex_lookup(s, key)
+        if slot >= 0i64 {
+            let img_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), radius: 8.0, clip_children: true, border_w: 1.0, border: .Some(tc(DC_LINE)) })
+            v.image_styled("cover", ui.Size { w: 68.0, h: 38.0 }, tex_id(s, slot), img_st)
+        } else {
+            sc_cover_dev(mut v, "ph", 68.0, 38.0, sc_title_initials(it.name))
+        }
+        v.col("info", ui.Box { w: .Fill, h: .Hug, gap: 3.0, justify: .Center }) { mut v =>
+            v.row("nr", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+                if it.queued {
+                    v.rect("qd", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: v.style(ui.Style { bg: .Some(tc(DC_GREEN_HI)), corners: .Circle }) })
+                }
+                v.text_box("name", it.name, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 19.0, ..tf_semi(14.0) }, color: .Some(tc(DC_TEXT)) }))
+            }
+            v.row("meta", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                v.text("pl", platform_label(s.lang, it.p), v.style(ts_text(11.5, F_MED, DC_MUTED)))
+                v.text("sz", fmt_bytes_pretty(it.size), v.style(ts_mono(11.5, DC_TEXT2)))
+                if it.discs > 1i64 {
+                    v.text("dc", tr1(s.lang, "discs_count", "${it.discs}"), v.style(ts_text(11.0, F_MED, DC_MUTED)))
+                }
+            }
+        }
+        if it.queued {
+            let lbl = tr(s.lang, "open_btn")
+            let bw = std.num.max<f32>(64.0, v.measure_text(lbl, ui.Font.sized(13.5, F_SEMI)) + 28.0)
+            dev_center_btn(mut v, "qbtn", lbl, bw, 48.0, ts_btn_secondary(), ts_text(13.5, F_SEMI, DC_TEXT), .Tab { ix: 2u64 })
+        } else {
+            let lbl = tr(s.lang, "dl_btn")
+            let bw = std.num.max<f32>(64.0, v.measure_text(lbl, ui.Font.sized(12.5, F_SEMI)) + 24.0)
+            dev_center_btn(mut v, "add", lbl, bw, 48.0, ts_btn_primary_sm(), ts_text(12.5, F_SEMI, DC_INK), .QueueAdd { id: it.id })
+        }
+      }
+      if show_div { ui_divider(mut v, "d") }
+    }
+}
+
+fn draw_store_dev(s: Model, mut v: ui.View<Msg>) {
+    let shown_total = if DEMO_BUILD { demo_store_count(s) } else { s.store_total }
+    v.col("store_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { ..dev_screen_enter() }) }) { mut v =>
+        v.col("store_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                v.text("title", tr(s.lang, "nav_store"), v.style(ts_disp(26.0, DC_TEXT)))
+                v.describe_heading()
+                v.space()
+                let kl = if s.store_keys_saved { tr(s.lang, "keys_ok") } else { tr(s.lang, "keys_btn") }
+                let kw = std.num.max<f32>(64.0, v.measure_text(kl, ui.Font.sized(12.5, F_MED)) + 24.0)
+                dev_center_btn(mut v, "keys_wrap", kl, kw, 48.0, ts_btn_ghost(), ts_text(12.5, F_MED, DC_TEXT2), .KeysOpen)
+                dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
+            }
+
+            // FQN: root.app.screen.store_root.store_hdr.search_row.store_q (do not nest further).
+            v.row("search_row", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                s.store_q_ed.declare(mut v, "store_q", tr(s.lang, "ph_search_games"), ts_field())
+            }
+
+            // Filters scroll; trailing spacer lets the last chip clear the edge and shows the next one peeks in.
+            v.scroll("plat_scroll", ui.Box { w: .Fill, h: .Fixed { pt: 50.0 } }) { mut v =>
+                v.row("plat_row", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    uc_chip(mut v, "p0", tr(s.lang, "all"), s.store_platform == "all", .StorePlatform { ix: 0u64 })
+                    uc_chip(mut v, "p1", "Xbox 360", s.store_platform == "x360", .StorePlatform { ix: 1u64 })
+                    uc_chip(mut v, "p2", "Xbox Classic", s.store_platform == "xbox", .StorePlatform { ix: 2u64 })
+                    uc_chip(mut v, "p3", "Arcade", s.store_platform == "xbla", .StorePlatform { ix: 3u64 })
+                    uc_chip(mut v, "p4", "Indie", s.store_platform == "xblig", .StorePlatform { ix: 4u64 })
+                    v.rect("pad_end", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 1.0 } })
+                }
+            }
+
+            v.row("meta_row", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                let cnt_str = if s.store_loading && s.store_items.len() == 0u64 {
+                    tr(s.lang, "store_searching")
+                } else {
+                    count_games_text(s.lang, shown_total)
+                }
+                v.text("cnt", cnt_str, v.style(ts_text(12.0, F_MED, DC_MUTED)))
+                v.space()
+                let sl = if s.store_sort == "name" { tr(s.lang, "sort_name") } else { tr(s.lang, "sort_size") }
+                let sw = std.num.max<f32>(64.0, v.measure_text(sl, ui.Font.sized(12.5, F_MED)) + 24.0)
+                dev_center_btn(mut v, "sort", sl, sw, 48.0, ts_btn_ghost(), ts_text(12.5, F_MED, DC_TEXT2), .StoreSortToggle)
+            }
+
+            if !s.store_keys_saved && s.store_loaded_once {
+                v.row("key_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 14.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.3)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
+                    ui_icon(mut v, "ic", IC_KEY, 18.0, DC_WARN)
+                    v.text_box("kt", tr(s.lang, "store_keys_banner"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT)))
+                    v.button_box("kbtn", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: dev_min48(32.0) }, v.style(ts_btn_secondary()), .KeysOpen)
+                }
+            }
+        }
+
+        v.scroll("store_list", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style.plain()) }) { mut v =>
+            v.col("items", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if s.store_error.len() > 0u64 && s.store_items.len() == 0u64 {
+                    v.col("err", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(dev_card_style()) }) { mut v =>
+                        uc_empty_card_inner(mut v, IC_WARN_CIRCLE, tr(s.lang, "store_unavail"), s.store_error)
+                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .StoreRetry)
+                        v.button_box("set", tr(s.lang, "conn_settings"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                    }
+                } else if (s.store_items.len() == 0u64 || (DEMO_BUILD && demo_store_count(s) == 0i64)) && !s.store_loading {
+                    uc_empty_card(mut v, "empty", IC_SEARCH, tr(s.lang, "store_empty_t"), tr(s.lang, "store_empty_b"))
+                }
+
+                if shown_total > 0i64 {
+                    v.col("store_surface", ui.Box { w: .Fill, h: .Hug, style: v.style(dev_list_surface_style()) }) { mut v =>
+                        let drawn = 0i64
+                        for i in 0..s.store_items.len() {
+                            if !DEMO_BUILD || demo_store_match(s, s.store_items[i]) {
+                                sc_game_row_dev(s, mut v, i, drawn + 1i64 < shown_total)
+                                drawn += 1i64
+                            }
+                        }
+                    }
+                }
+
+                v.text_box("foot", tr(s.lang, "store_foot"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+            }
+        }
+    }
+}
+
 fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
+    draw_store_dev(s, mut v)
+    return
+    if DEMO_BUILD {
+        draw_store_dev(s, mut v)
+        return
+    }
+    let shown_total = if DEMO_BUILD { demo_store_count(s) } else { s.store_total }
     v.col("store_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
         // Fixed header with search, platform filters and count row.
         v.col("store_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
@@ -47,7 +222,7 @@ fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
                 let cnt_str = if s.store_loading && s.store_items.len() == 0u64 {
                     tr(s.lang, "store_searching")
                 } else {
-                    count_games_text(s.lang, s.store_total)
+                    count_games_text(s.lang, shown_total)
                 }
                 v.text("cnt", cnt_str, v.style(ts_text(12.0, F_MED, TC_MUTED)))
                 v.space()
@@ -73,17 +248,17 @@ fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
                         v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .StoreRetry)
                         v.button_box("set", tr(s.lang, "conn_settings"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .OpenSettings)
                     }
-                } else if s.store_items.len() == 0u64 && !s.store_loading {
+                } else if (s.store_items.len() == 0u64 || (DEMO_BUILD && demo_store_count(s) == 0i64)) && !s.store_loading {
                     uc_empty_card(mut v, "empty", IC_SEARCH, tr(s.lang, "store_empty_t"), tr(s.lang, "store_empty_b"))
                 }
 
                 for i in 0..s.store_items.len() {
-                    sc_game_card(s, mut v, i)
+                    if !DEMO_BUILD || demo_store_match(s, s.store_items[i]) { sc_game_card(s, mut v, i) }
                 }
 
                 if s.store_loading && s.store_items.len() > 0u64 {
                     v.text_box("loading_more", tr(s.lang, "store_loading_more"), .Fill, .Fixed { pt: 32.0 }, v.style(ts_text(12.0, F_MED, TC_MUTED)))
-                } else if s.store_items.len().to_i64() < s.store_total && s.store_items.len() > 0u64 {
+                } else if s.store_items.len().to_i64() < shown_total && s.store_items.len() > 0u64 {
                     v.button_box("more", tr2(s.lang, "store_more", "${s.store_items.len()}", "${s.store_total}"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_secondary()), .StoreMore)
                 }
 

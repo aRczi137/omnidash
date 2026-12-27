@@ -1,0 +1,112 @@
+namespace omnidash
+
+test "demo seed fills local sample data and queue edits stay local" {
+    let m = default_model()
+    demo_seed(mut m)
+    assert m.onboarded && m.helper_state == H_ONLINE && m.console_state == C_ONLINE
+    assert m.helper_version == "demo" && m.console_title == "Halo 3"
+    assert m.mem_present && m.mem_free_mb == 310i64 && m.mem_total_mb == 512i64
+    assert m.temps_present && m.temp_cpu == 58i64 && m.temp_case == 41i64
+    assert m.store_items.len() == 9u64 && m.store_total == 9i64
+    assert m.store_keys_saved && m.queue_jobs.len() == 4u64
+    assert m.queue_downloading == 1i64 && m.queue_waiting == 1i64
+    assert m.queue_xbox == 1i64 && m.queue_ready == 1i64
+    assert m.qcur_present && m.qcur_name == "Castle Crashers" && m.qcur_state == "downloading"
+
+    assert demo_queue_add(mut m, 7i64)
+    assert m.queue_jobs.len() == 5u64 && m.queue_waiting == 2i64
+    assert demo_queue_remove(mut m, "d7", "d7.zip")
+    assert m.queue_jobs.len() == 4u64 && m.queue_waiting == 1i64
+    assert m.qcur_name == "Castle Crashers"
+
+    assert demo_store_count(m) == 9i64
+    m.store_platform = "xbla"
+    assert demo_store_count(m) == 3i64
+    m.store_platform = "all"
+    m.store_q_ed.value = "halo"
+    assert demo_store_count(m) == 2i64
+
+    demo_seed_ftp(mut m, "/Hdd1/Games/Halo 3")
+    assert m.ftp_path == "/Hdd1/Games/Halo 3" && m.ftp_entries.len() == 3u64
+}
+
+test "demo queue fixtures, distinct tids and localized local-only actions stay consistent" {
+    let m = default_model()
+    demo_seed(mut m)
+    assert m.games_list[0].tid != m.games_list[2].tid
+    assert m.games_list[2].tid == "4D5307F1"
+    let h3 = m.queue_jobs[1]
+    assert h3.name == "Halo 3" && h3.state == "xbox" && h3.have < h3.size
+    assert queue_pct(h3.size, h3.have) == 55i64
+    let cc = m.queue_jobs[0]
+    assert queue_pct(cc.size, cc.have) == 40i64
+
+    m.lang = "pl"
+    assert demo_on_message(mut m, .Check)
+    assert m.toast_neutral && !m.toast_busy
+    assert m.toast_text == dtr("pl", "toast_no_helper")
+
+    assert demo_queue_add(mut m, 9i64)
+    assert !m.toast_neutral && m.toast_ok
+    assert m.toast_text == dtr1("pl", "toast_added_q", "Super Meat Boy")
+
+    app_on_message(mut m, .QueueRemoveAsk { ix: 0i64 })
+    assert m.modal == "job_remove" && confirm_job_title(m) == "Castle Crashers"
+    assert demo_on_message(mut m, .ModalOk)
+    assert m.modal == "" && m.queue_jobs.len() == 4u64
+    assert m.toast_text == dtr("pl", "toast_removed_q")
+    assert dtr("pl", "demo_del_q_body").contains("telefonie")
+
+    let sm = default_model()
+    demo_seed(mut sm)
+    assert qc_swipe_max(sm, 0i64) == 84i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 0u8, dx: 0i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 1u8, dx: -30i64 })
+    assert sm.queue_swipe_amt == 30i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 1u8, dx: -90i64 })
+    assert sm.queue_swipe_amt == 84i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 2u8, dx: -90i64 })
+    assert sm.queue_swipe_open == 0i64 && sm.queue_swipe_drag == -1i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 0u8, dx: 0i64 })
+    assert sm.queue_swipe_base == 84i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 1u8, dx: 50i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 2u8, dx: 50i64 })
+    assert sm.queue_swipe_open == -1i64
+    // A pointer tap arrives as a zero-delta drag (suppressing on_click) and toggles the same reveal.
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 0u8, dx: 0i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 2u8, dx: 0i64 })
+    assert sm.queue_swipe_open == 0i64 && sm.queue_swipe_drag == -1i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 0u8, dx: 0i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 2u8, dx: 2i64 })
+    assert sm.queue_swipe_open == -1i64 && sm.queue_swipe_amt == 0i64
+    app_on_message(mut sm, .QueueRevealToggle { ix: 2i64 })
+    assert sm.queue_swipe_open == 2i64
+    app_on_message(mut sm, .QueueRevealToggle { ix: 2i64 })
+    assert sm.queue_swipe_open == -1i64
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 0u8, dx: 0i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 1u8, dx: -70i64 })
+    app_on_message(mut sm, .QueueSwipe { ix: 0i64, kind: 3u8, dx: -70i64 })
+    assert sm.queue_swipe_open == -1i64 && sm.queue_swipe_amt == 0i64
+    sm.queue_jobs[0].state = "failed"
+    assert qc_swipe_max(sm, 0i64) == 168i64 && qc_swipe_max(sm, 9i64) == 0i64
+    app_on_message(mut sm, .QueueRevealToggle { ix: 0i64 })
+    assert sm.queue_swipe_open == 0i64
+    assert demo_on_message(mut sm, .QueueRetry { ix: 0i64 })
+    assert sm.queue_swipe_open == -1i64 && sm.queue_swipe_drag == -1i64 && sm.queue_jobs[0].state == "waiting"
+    sm.queue_jobs[0].state = "missing"
+    assert qc_swipe_max(sm, 0i64) == 168i64
+    app_on_message(mut sm, .QueueRemoveAsk { ix: 0i64 })
+    assert sm.queue_swipe_open == -1i64 && sm.modal == "job_remove"
+
+    let id = ui.engine.a11y_event_id(ui.engine.HostEvent { kind: ui.engine.EV_A11Y_ACTION, mods: ui.engine.A11Y_ACT_PRESS, a: 123, b: 456, t_ns: 0u64 })
+    let lo = 123u64
+    let hi = 456u64
+    assert id.bits == ((hi << 32u64) | lo)
+    ed_set_slot_text(mut m, ED_STORE_Q.to_i64(), "halo")
+    assert m.store_q_ed.value == "halo" && demo_store_count(m) == 2i64
+    assert sc_title_initials("Ikaruga") == "IK"
+    assert sc_title_initials("Castle Crashers") == "CC"
+    assert sc_title_initials("Halo 3") == "H3"
+    assert sc_title_initials("Halo: Combat Evolved") == "HC"
+}
+

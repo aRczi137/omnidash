@@ -16,7 +16,160 @@ fn settings_lang_btn_st(active: bool) -> ui.Style {
     }
 }
 
+// Dev language row: native name + code, the active one marked by a green bar on the left.
+fn ds_lang_row_dev(s: Model, mut v: ui.View<Msg>, key: str, ix: u64) {
+    let code = lang_code_at(ix)
+    let active = canon_lang(s.lang) == code
+    let st = v.style(ui.Style {
+        bg: .Some(tc(if active { DC_PANEL_HI } else { DC_PANEL }))
+        hover_bg: .Some(tc(DC_PANEL_HI))
+        pressed_bg: .Some(tc(DC_ROW_DOWN))
+        pressed_opacity: .Some(1.0)
+        radius: 10.0
+        border_w: 1.0
+        border: .Some(tca(DC_TEXT, 0.0))
+        pad: ui.Insets { left: 8.0, top: 0.0, right: 12.0, bottom: 0.0, specified: true }
+    })
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, gap: 9.0, align: .Center, style: st }) { mut v =>
+        v.rect("bar", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 18.0 }, style: v.style(ui.Style { bg: .Some(if active { tc(DC_GREEN_HI) } else { tca(DC_TEXT, 0.0) }), radius: 2.0 }) })
+        v.text_box("nm", lang_native_name_at(ix), .Fill, .Hug, v.style(ts_text(14.0, if active { F_SEMI } else { F_MED }, if active { DC_TEXT } else { DC_TEXT2 })))
+        v.text("cd", code, v.style(ts_mono(11.5, if active { DC_GREEN_HI } else { DC_MUTED })))
+    }
+    v.on_click(.SetLang { ix: ix })
+    v.describe(if active { ui.SELECTED } else { 0u8 }, "")
+}
+
+fn draw_settings_dev(s: Model, mut v: ui.View<Msg>) {
+    let dx = fx_shake_px(s.settings_fx_ms, s.reduce_motion)
+    let root_st = v.style(ui.Style {
+        pad: ui.Insets { left: std.num.max<f32>(3.0, 20.0 + dx), top: 12.0, right: std.num.max<f32>(3.0, 20.0 - dx), bottom: 0.0, specified: true }
+        fade_enter: true
+        enter_dy: if s.reduce_motion { 0.0 } else { 8.0 }
+        transition: .Curve(dev_spring_panel())
+    })
+    v.col("set_root", ui.Box { w: .Fill, h: .Fill, gap: 10.0, style: root_st }) { mut v =>
+        v.row("set_hdr", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 2.0, specified: true } }) { mut v =>
+            dev_icon_btn(mut v, "back", IC_BACK, tr(s.lang, "a11y_back"), .CloseSettings)
+            v.text("title", tr(s.lang, "settings"), v.style(ts_disp(26.0, DC_TEXT)))
+            v.describe_heading()
+        }
+
+        v.scroll("set_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("set_groups", ui.Box { w: .Fill, h: .Hug, gap: 16.0, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 24.0, specified: true } }) { mut v =>
+                v.col("lang_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(dev_card_style()) }) { mut v =>
+                    v.text("t", tr(s.lang, "sec_lang"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                    v.describe_heading()
+                    v.text_box("sub", if DEMO_BUILD { dtr(s.lang, "demo_lang_sub") } else { tr(s.lang, "lang_sub") }, .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_MUTED)))
+                    v.col("llist", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                        for li in 0..lang_count() {
+                            ds_lang_row_dev(s, mut v, "l${li}", li)
+                        }
+                    }
+                }
+
+                if DEMO_BUILD {
+                    // App group: demo has no background auto-refresh, so no placebo switch.
+                    v.col("prefs_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.text("t", tr(s.lang, "sec_app"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        v.describe_heading()
+                        v.text("about", dtr(s.lang, "demo_about_build"), v.style(ts_text(12.5, F_MED, DC_TEXT2)))
+                        v.text("ver", "OmniDash ${APP_VERSION_NAME}, Blood 0.0.23", v.style(ts_mono(11.5, DC_MUTED)))
+                    }
+                    v.col("demo_info", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.text("t", tr(s.lang, "sec_conn"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        v.describe_heading()
+                        v.text_box("b", demo_settings_note(s), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                    }
+                } else {
+                    // Quick QR pairing.
+                    v.col("qr_card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.row("qh", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                            ui_icon(mut v, "ic", IC_BOLT, 17.0, DC_OLIVE)
+                            v.text("t", tr(s.lang, "sec_qr"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                            v.describe_heading()
+                        }
+                        v.text_box("qb", tr(s.lang, "sec_qr_sub"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                        v.row("qbtns", ui.Box { w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
+                            v.button_box("qcam", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: dev_min48(46.0) }, v.style(ts_btn_primary()), .QrScanOpen)
+                            v.button_box("qimg", tr(s.lang, "qr_from_img"), .Fill, .Fixed { pt: dev_min48(46.0) }, v.style(ts_btn_secondary()), .QrImagePick)
+                        }
+                        v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: dev_min48(42.0) }, v.style(ts_btn_ghost()), .DiscoverStart)
+                    }
+
+                    // Connection. FQN root.app.screen.set_root.set_scroll.set_card.host / token (direct children).
+                    v.col("set_card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.row("ch", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                            ui_icon(mut v, "ic", IC_DESKTOP, 17.0, DC_OLIVE)
+                            v.text("t", tr(s.lang, "sec_conn"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                            v.describe_heading()
+                        }
+                        v.text("l1", tr(s.lang, "lbl_host"), v.style(ts_text(12.5, F_SEMI, DC_TEXT2)))
+                        let fx_on = s.settings_fx_ms >= 0i64 && s.settings_fx_ms < 3000i64
+                        let bad_h = fx_on && (parse_endpoint(s.host_ed.value) is .None || s.helper_state == H_BAD_ADDRESS || s.helper_state == H_OFFLINE)
+                        s.host_ed.declare(mut v, "host", tr(s.lang, "ph_host"), ts_field_err(bad_h))
+                        v.text("l2", tr(s.lang, "lbl_token"), v.style(ts_text(12.5, F_SEMI, DC_TEXT2)))
+                        let bad_t = fx_on && (!valid_token(s.token_ed.value.trim()) || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_BAD_TOKEN)
+                        s.token_ed.declare(mut v, "token", tr(s.lang, "ph_token"), ts_field_err(bad_t))
+                        v.text_box("hint", tr(s.lang, "conn_hint"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                        v.button_box("save", tr(s.lang, "save_connect"), .Fill, .Fixed { pt: dev_min48(47.0) }, v.style(ts_btn_primary()), .SaveConnection)
+                        v.button_box("test", tr(s.lang, "test_no_save"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .Check)
+                    }
+
+                    // Automatic refresh switch.
+                    v.col("prefs_card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.text("t", tr(s.lang, "sec_refresh"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        v.row("ar_row", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, style: v.style(ui.Style { hover_bg: .Some(tc(DC_PANEL_HI)), pressed_bg: .Some(tc(DC_ROW_DOWN)), radius: 12.0 }) }) { mut v =>
+                            ui_icon(mut v, "ic", IC_CLOCK, 21.0, DC_GREEN_HI)
+                            v.col("c", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                                v.text("t", tr(s.lang, "auto_refresh_t"), v.style(ts_text(13.5, F_SEMI, DC_TEXT)))
+                                v.text_box("s", tr(s.lang, "auto_refresh_s"), .Fill, .Hug, v.style(ts_body_wrap(11.0, DC_MUTED)))
+                            }
+                            let track_bg = if s.auto_refresh { tc(DC_GREEN_HI) } else { tc(0x3D3D3Du32) }
+                            let pad_l = if s.auto_refresh { 22.0 } else { 3.0 }
+                            v.col("sw", ui.Box { w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 28.0 }, justify: .Center, style: v.style(ui.Style { bg: .Some(track_bg), radius: 999.0, pad: ui.Insets { left: pad_l, top: 0.0, right: 0.0, bottom: 0.0, specified: true }, transition: .Curve(spring_std()) }) }) { mut v =>
+                                v.rect("kn", ui.Box { w: .Fixed { pt: 22.0 }, h: .Fixed { pt: 22.0 }, style: v.style(ui.Style { bg: .Some(tc(0xFFFFFFu32)), corners: .Circle, animate: true, transition: .Curve(ui.motion.Spring { duration: 0.26, bounce: 0.1 }) }) })
+                            }
+                        }
+                        v.on_click(.ToggleAutoRefresh)
+                    }
+
+                    // App updates through PC helper + GitHub Releases.
+                    draw_update_card(s, mut v)
+
+                    // FTP info.
+                    v.col("ftp_info", ui.Box { w: .Fill, h: .Hug, gap: 9.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.row("ft_h", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                            ui_icon(mut v, "ic", IC_FOLDER, 16.0, DC_WARN)
+                            v.text("t", tr(s.lang, "sec_ftp"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                            v.describe_heading()
+                        }
+                        v.text_box("b", tr(s.lang, "ftp_settings_body"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                    }
+
+                    // About helper.
+                    v.col("about_card", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(dev_card_style()) }) { mut v =>
+                        v.text("t", tr(s.lang, "sec_helper"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        v.describe_heading()
+                        let vtxt = if s.helper_version.len() > 0u64 { tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}") } else { tr(s.lang, "helper_no_ver") }
+                        v.text_box("v", vtxt, .Fill, .Hug, v.style(ts_text(12.5, F_SEMI, DC_TEXT)))
+                        if s.helper_id.len() > 0u64 {
+                            v.text("id", "ID ${s.helper_id}", v.style(ts_text(11.5, F_REG, DC_MUTED)))
+                        }
+                        v.text("ver", "OmniDash ${APP_VERSION_NAME} ? Blood 0.0.23", v.style(ts_mono(11.0, DC_MUTED)))
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
+    draw_settings_dev(s, mut v)
+    return
+    if DEMO_BUILD {
+        draw_settings_dev(s, mut v)
+        return
+    }
     let dx = fx_shake_px(s.settings_fx_ms, s.reduce_motion)
     let sc_st = v.style(ui.Style { pad: ui.Insets { left: std.num.max<f32>(3.0, 16.0 + dx), top: 4.0, right: std.num.max<f32>(3.0, 16.0 - dx), bottom: 20.0, specified: true } })
     v.scroll("set_scroll", ui.Box { w: .Fill, h: .Fill, style: sc_st }) { mut v =>
@@ -51,7 +204,8 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             }
         }
 
-        // Quick QR pairing card.
+        // Quick QR pairing card (hidden in the offline demo build).
+        if !DEMO_BUILD {
         v.col("qr_card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ui.Style { fade_enter: true, ..ts_card() }) }) { mut v =>
             v.row("qh", ui.Box { w: .Hug, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
                 ui_icon(mut v, "ic", IC_BOLT, 15.0, TC_LIME)
@@ -78,6 +232,15 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             v.button_box("save", tr(s.lang, "save_connect"), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .SaveConnection)
             v.button_box("test", tr(s.lang, "test_no_save"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .Check)
         }
+        } else {
+            v.col("demo_info", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(ui.Style { fade_enter: true, ..ts_card() }) }) { mut v =>
+                v.row("h", ui.Box { w: .Hug, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                    ui_icon(mut v, "ic", IC_BOLT, 15.0, TC_LIME)
+                    v.text("t", "Demo mode", v.style(ts_eyebrow(TC_MUTED)))
+                }
+                v.text_box("b", demo_settings_note(s), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
+            }
+        }
 
         // Preferences card with FLIP-animated toggle switch.
         v.col("prefs_card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(ts_card()) }) { mut v =>
@@ -97,8 +260,8 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             v.on_click(.ToggleAutoRefresh)
         }
 
-        // App updates through PC helper + GitHub Releases.
-        draw_update_card(s, mut v)
+        // App updates through PC helper + GitHub Releases (off in demo build).
+        if !DEMO_BUILD { draw_update_card(s, mut v) }
 
         // FTP info.
         v.col("ftp_info", ui.Box { w: .Fill, h: .Hug, gap: 9.0, style: v.style(ts_card()) }) { mut v =>
@@ -109,12 +272,12 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             v.text_box("b", tr(s.lang, "ftp_settings_body"), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
         }
 
-        // About helper.
+        // About helper (or build info in the demo).
         v.col("about_card", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_card()) }) { mut v =>
-            v.text("t", tr(s.lang, "sec_helper"), v.style(ts_eyebrow(TC_MUTED)))
-            let vtxt = if s.helper_version.len() > 0u64 { tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}") } else { tr(s.lang, "helper_no_ver") }
+            v.text("t", if DEMO_BUILD { "About" } else { tr(s.lang, "sec_helper") }, v.style(ts_eyebrow(TC_MUTED)))
+            let vtxt = if DEMO_BUILD { "Offline demo build" } else if s.helper_version.len() > 0u64 { tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}") } else { tr(s.lang, "helper_no_ver") }
             v.text_box("v", vtxt, .Fill, .Hug, v.style(ts_text(12.5, F_SEMI, TC_TEXT)))
-            if s.helper_id.len() > 0u64 {
+            if !DEMO_BUILD && s.helper_id.len() > 0u64 {
                 v.text("id", "ID ${s.helper_id}", v.style(ts_text(11.5, F_REG, TC_MUTED)))
             }
             v.text("ver", "OmniDash ${APP_VERSION_NAME} • Blood 0.0.23", v.style(ts_text(11.0, F_MED, TC_DIM)))

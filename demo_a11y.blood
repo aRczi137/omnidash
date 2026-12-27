@@ -1,0 +1,138 @@
+namespace omnidash
+
+// Wire format matches BloodAccessibility.update (little-endian u32/u64/f32, UTF-8 strings).
+fn a11y_put_u32(mut out: Vec<u8>, v: u32) {
+    out.push((v & 0xffu32).to_u8())
+    out.push(((v >> 8u32) & 0xffu32).to_u8())
+    out.push(((v >> 16u32) & 0xffu32).to_u8())
+    out.push(((v >> 24u32) & 0xffu32).to_u8())
+}
+
+fn a11y_put_id(mut out: Vec<u8>, bits: u64) {
+    a11y_put_u32(mut out, (bits & 0xffffffffu64).to_u32())
+    a11y_put_u32(mut out, (bits >> 32u64).to_u32())
+}
+
+fn a11y_put_f32(mut out: Vec<u8>, v: f32) {
+    a11y_put_u32(mut out, std.f32.to_bits(v))
+}
+
+fn a11y_put_bytes(mut out: Vec<u8>, src: [u8], at: u64, len: u64) {
+    a11y_put_u32(mut out, len.to_u32())
+    if at + len > src.len() { return }
+    for j in at..(at + len) { out.push(src[j]) }
+}
+
+fn a11y_index_in(v: [u64], key: u64) -> bool {
+    for x in v {
+        if x == key { return true }
+    }
+    false
+}
+
+// Deterministic reader projection over the accessibility tree built by ui's a11y pass.
+// Uses layout parent links (d.parent) and emitted-ancestor resolution, so emitted parents
+// always precede children and node keys are unique: no cycles and no duplicate Android ids.
+fn demo_project_reader(surf: ui.android.Surface<Msg>) -> Vec<u8> {
+    let w = surf.inner.window
+    let d = w.slab.v.decl
+    let shown = w.slab.shown
+    let tree = w.a11y.curr
+
+    let start = 0u64
+    let end = d.len()
+    let depth = 0u32
+    for i in 0u64..d.len() {
+        if d.is_overlay(i) && d.styles[d.style[i].to_u64()].blocks_input && shown.alpha[i] > 0.0 {
+            depth += 1u32
+            start = i
+            end = d.end[i].to_u64()
+        }
+    }
+
+    let bytes: Vec<u8> = []
+    a11y_put_id(mut bytes, w.focused().bits)
+    a11y_put_u32(mut bytes, depth)
+
+    // nearest_key[i]: key of nearest emitted node in i's subtree-or-self chain (0 when none above).
+    // nearest_is_ctrl[i]: whether that nearest emitted node is a Button/Switch (so Label children skip).
+    let n = d.len()
+    let nearest_key = Vec.filled(n, 0u64)
+    let nearest_ctrl = Vec.filled(n, false)
+    let emitted_keys = Vec.new<u64>()
+    let names = tree.name_bytes()
+
+    for i in 0u64..n {
+        let p = d.parent[i]
+        let above_key = if p != ui.NO_NODE && p.to_u64() < i { nearest_key[p.to_u64()] } else { 0u64 }
+        let above_ctrl = if p != ui.NO_NODE && p.to_u64() < i { nearest_ctrl[p.to_u64()] } else { false }
+
+        if i < start || i >= end {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+        if shown.alpha[i] <= 0.0 {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+
+        let id = shown.id[i]
+        let .Some(sem) = w.a11y.node(id) else {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+
+        let is_ctrl_role = sem.role is .Button || sem.role is .Switch || sem.role is .TextField
+        if sem.role is .Label && above_ctrl {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+
+        let r = ui.engine.clip_to(shown.clip[i], shown.presented[i])
+        if r.w < 8.0 || r.h < 8.0 {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+        if sem.label_len == 0u32 && !(sem.role is .ScrollView) && !(sem.role is .List) && !(sem.role is .TextField) {
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+        if a11y_index_in(emitted_keys, id.bits) {
+            // Never emit two Android nodes under one key.
+            nearest_key[i] = above_key
+            nearest_ctrl[i] = above_ctrl
+            continue
+        }
+
+        emitted_keys.push(id.bits)
+        nearest_key[i] = id.bits
+        nearest_ctrl[i] = above_ctrl || is_ctrl_role
+
+        a11y_put_id(mut bytes, id.bits)
+        a11y_put_u32(mut bytes, sem.role.raw().to_u32())
+        a11y_put_u32(mut bytes, sem.flags.to_u32())
+        a11y_put_id(mut bytes, above_key)
+        if sem.role is .ScrollView || sem.role is .List {
+            let most = 0.0
+            for range in w.routing.displayed.scrolls {
+                if range.key == id.bits { most = range.most; break }
+            }
+            a11y_put_f32(mut bytes, w.scroll_of(id))
+            a11y_put_f32(mut bytes, most)
+        }
+        a11y_put_f32(mut bytes, r.x)
+        a11y_put_f32(mut bytes, r.y)
+        a11y_put_f32(mut bytes, r.w)
+        a11y_put_f32(mut bytes, r.h)
+        a11y_put_bytes(mut bytes, names, sem.label_at.to_u64(), sem.label_len.to_u64())
+        a11y_put_bytes(mut bytes, names, sem.value_at.to_u64(), sem.value_len.to_u64())
+        a11y_put_u32(mut bytes, 0u32)
+    }
+    bytes
+}

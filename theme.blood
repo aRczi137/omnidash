@@ -27,6 +27,53 @@ const TINT_RED_BG: u32 = 0x331B1Au32
 const TINT_NEUTRAL_BG: u32 = 0x2A2A2Au32
 const TC_AMBER_TXT: u32 = 0xF5C842u32
 
+// Dev redesign palette (DESIGN.md): warm graphite, green only for state, light primary buttons.
+const DC_BG: u32 = 0x161616u32
+const DC_PANEL: u32 = 0x1D1E1Cu32
+const DC_PANEL_HI: u32 = 0x242622u32
+const DC_ROW_DOWN: u32 = 0x2B2E29u32
+const DC_LINE: u32 = 0x2F322Eu32
+const DC_TRACK: u32 = 0x262824u32
+const DC_TEXT: u32 = 0xF2F1ECu32
+const DC_TEXT2: u32 = 0xC4C3BCu32
+const DC_MUTED: u32 = 0x8E8F88u32
+const DC_DIM: u32 = 0x92958Du32
+const DC_GREEN: u32 = 0x107C10u32
+const DC_GREEN_HI: u32 = 0x74D874u32
+const DC_OLIVE: u32 = 0xB8C4A0u32
+const DC_WARN: u32 = 0xF0BE12u32
+const DC_ERROR: u32 = 0xFF7066u32
+const DC_CREAM: u32 = 0xF2F1ECu32
+const DC_CREAM_HI: u32 = 0xFFFFFFu32
+const DC_CREAM_DOWN: u32 = 0xD9D8D1u32
+const DC_INK: u32 = 0x161616u32
+const DC_TINT_GREEN: u32 = 0x1C2B1Eu32
+const DC_TINT_AMBER: u32 = 0x2B2412u32
+const DC_TINT_RED: u32 = 0x2F1B19u32
+
+// Kinetics motion tokens mapped onto Blood springs (DEV only).
+fn dev_spring_glide() -> ui.motion.Spring { ui.motion.Spring { duration: 0.4, bounce: 0.0 } }
+fn dev_spring_reveal() -> ui.motion.Spring { ui.motion.Spring { duration: 0.28, bounce: 0.0 } }
+fn dev_reveal_token() -> ui.motion.Token { ui.motion.Token { enter: dev_spring_reveal(), exit: dev_spring_reveal() } }
+fn dev_spring_press() -> ui.motion.Spring { ui.motion.Spring { duration: 0.06, bounce: 0.0 } }
+fn dev_spring_panel() -> ui.motion.Spring { ui.motion.Spring { duration: 0.45, bounce: 0.0 } }
+fn dev_spring_toast() -> ui.motion.Spring { ui.motion.Spring { duration: 0.55, bounce: 0.22 } }
+// Tab Pill Glide: the same spring in and out, long and flat like cubic-bezier(0.65, 0, 0.35, 1).
+fn dev_glide_token() -> ui.motion.Token {
+    ui.motion.Token { enter: ui.motion.Spring { duration: 0.4, bounce: 0.0 }, exit: ui.motion.Spring { duration: 0.34, bounce: 0.0 } }
+}
+// Number Counter: a small overshoot while a changing value travels to its new figure.
+fn dev_bump_token() -> ui.motion.Token {
+    ui.motion.Token { enter: ui.motion.Spring { duration: 0.38, bounce: 0.55 }, exit: ui.motion.Spring { duration: 0.26, bounce: 0.0 } }
+}
+// Scale >= 1 that is 1.0 when the number has landed and peaks at 1.2 while it moves.
+fn dev_bump_scale(anim: f32, target: f32) -> f32 {
+    let d = anim - target
+    let a = if d < 0.0 { -d } else { d }
+    let s = a * 0.12
+    if s <= 0.001 { 1.0 } else if s >= 0.2 { 1.2 } else { 1.0 + s }
+}
+
 fn tc(c: u32) -> ui.Color { ui.Color.from_rgb(c, 1.0) }
 fn tca(c: u32, a: f32) -> ui.Color { ui.Color.from_rgb(c, a) }
 
@@ -47,118 +94,276 @@ fn ts_disp(sz: f32, c: u32) -> ui.Style {
     ui.Style { font: ui.Font { letter_spacing: -0.3, ..ui.Font.sized(sz, F_DISPLAY) }, color: .Some(tc(c)) }
 }
 
+// Technical readouts (temperatures, sizes, counters): IBM Plex Mono in Dev.
+fn ts_mono(sz: f32, c: u32) -> ui.Style {
+    ui.Style { font: ui.Font { letter_spacing: -0.2, ..ui.Font.sized(sz, F_MONO) }, color: .Some(tc(c)) }
+}
+
 fn ts_eyebrow(c: u32) -> ui.Style {
-    ui.Style { font: ui.Font { letter_spacing: 1.0, ..ui.Font.sized(11.0, F_SEMI) }, color: .Some(tc(c)) }
+    // Section labels are ordinary sentences, not ALL CAPS eyebrows.
+    ui.Style { font: ui.Font.sized(12.0, F_SEMI), color: .Some(tc(c)) }
 }
 
 fn ts_body_wrap(sz: f32, c: u32) -> ui.Style {
     ui.Style { font: ui.Font { line_height: sz * 1.42, ..ui.Font.sized(sz, F_REG) }, color: .Some(tc(c)) }
 }
 
-fn ts_card() -> ui.Style {
+fn dev_card_style() -> ui.Style {
     ui.Style {
-        bg: .Some(tc(TC_CARD))
-        radius: 20.0
-        squircle: true
+        bg: .Some(tc(DC_PANEL))
+        radius: 18.0
         clip_children: true
         border_w: 1.0
-        border: .Some(tca(0xFFFFFFu32, 0.055))
+        border: .Some(tc(DC_LINE))
         pad: ui.Insets.xy(16.0, 16.0)
-        shadow_blur: 16.0
-        shadow_dy: 5.0
-        shadow_alpha: 0.22
     }
+}
+
+fn ts_card() -> ui.Style {
+    dev_card_style()
 }
 
 fn ts_tile() -> ui.Style {
     ui.Style {
-        bg: .Some(tc(TC_TILE))
+        bg: .Some(tc(DC_PANEL_HI))
         radius: 14.0
-        squircle: true
         clip_children: true
-        border_w: 1.0
-        border: .Some(tca(0xFFFFFFu32, 0.035))
         pad: ui.Insets.xy(13.0, 12.0)
+    }
+}
+
+// One list surface with hairline separators between rows (DESIGN.md "linie zamiast ramek").
+fn dev_list_surface_style() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(DC_PANEL))
+        radius: 14.0
+        clip_children: true
+    }
+}
+
+// Non-interactive row inside a list surface; FLIP glides when filtering repositions rows.
+fn dev_sheet_style() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(DC_PANEL))
+        radius: 18.0
+        border_w: 1.0
+        border: .Some(tc(DC_LINE))
+        pad: ui.Insets { left: 14.0, top: 16.0, right: 14.0, bottom: 12.0, specified: true }
+        clip_children: true
+    }
+}
+
+fn dev_row_style() -> ui.Style {
+    ui.Style {
+        bg: .Some(tca(DC_TEXT, 0.0))
+        pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true }
+        animate: true
+        transition: .Curve(dev_spring_glide())
+    }
+}
+
+// Clickable row inside a list surface: press fill, FLIP glide on removal/reorder.
+fn dev_row_click_style() -> ui.Style {
+    ui.Style {
+        bg: .Some(tca(DC_TEXT, 0.0))
+        hover_bg: .Some(tc(DC_PANEL_HI))
+        pressed_bg: .Some(tc(DC_ROW_DOWN))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.5
+        border: .Some(tca(DC_TEXT, 0.0))
+        pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true }
+        animate: true
+        transition: .Curve(dev_spring_glide())
+    }
+}
+
+// Root motion for Dev tabs: the page settles up a few points as it mounts.
+fn dev_screen_enter() -> ui.Style {
+    ui.Style {
+        fade_enter: true
+        enter_dy: 10.0
+        transition: .Curve(dev_spring_panel())
+    }
+}
+
+// Shared by cards on Dev pages so they land with the page instead of only fading.
+fn dev_card_enter() -> ui.Style {
+    let base = dev_card_style()
+    ui.Style { fade_enter: true, enter_dy: 10.0, transition: .Curve(dev_spring_panel()), ..base }
+}
+
+// Full-width action inside a menu modal (three-dot job menu, Files Add menu).
+fn dev_menu_item_style(bad: bool) -> ui.Style {
+    ui.Style {
+        bg: .Some(tca(DC_TEXT, 0.0))
+        hover_bg: .Some(tc(DC_PANEL_HI))
+        pressed_bg: .Some(tc(DC_ROW_DOWN))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.0
+        border: .Some(tca(DC_TEXT, 0.0))
+        color: .Some(tc(if bad { DC_ERROR } else { DC_TEXT }))
+        font: ui.Font.aligned(14.5, F_MED, .Left)
+        radius: 12.0
+        pad: ui.Insets.xy(14.0, 13.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
 
 fn ts_btn_primary() -> ui.Style {
     ui.Style {
-        gradient: .Some(ui.Gradient { from: tc(0x24A924u32), to: tc(0x107C10u32), vertical: true })
-        hover_bg: .Some(tc(0x1CA01Cu32))
-        pressed_bg: .Some(tc(0x0D5F0Du32))
-        color: .Some(tc(0xFFFFFFu32))
+        bg: .Some(tc(DC_CREAM))
+        hover_bg: .Some(tc(DC_CREAM_HI))
+        pressed_bg: .Some(tc(DC_CREAM_DOWN))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.0
+        border: .Some(tca(DC_INK, 0.0))
+        color: .Some(tc(DC_INK))
         font: ui.Font.aligned(14.0, F_SEMI, .Center)
-        radius: 13.0
-        pad: ui.Insets.xy(15.0, 10.0)
-        shadow_blur: 10.0
-        shadow_dy: 3.0
-        shadow_alpha: 0.25
+        radius: 12.0
+        pad: ui.Insets.xy(14.0, 10.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
+    }
+}
+
+// Compact cream action used inside list rows (store Download, queue Retry, files Add).
+fn ts_btn_primary_sm() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(DC_CREAM))
+        hover_bg: .Some(tc(DC_CREAM_HI))
+        pressed_bg: .Some(tc(DC_CREAM_DOWN))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.0
+        border: .Some(tca(DC_INK, 0.0))
+        color: .Some(tc(DC_INK))
+        font: ui.Font.aligned(12.5, F_SEMI, .Center)
+        radius: 10.0
+        pad: ui.Insets.xy(12.0, 8.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
 
 fn ts_btn_secondary() -> ui.Style {
     ui.Style {
-        bg: .Some(tc(0x272727u32))
-        hover_bg: .Some(tc(0x313131u32))
-        pressed_bg: .Some(tc(0x3A3A3Au32))
-        color: .Some(tc(TC_TEXT))
+        bg: .Some(tc(DC_PANEL_HI))
+        hover_bg: .Some(tc(DC_ROW_DOWN))
+        pressed_bg: .Some(tc(0x333730u32))
+        pressed_opacity: .Some(1.0)
+        color: .Some(tc(DC_TEXT))
         border_w: 1.0
-        border: .Some(tca(0xFFFFFFu32, 0.07))
+        border: .Some(tc(DC_LINE))
         font: ui.Font.aligned(13.5, F_SEMI, .Center)
-        radius: 13.0
+        radius: 12.0
         pad: ui.Insets.xy(14.0, 9.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
 
 fn ts_btn_ghost() -> ui.Style {
     ui.Style {
-        bg: .Some(tca(0xFFFFFFu32, 0.04))
-        hover_bg: .Some(tca(0xFFFFFFu32, 0.08))
-        pressed_bg: .Some(tca(0xFFFFFFu32, 0.13))
-        color: .Some(tc(TC_TEXT2))
+        bg: .Some(tca(0xFFFFFFu32, 0.0))
+        hover_bg: .Some(tca(DC_TEXT, 0.06))
+        pressed_bg: .Some(tca(DC_TEXT, 0.11))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.0
+        border: .Some(tca(DC_TEXT, 0.0))
+        color: .Some(tc(DC_TEXT2))
         font: ui.Font.aligned(12.5, F_MED, .Center)
-        radius: 11.0
-        pad: ui.Insets.xy(12.0, 8.0)
+        radius: 10.0
+        pad: ui.Insets.xy(10.0, 7.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
 
 fn ts_field() -> ui.Style {
     ui.Style {
         pad: ui.Insets.xy(14.0, 11.0)
-        radius: 14.0
-        bg: .Some(tc(0x121212u32))
-        color: .Some(tc(TC_TEXT))
-        caret_ink: .Some(tc(TC_LIME))
+        radius: 12.0
+        bg: .Some(tc(0x121312u32))
+        color: .Some(tc(DC_TEXT))
+        caret_ink: .Some(tc(DC_GREEN_HI))
+        font: ui.Font.sized(14.5, F_REG)
         border_w: 1.0
-        border: .Some(tca(0xFFFFFFu32, 0.08))
-        hover_border: .Some(tca(TC_GREEN_TEXT, 0.4))
+        border: .Some(tc(DC_LINE))
+        hover_border: .Some(tca(DC_GREEN_HI, 0.45))
     }
 }
 
 fn ts_icon_btn() -> ui.Style {
+    // Bare icon, one size and weight, no square chip behind it.
     ui.Style {
-        bg: .Some(tc(0x242424u32))
-        hover_bg: .Some(tc(0x303030u32))
-        pressed_bg: .Some(tc(0x3B3B3Bu32))
-        color: .Some(tc(TC_TEXT))
-        font: ui.Font.aligned(19.0, F_ICON, .Center)
-        radius: 12.0
+        bg: .Some(tca(0xFFFFFFu32, 0.0))
+        hover_bg: .Some(tca(DC_TEXT, 0.07))
+        pressed_bg: .Some(tca(DC_TEXT, 0.12))
+        pressed_opacity: .Some(1.0)
         border_w: 1.0
-        border: .Some(tca(0xFFFFFFu32, 0.065))
+        border: .Some(tca(DC_TEXT, 0.0))
+        color: .Some(tc(DC_TEXT))
+        font: ui.Font.aligned(21.0, F_ICON, .Center)
+        radius: 999.0
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
 
-// Width in pt for a pill chip label (F_SEMI 12.5pt), never narrower than text.
+// Width in pt for a chip label, never narrower than text (generous to avoid word breaks).
 fn chip_width_pt(label: str) -> f32 {
     let n = label.len().to_f32()
-    let w = n * 7.8 + 32.0
-    if w < 72.0 { 72.0 } else { w }
+    let w = n * 8.3 + 30.0
+    if w < 68.0 { 68.0 } else { w }
 }
 
 fn ui_icon(mut v: ui.View<Msg>, key: str, code: u32, pt: f32, c: u32) {
     let st = v.style(ui.Style { font: ui.Font.sized(pt, F_ICON), color: .Some(tc(c)) })
     v.text(key, icon_char(code), st)
+    v.decorative()
+}
+
+fn dev_min48(h: f32) -> f32 {
+    if h < 48.0 { 48.0 } else { h }
+}
+
+fn dev_icon_btn_st() -> ui.Style {
+    ui.Style {
+        bg: .Some(tca(DC_TEXT, 0.0))
+        hover_bg: .Some(tca(DC_TEXT, 0.07))
+        pressed_bg: .Some(tca(DC_TEXT, 0.12))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.5
+        border: .Some(tca(DC_TEXT, 0.0))
+        color: .Some(tca(DC_TEXT, 0.0))
+        font: ui.Font.aligned(1.0, F_REG, .Center)
+        radius: 999.0
+    }
+}
+
+// Compact pill button: the hit target carries the accessible label while the visible
+// label is centered in the full box height (button_box text sits on the top padding).
+fn dev_center_btn(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, hit: ui.Style, txt: ui.Style, msg: Msg) {
+    let hit_st = v.style(ui.Style { color: .Some(tca(DC_INK, 0.0)), ..hit })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.button_box("hit", label, .Fixed { pt: w }, .Fixed { pt: h }, hit_st, msg)
+        v.row("center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            v.text("lbl", label, v.style(txt))
+        }
+        v.decorative()
+    }
+}
+
+// Labeled 48x48 dp icon button: button_box carries the human name,
+// the overlay icon is decorative so TalkBack never reads a private-use glyph.
+fn dev_icon_btn(mut v: ui.View<Msg>, key: str, code: u32, label: str, msg: Msg) {
+    v.stack(key, ui.Box { w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 48.0 } }) { mut v =>
+        v.button_box("hit", label, .Fixed { pt: 48.0 }, .Fixed { pt: 48.0 }, v.style(dev_icon_btn_st()), msg)
+        v.col("ic", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            ui_icon(mut v, "g", code, 21.0, DC_TEXT)
+        }
+        v.decorative()
+    }
 }
 
 fn ui_icon_btn(mut v: ui.View<Msg>, key: str, code: u32, msg: Msg) {
@@ -167,33 +372,50 @@ fn ui_icon_btn(mut v: ui.View<Msg>, key: str, code: u32, msg: Msg) {
 
 // Consistent capsule status pill with opaque pre-mixed fill and hairline rim.
 fn ui_pill(mut v: ui.View<Msg>, key: str, label: str, bg_c: u32, fg_c: u32) {
-    let st = v.style(ui.Style { bg: .Some(tc(bg_c)), border_w: 1.0, border: .Some(tca(fg_c, 0.2)), radius: 999.0, pad: ui.Insets.xy(10.0, 0.0), clip_children: true })
+    let st = v.style(ui.Style { bg: .Some(tc(bg_c)), radius: 999.0, pad: ui.Insets.xy(9.0, 0.0), clip_children: true })
     let tst = v.style(ui.Style { font: ui.Font.sized(11.0, F_SEMI), color: .Some(tc(fg_c)), text_trim: .Cap })
-    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
         v.text("t", label, tst)
+    }
+}
+
+// Dev progress: separate rounded fill and track with a trailing state dot.
+fn ui_progress_dev(mut v: ui.View<Msg>, key: str, p: i64, fill: u32, h: f32) {
+    let rest = 100i64 - p
+    let gap = if p <= 0i64 || p >= 100i64 { 0.0 } else { 4.0 }
+    let cols: [ui.GridTrack] = [
+        .Fr { n: p.to_f32() / 100.0 },
+        .Fixed { pt: gap },
+        .Fr { n: rest.to_f32() / 100.0 },
+    ]
+    let fill_bg = if p > 0i64 { tc(fill) } else { tca(DC_TEXT, 0.0) }
+    let fill_st = v.style(ui.Style { bg: .Some(fill_bg), radius: h * 0.5 })
+    let track_st = v.style(ui.Style { bg: .Some(tc(DC_TRACK)), radius: h * 0.5 })
+    let dot_s = std.num.max<f32>(3.0, h * 0.55)
+    let dot_st = v.style(ui.Style { bg: .Some(tc(fill)), corners: .Circle })
+    v.grid(key, ui.Box { w: .Fill, h: .Fixed { pt: h } }, cols) { mut v =>
+        v.rect("fill", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: fill_st })
+        v.rect("gap", ui.Box { w: .Fixed { pt: gap }, h: .Fixed { pt: h } })
+        if p < 100i64 {
+            v.stack("rest", ui.Box { w: .Fill, h: .Fixed { pt: h } }) { mut v =>
+                v.rect("track", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: track_st })
+                v.row("dot_row", ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Center, justify: .End, pad: ui.Insets { left: 0.0, top: 0.0, right: 4.0, bottom: 0.0, specified: true } }) { mut v =>
+                    v.rect("dot", ui.Box { w: .Fixed { pt: dot_s }, h: .Fixed { pt: dot_s }, style: dot_st })
+                }
+            }
+        } else {
+            v.rect("rest0", ui.Box { w: .Fixed { pt: 0.0 }, h: .Fixed { pt: h } })
+        }
     }
 }
 
 fn ui_progress(mut v: ui.View<Msg>, key: str, pct: i64, fill: u32, h: f32) {
     let p = if pct < 0i64 { 0i64 } else if pct > 100i64 { 100i64 } else { pct }
-    let rest = 100i64 - p
-    let cols: [ui.GridTrack] = if p <= 0i64 {
-        [.Fr { n: 0.0 }, .Fr { n: 1.0 }]
-    } else if p >= 100i64 {
-        [.Fr { n: 1.0 }, .Fr { n: 0.0 }]
-    } else {
-        [.Fr { n: p.to_f32() }, .Fr { n: rest.to_f32() }]
-    }
-    let track = v.style(ui.Style { bg: .Some(tc(0x111111u32)), radius: h * 0.5, clip_children: true })
-    let fill_st = v.style(ui.Style { bg: .Some(tc(fill)), radius: h * 0.5 })
-    v.grid(key, ui.Box { w: .Fill, h: .Fixed { pt: h }, style: track }, cols) { mut v =>
-        v.rect("fill", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: fill_st })
-        v.rect("rest", ui.Box { w: .Fill, h: .Fixed { pt: h } })
-    }
+    ui_progress_dev(mut v, key, p, fill, h)
 }
 
 fn ui_divider(mut v: ui.View<Msg>, key: str) {
-    let st = v.style(ui.Style.plain().with_bg(tca(0xFFFFFFu32, 0.065)))
+    let st = v.style(ui.Style.plain().with_bg(tc(DC_LINE)))
     v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
 }
 

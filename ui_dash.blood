@@ -15,12 +15,243 @@ fn dh_sensor_tile(mut v: ui.View<Msg>, key: str, icon_code: u32, label: str, tem
             v.text("l", label, v.style(ts_text(11.5, F_MED, TC_TEXT2)))
         }
         let val_str = if temp > 0i64 { "${temp}°C" } else { "--" }
-        v.text("v", val_str, v.style(ui.Style { font: ui.Font.sized(22.0, F_DISPLAY), color: .Some(tc(tc_col)) }))
+        v.text("v", val_str, v.style(ts_mono(22.0, tc_col)))
         ui_progress(mut v, "bar", (temp_bar_frac(temp) * 100.0).to_i64(), tc_col, 4.5)
     }
 }
 
+// ---------- Dev home (DESIGN.md): console panel, one status card, queue strip, one stats line ----------
+
+fn dh_temp_col_dev(c: i64) -> u32 {
+    if c <= 0i64 { return DC_DIM }
+    if c >= 85i64 { return DC_ERROR }
+    if c >= 75i64 { return DC_WARN }
+    DC_OLIVE
+}
+
+// Number Counter: the reading pops to 1.2x only while its spring is still travelling to a new value.
+fn dh_dev_temp(mut v: ui.View<Msg>, key: str, label: str, temp: i64) {
+    let col = dh_temp_col_dev(temp)
+    let anim = v.spring("${key}_bump", temp.to_f32(), dev_bump_token())
+    let scr = dev_bump_scale(anim, temp.to_f32())
+    let val_str = if temp > 0i64 { "${temp}°C" } else { "--" }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+        v.text("l", label, v.style(ts_text(11.0, F_MED, DC_MUTED)))
+        v.text("v", val_str, v.style(ui.Style { scale: scr, ..ts_mono(19.0, col) }))
+    }
+}
+
+fn dh_dev_dot_pill(mut v: ui.View<Msg>, key: str, label: str, bg_c: u32, fg_c: u32, dot: bool) {
+    let st = v.style(ui.Style { bg: .Some(tc(bg_c)), radius: 999.0, pad: ui.Insets.xy(10.0, 0.0), clip_children: true })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, gap: 6.0, style: st }) { mut v =>
+        if dot {
+            v.rect("d", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: v.style(ui.Style { bg: .Some(tc(fg_c)), corners: .Circle }) })
+        }
+        v.text("t", label, v.style(ts_text(11.5, F_SEMI, fg_c)))
+    }
+}
+
+fn dh_dev_stat(mut v: ui.View<Msg>, key: str, value: str, label: str, c: u32) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 5.0, align: .Center }) { mut v =>
+        v.text("l", "${label}:", v.style(ts_text(12.0, F_MED, DC_MUTED)))
+        v.text("v", value, v.style(ts_mono(13.0, c)))
+    }
+}
+
+fn dh_dev_statline(s: Model, mut v: ui.View<Msg>) {
+    let prog = s.queue_downloading + s.queue_xbox
+    v.row("statline", ui.Box { w: .Fill, h: .Hug, gap: 14.0, align: .Center, pad: ui.Insets { left: 4.0, top: 0.0, right: 4.0, bottom: 0.0, specified: true } }) { mut v =>
+        dh_dev_stat(mut v, "st_ready", "${s.queue_ready}", tr(s.lang, "tile_ready"), if s.queue_ready > 0i64 { DC_GREEN_HI } else { DC_DIM })
+        dh_dev_stat(mut v, "st_prog", "${prog}", tr(s.lang, "tile_progress"), if prog > 0i64 { DC_TEXT } else { DC_DIM })
+        dh_dev_stat(mut v, "st_wait", "${s.queue_waiting}", tr(s.lang, "sum_waiting"), if s.queue_waiting > 0i64 { DC_WARN } else { DC_DIM })
+        dh_dev_stat(mut v, "st_err", "${s.queue_failed}", tr(s.lang, "tile_errs"), if s.queue_failed > 0i64 { DC_ERROR } else { DC_DIM })
+    }
+}
+
+fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
+    let online_c = s.console_state == C_ONLINE
+    let helper_on = s.helper_state == H_ONLINE
+    let checking = s.helper_state == H_CHECKING
+    let idle = s.helper_state == H_IDLE
+    let is_err = !helper_on && !checking && !idle
+    let page_st = v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 16.0, right: 20.0, bottom: 24.0, specified: true } })
+    v.scroll("dash_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("dash_col", ui.Box { w: .Fill, h: .Hug, gap: 14.0, style: page_st }) { mut v =>
+            // Top bar: brand mark, name, console state (Online / Demo), settings.
+            v.row("topbar", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                v.canvas_styled("brand_mark", ui.Size { w: 32.0, h: 32.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                    draw_mini_mark(mut c, 32.0, 32.0)
+                })
+                v.col("titles", ui.Box { w: .Hug, h: .Hug, gap: 0.0 }) { mut v =>
+                    v.text("t", if DEMO_BUILD { "OmniDash Demo" } else { "OmniDash" }, v.style(ts_disp(21.5, DC_TEXT)))
+                    v.text("s", if DEMO_BUILD { dtr(s.lang, "demo_subtitle") } else { tr(s.lang, "home_subtitle") }, v.style(ts_text(11.5, F_MED, DC_MUTED)))
+                }
+                v.space()
+                if DEMO_BUILD {
+                    dh_dev_dot_pill(mut v, "state", "Demo", DC_TINT_GREEN, DC_GREEN_HI, true)
+                } else if helper_on {
+                    dh_dev_dot_pill(mut v, "state", console_label(s.lang, s.console_state), if online_c { DC_TINT_GREEN } else { DC_TINT_AMBER }, if online_c { DC_GREEN_HI } else { DC_WARN }, true)
+                } else if !idle {
+                    if checking {
+                        dh_dev_dot_pill(mut v, "state", helper_label(s.lang, s.helper_state), DC_TINT_AMBER, DC_WARN, true)
+                    } else {
+                        dh_dev_dot_pill(mut v, "state", helper_label(s.lang, s.helper_state), DC_TINT_RED, DC_ERROR, true)
+                    }
+                }
+                dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
+            }
+
+            if update_banner_visible(s) {
+                draw_update_banner(s, mut v)
+            }
+
+            let dxh = if is_err { fx_shake_px(s.conn_fx_ms, s.reduce_motion) } else { 0.0 }
+            let hero_wrap_st = v.style(ui.Style { pad: ui.Insets { left: std.num.max<f32>(0.0, dxh), top: 0.0, right: std.num.max<f32>(0.0, -dxh), bottom: 0.0, specified: true } })
+            let hero_w = std.num.max<f32>(120.0, v.vp().w - 40.0)
+
+            v.col("hero_wrap", ui.Box { w: .Fill, h: .Hug, style: hero_wrap_st }) { mut v =>
+                v.col("hero", ui.Box { w: .Fixed { pt: hero_w }, h: .Hug, gap: 13.0, style: v.style(dev_card_style()) }) { mut v =>
+                    v.row("status_row", ui.Box { w: .Fill, h: .Hug, gap: 9.0, align: .Center }) { mut v =>
+                        let title_txt = if helper_on {
+                            console_label(s.lang, s.console_state)
+                        } else if checking {
+                            tr(s.lang, "home_connecting")
+                        } else if idle {
+                            tr(s.lang, "home_config")
+                        } else if s.helper_state == H_UNAUTHORIZED || s.helper_state == H_BAD_TOKEN {
+                            tr(s.lang, "home_bad_token")
+                        } else if s.helper_state == H_BAD_ADDRESS {
+                            tr(s.lang, "home_bad_addr")
+                        } else {
+                            tr(s.lang, "home_no_helper")
+                        }
+                        // Static state dot: no frozen mid-pulse rings after idle timer stops.
+                        let dot_c = if helper_on { console_color(s.console_state) } else if checking || idle { DC_WARN } else { DC_ERROR }
+                        v.row("ind", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center }) { mut v =>
+                            v.rect("d", ui.Box { w: .Fixed { pt: 10.0 }, h: .Fixed { pt: 10.0 }, style: v.style(ui.Style { bg: .Some(tc(dot_c)), corners: .Circle }) })
+                        }
+                        v.text_box("title", title_txt, .Fill, .Hug, v.style(ts_disp(21.0, DC_TEXT)))
+                        if !idle && !DEMO_BUILD {
+                            ui_pill(mut v, "pill", if helper_on { "PC helper" } else { helper_label(s.lang, s.helper_state) }, if helper_on { DC_TINT_GREEN } else if checking { DC_TINT_AMBER } else { DC_TINT_RED }, if helper_on { DC_GREEN_HI } else if checking { DC_WARN } else { DC_ERROR })
+                        }
+                    }
+
+                    if helper_on {
+                        if online_c {
+                            v.text("np", tr(s.lang, "now_playing"), v.style(ts_eyebrow(DC_MUTED)))
+                            if s.console_title.len() > 0u64 {
+                                v.text_box("gt", s.console_title, .Fill, .Hug, v.style(ts_disp(28.0, DC_TEXT)))
+                            } else {
+                                v.text_box("gt", tr(s.lang, "title_unavail"), .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_MUTED)))
+                            }
+                        } else if s.console_detail.len() > 0u64 {
+                            v.text_box("detail", s.console_detail, .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                        } else {
+                            v.text_box("detail", tr(s.lang, "home_wait_console"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                        }
+
+                        if s.mem_present {
+                            v.col("mem_box", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }) { mut v =>
+                                v.row("mr", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+                                    ui_icon(mut v, "mi", IC_MEM, 15.0, DC_MUTED)
+                                    v.text("ml", tr(s.lang, "ram_label"), v.style(ts_text(12.0, F_MED, DC_TEXT2)))
+                                    v.space()
+                                    v.text("mv", tr2(s.lang, "ram_free_of", "${s.mem_free_mb}", "${s.mem_total_mb}"), v.style(ts_mono(12.0, DC_TEXT)))
+                                }
+                                let mpct = if s.mem_total_mb > 0i64 { ((s.mem_total_mb - s.mem_free_mb) * 100i64) / s.mem_total_mb } else { 0i64 }
+                                ui_progress(mut v, "mbar", mpct, DC_TEXT2, 4.0)
+                            }
+                        }
+
+                        // Temperatures only when the console reports them: four readings in one row, no tiles.
+                        if s.temps_present {
+                            ui_divider(mut v, "div_t")
+                            v.row("temps", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                                dh_dev_temp(mut v, "cpu", "CPU", s.temp_cpu)
+                                dh_dev_temp(mut v, "gpu", "GPU", s.temp_gpu)
+                                dh_dev_temp(mut v, "mem", tr(s.lang, "temp_mem"), s.temp_mem)
+                                dh_dev_temp(mut v, "case", tr(s.lang, "temp_case"), s.temp_case)
+                            }
+                        }
+                    } else {
+                        v.text_box("off_msg", s.helper_detail, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
+                        if !checking {
+                            v.button_box("qr_go", tr(s.lang, "qr_scan_btn"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_primary()), .QrScanOpen)
+                            v.row("off_btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                                v.button_box("conn", if idle { tr(s.lang, "connect_helper") } else { tr(s.lang, "reconnect") }, .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .Check)
+                                v.button_box("set", tr(s.lang, "settings"), .Hug, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                            }
+                        }
+                        if idle || s.helper_state == H_UNAUTHORIZED || s.helper_state == H_OFFLINE || s.helper_state == H_BAD_TOKEN || s.helper_state == H_BAD_ADDRESS {
+                            v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ts_tile()) }) { mut v =>
+                                v.text_box("qr_tip", tr(s.lang, "home_qr_tip"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                                v.button_box("disc", tr(s.lang, "disc_find_btn"), .Fill, .Fixed { pt: 38.0 }, v.style(ts_btn_ghost()), .DiscoverStart)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if helper_on {
+                // Queue strip: current transfer with progress and Open.
+                v.col("queue_card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(dev_card_style()) }) { mut v =>
+                    v.row("qh", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                        v.text("l", tr(s.lang, "queue_downloads"), v.style(ts_eyebrow(DC_TEXT2)))
+                        v.space()
+                        v.button_box("go_q", tr(s.lang, "open_btn"), .Hug, .Fixed { pt: dev_min48(32.0) }, v.style(ts_btn_ghost()), .Tab { ix: 2u64 })
+                    }
+                    if s.qcur_present {
+                        let pct = queue_pct(s.qcur_size, s.qcur_have)
+                        let anim = v.spring("pct_bump", pct.to_f32(), dev_bump_token())
+                        v.row("qname_row", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                            v.text_box("qn", s.qcur_name, .Fill, .Hug, v.style(ts_text(16.0, F_SEMI, DC_TEXT)))
+                            v.text("qp", "${pct}%", v.style(ui.Style { scale: dev_bump_scale(anim, pct.to_f32()), ..ts_mono(15.0, DC_GREEN_HI) }))
+                        }
+                        ui_progress(mut v, "qbar", pct, DC_GREEN_HI, 7.0)
+                        v.row("qr", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                            let q_live = s.qcur_state == "downloading" || s.qcur_state == "xbox"
+                            v.row("qstate", ui.Box { w: .Hug, h: .Hug, gap: 3.0, align: .Center }) { mut v =>
+                                if q_live {
+                                    uc_live_dot(mut v, "qlive", s.fx_clock_ms, s.reduce_motion, DC_GREEN_HI)
+                                }
+                                v.text("qs", job_state_label(s.lang, s.qcur_state), v.style(ts_text(12.0, F_SEMI, DC_GREEN_HI)))
+                            }
+                            v.space()
+                            v.text("qm", "${fmt_mb(s.qcur_have)} / ${fmt_mb(s.qcur_size)}", v.style(ts_mono(11.5, DC_MUTED)))
+                        }
+                    } else {
+                        v.text_box("qempty", tr(s.lang, "q_home_empty"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_MUTED)))
+                        v.button_box("to_store", tr(s.lang, "browse_store"), .Fill, .Fixed { pt: dev_min48(42.0) }, v.style(ts_btn_secondary()), .Tab { ix: 1u64 })
+                    }
+                }
+
+                dh_dev_statline(s, mut v)
+
+                // Quiet helper footnote (Demo mode: sample data note and refresh).
+                v.row("helper_line", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, pad: ui.Insets { left: 4.0, top: 2.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                    ui_icon(mut v, "ic", IC_DESKTOP, 16.0, DC_MUTED)
+                    let hdesc = if DEMO_BUILD {
+                        dtr(s.lang, "demo_home_note")
+                    } else if s.helper_version.len() > 0u64 {
+                        tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}")
+                    } else {
+                        s.helper_detail
+                    }
+                    v.text_box("hd", hdesc, .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_MUTED)))
+                    v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: dev_min48(34.0) }, v.style(ts_btn_ghost()), .Check)
+                }
+            }
+        }
+    }
+}
+
 fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
+    dh_dev_home(s, mut v)
+    return
+    if DEMO_BUILD {
+        dh_dev_home(s, mut v)
+        return
+    }
     let page_st = v.style(uc_list_pad_style())
     v.scroll("dash_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.col("dash_col", ui.Box { w: .Fill, h: .Hug, gap: 13.0, style: page_st }) { mut v =>
@@ -30,8 +261,8 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     draw_mini_mark(mut c, 50.0, 50.0)
                 })
                 v.col("titles", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
-                    v.text("t", "OmniDash", v.style(ts_disp(26.0, TC_TEXT)))
-                    v.text("s", tr(s.lang, "home_subtitle"), v.style(ts_text(12.0, F_MED, TC_MUTED)))
+                    v.text("t", if DEMO_BUILD { "OmniDash Demo" } else { "OmniDash" }, v.style(ts_disp(26.0, TC_TEXT)))
+                    v.text("s", if DEMO_BUILD { "Sample data on this phone" } else { tr(s.lang, "home_subtitle") }, v.style(ts_text(12.0, F_MED, TC_MUTED)))
                 }
                 v.space()
                 ui_icon_btn(mut v, "settings", IC_GEAR, .OpenSettings)
@@ -94,7 +325,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     })
                     v.text_box("title", title_txt, .Fill, .Hug, v.style(ui.Style { font: ui.Font.sized(20.0, F_DISPLAY), color: .Some(tc(TC_TEXT)) }))
                     if !idle {
-                        let ptxt = if helper_on { "PC helper" } else { helper_label(s.lang, s.helper_state) }
+                        let ptxt = if DEMO_BUILD { "Demo" } else if helper_on { "PC helper" } else { helper_label(s.lang, s.helper_state) }
                         let (pbg, pfg) = if helper_on {
                             (TINT_GREEN_BG, TC_GREEN_TEXT)
                         } else if checking {
@@ -131,7 +362,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                                 ui_icon(mut v, "mi", IC_MEM, 14.0, TC_MUTED)
                                 v.text("ml", tr(s.lang, "ram_label"), v.style(ts_text(12.0, F_MED, TC_TEXT2)))
                                 v.space()
-                                v.text("mv", tr2(s.lang, "ram_free_of", "${s.mem_free_mb}", "${s.mem_total_mb}"), v.style(ts_text(12.0, F_SEMI, TC_TEXT)))
+                                v.text("mv", tr2(s.lang, "ram_free_of", "${s.mem_free_mb}", "${s.mem_total_mb}"), v.style(ts_mono(12.0, TC_TEXT)))
                             }
                             let mpct = if s.mem_total_mb > 0i64 { ((s.mem_total_mb - s.mem_free_mb) * 100i64) / s.mem_total_mb } else { 0i64 }
                             ui_progress(mut v, "mbar", mpct, TC_GREEN_HI, 5.0)
@@ -200,7 +431,7 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
                     v.row("qr", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
                         v.text("qs", job_state_label(s.lang, s.qcur_state), v.style(ts_text(12.0, F_SEMI, TC_GREEN_TEXT)))
                         v.space()
-                        v.text("qm", "${fmt_mb(s.qcur_have)} / ${fmt_mb(s.qcur_size)} (${pct}%)", v.style(ts_text(11.5, F_MED, TC_MUTED)))
+                        v.text("qm", "${fmt_mb(s.qcur_have)} / ${fmt_mb(s.qcur_size)} (${pct}%)", v.style(ts_mono(11.5, TC_MUTED)))
                     }
                 } else {
                     v.text_box("qempty", tr(s.lang, "q_home_empty"), .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_MUTED)))
@@ -213,12 +444,14 @@ fn draw_home_screen(s: Model, mut v: ui.View<Msg>) {
             v.col("helper_card", ui.Box { w: .Fill, h: .Hug, gap: 7.0, style: v.style(ts_card()) }) { mut v =>
                 v.row("hh", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
                     ui_icon(mut v, "ic", IC_DESKTOP, 16.0, TC_MUTED)
-                    v.text("hl", tr(s.lang, "helper_pc"), v.style(ts_text(13.5, F_SEMI, TC_TEXT)))
+                    v.text("hl", if DEMO_BUILD { "Demo mode" } else { tr(s.lang, "helper_pc") }, v.style(ts_text(13.5, F_SEMI, TC_TEXT)))
                     v.space()
                     v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .Check)
                 }
                 let vp_line = tr2(s.lang, "helper_ver_proto", s.helper_version, "${s.helper_protocol}")
-                let hdesc = if s.helper_version.len() > 0u64 { "${vp_line} • ${s.host_ed.value}" } else { s.helper_detail }
+                let hdesc = if DEMO_BUILD {
+                    "No PC or Xbox connection is used. Catalog, queue, games and files are sample data."
+                } else if s.helper_version.len() > 0u64 { "${vp_line} • ${s.host_ed.value}" } else { s.helper_detail }
                 v.text_box("hd", hdesc, .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_MUTED)))
             }
             }

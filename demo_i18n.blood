@@ -1,0 +1,523 @@
+namespace omnidash
+
+// Localized strings used only by the offline Dev/demo UI and its toasts.
+// Kept separate from i18n.blood so production keys and tests never change.
+
+fn dtr(lang: str, key: str) -> str {
+    let l = canon_lang(lang)
+    if l == "pl" { return dtr_pl(key) }
+    if l == "de" { return dtr_de(key) }
+    if l == "es" { return dtr_es(key) }
+    if l == "fr" { return dtr_fr(key) }
+    if l == "hu" { return dtr_hu(key) }
+    if l == "it" { return dtr_it(key) }
+    if l == "pt-br" { return dtr_pt(key) }
+    if l == "ru" { return dtr_ru(key) }
+    if l == "tr" { return dtr_tr(key) }
+    if l == "zh-cn" { return dtr_zh(key) }
+    dtr_en(key)
+}
+
+fn dtr1(lang: str, key: str, a: str) -> str {
+    replace_token(dtr(lang, key), "{1}", a)
+}
+
+fn demo_i18n_keys() -> Vec<str> {
+    let v = Vec.new<str>()
+    v.push("demo_subtitle")
+    v.push("demo_home_note")
+    v.push("demo_settings_note")
+    v.push("demo_about_build")
+    v.push("demo_lang_sub")
+    v.push("demo_games_hint")
+    v.push("demo_keys_info")
+    v.push("demo_access_key")
+    v.push("demo_secret_key")
+    v.push("demo_del_q_body")
+    v.push("demo_del_file_body")
+    v.push("demo_remove_short")
+    v.push("demo_remove_from_list")
+    v.push("a11y_up_folder")
+    v.push("a11y_back")
+    v.push("a11y_job_menu")
+    v.push("a11y_job_remove")
+    v.push("demo_swipe_hint")
+    v.push("a11y_actions_for")
+    v.push("toast_already_q")
+    v.push("toast_added_q")
+    v.push("toast_retry_q")
+    v.push("toast_removed_q")
+    v.push("toast_no_helper")
+    v.push("toast_no_qr")
+    v.push("toast_catalog_reset")
+    v.push("toast_keys_local")
+    v.push("toast_queue_reset")
+    v.push("toast_games_reset")
+    v.push("toast_folder_refreshed")
+    v.push("toast_no_upload")
+    v.push("toast_sim_download")
+    v.push("toast_ftp_removed_local")
+    v.push("toast_renamed_local")
+    v.push("toast_mkdir_local")
+    v.push("toast_no_updates")
+    v
+}
+
+fn dtr_en(key: str) -> str {
+    if key == "demo_subtitle" { return "Sample data on this phone" }
+    if key == "demo_home_note" { return "No PC or Xbox connection is used. Catalog, queue, games and files are sample data." }
+    if key == "demo_settings_note" { return "Sample data stays on this phone. No PC helper, Xbox connection or automatic update is used." }
+    if key == "demo_about_build" { return "Offline demo build" }
+    if key == "demo_lang_sub" { return "Changes apply right away for this demo session." }
+    if key == "demo_games_hint" { return "Tap a game row to open its folder in Files." }
+    if key == "demo_keys_info" { return "Demo keys are checked in this session only. They are never saved to a PC or sent anywhere. You can type any sample text to try the form." }
+    if key == "demo_access_key" { return "Access key" }
+    if key == "demo_secret_key" { return "Secret key" }
+    if key == "demo_del_q_body" { return "This removes the job from the list on this phone only. Nothing on a PC or Xbox is deleted." }
+    if key == "demo_del_file_body" { return "This removes the item from the sample folder on this phone only. Nothing on a console or PC is deleted." }
+    if key == "demo_remove_short" { return "Remove" }
+    if key == "demo_remove_from_list" { return "Remove from list" }
+    if key == "a11y_up_folder" { return "Up one folder" }
+    if key == "a11y_back" { return "Back" }
+    if key == "a11y_job_menu" { return "Job menu: {1}" }
+    if key == "a11y_job_remove" { return "Remove from queue: {1}" }
+    if key == "demo_swipe_hint" { return "Swipe a job left to remove it." }
+    if key == "a11y_actions_for" { return "Actions for {1}" }
+    if key == "toast_already_q" { return "Already in the queue: {1}" }
+    if key == "toast_added_q" { return "Added to the demo queue: {1}" }
+    if key == "toast_retry_q" { return "Moved back to waiting in the demo queue." }
+    if key == "toast_removed_q" { return "Removed from the queue on this phone." }
+    if key == "toast_no_helper" { return "Demo mode: no PC helper is used, nothing was connected." }
+    if key == "toast_no_qr" { return "Demo mode: QR pairing is disabled." }
+    if key == "toast_catalog_reset" { return "Sample catalog restored." }
+    if key == "toast_keys_local" { return "Keys accepted locally for this session. Nothing was sent." }
+    if key == "toast_queue_reset" { return "Sample queue restored." }
+    if key == "toast_games_reset" { return "Sample game library restored." }
+    if key == "toast_folder_refreshed" { return "Sample folder reloaded." }
+    if key == "toast_no_upload" { return "Demo mode: files are not uploaded anywhere." }
+    if key == "toast_sim_download" { return "Demo mode: download is simulated, no file is fetched." }
+    if key == "toast_ftp_removed_local" { return "Removed from the sample folder on this phone." }
+    if key == "toast_renamed_local" { return "Renamed locally in the demo data." }
+    if key == "toast_mkdir_local" { return "Folder created locally in the demo data." }
+    if key == "toast_no_updates" { return "Demo mode: updates are disabled." }
+    ""
+}
+
+fn dtr_pl(key: str) -> str {
+    if key == "demo_subtitle" { return "Przykładowe dane na tym telefonie" }
+    if key == "demo_home_note" { return "Brak połączenia z PC i Xboxem. Katalog, kolejka, gry i pliki to przykładowe dane." }
+    if key == "demo_settings_note" { return "Przykładowe dane zostają na tym telefonie. Aplikacja nie korzysta z helpera na PC, połączenia z Xboxem ani automatycznych aktualizacji." }
+    if key == "demo_about_build" { return "Wersja demonstracyjna offline" }
+    if key == "demo_lang_sub" { return "Zmiana działa od razu dla tej sesji demo." }
+    if key == "demo_games_hint" { return "Dotknij wiersza gry, aby otworzyć jej folder w Plikach." }
+    if key == "demo_keys_info" { return "Klucze w demo działają tylko w tej sesji. Nie są zapisywane na PC ani nigdzie wysyłane. Możesz wpisać dowolny przykładowy tekst, aby wypróbować formularz." }
+    if key == "demo_access_key" { return "Klucz dostępu" }
+    if key == "demo_secret_key" { return "Klucz tajny" }
+    if key == "demo_del_q_body" { return "Usunie zadanie tylko z listy na tym telefonie. Żadne pliki na komputerze ani konsoli nie zostaną usunięte." }
+    if key == "demo_del_file_body" { return "Usunie pozycję tylko z przykładowego folderu na tym telefonie. Żadne pliki na konsoli ani komputerze nie zostaną usunięte." }
+    if key == "demo_remove_short" { return "Usuń" }
+    if key == "demo_remove_from_list" { return "Usuń z listy" }
+    if key == "a11y_up_folder" { return "Katalog wyżej" }
+    if key == "a11y_back" { return "Wstecz" }
+    if key == "a11y_job_menu" { return "Menu zadania: {1}" }
+    if key == "a11y_job_remove" { return "Usu? z kolejki: {1}" }
+    if key == "demo_swipe_hint" { return "Przesu? kafelek zadania w lewo, aby je usun??." }
+    if key == "a11y_actions_for" { return "Opcje: {1}" }
+    if key == "toast_already_q" { return "Już w kolejce: {1}" }
+    if key == "toast_added_q" { return "Dodano do kolejki demo: {1}" }
+    if key == "toast_retry_q" { return "Przeniesiono z powrotem do oczekujących w demo." }
+    if key == "toast_removed_q" { return "Usunięto z kolejki na tym telefonie." }
+    if key == "toast_no_helper" { return "Tryb demo: bez połączenia z helperem na PC, nic nie zostało połączone." }
+    if key == "toast_no_qr" { return "Tryb demo: parowanie kodem QR jest wyłączone." }
+    if key == "toast_catalog_reset" { return "Przywrócono przykładowy katalog." }
+    if key == "toast_keys_local" { return "Klucze przyjęte lokalnie na czas sesji. Nic nie wysłano." }
+    if key == "toast_queue_reset" { return "Przywrócono przykładową kolejkę." }
+    if key == "toast_games_reset" { return "Przywrócono przykładową bibliotekę gier." }
+    if key == "toast_folder_refreshed" { return "Wczytano ponownie przykładowy folder." }
+    if key == "toast_no_upload" { return "Tryb demo: pliki nie są nigdzie wysyłane." }
+    if key == "toast_sim_download" { return "Tryb demo: pobieranie jest symulowane, żaden plik nie zostanie pobrany." }
+    if key == "toast_ftp_removed_local" { return "Usunięto z przykładowego folderu na tym telefonie." }
+    if key == "toast_renamed_local" { return "Zmieniono nazwę lokalnie w danych demo." }
+    if key == "toast_mkdir_local" { return "Utworzono folder lokalnie w danych demo." }
+    if key == "toast_no_updates" { return "Tryb demo: aktualizacje są wyłączone." }
+    dtr_en(key)
+}
+
+fn dtr_de(key: str) -> str {
+    if key == "demo_subtitle" { return "Beispieldaten auf diesem Telefon" }
+    if key == "demo_home_note" { return "Keine PC- oder Xbox-Verbindung. Katalog, Warteschlange, Spiele und Dateien sind Beispieldaten." }
+    if key == "demo_settings_note" { return "Beispieldaten bleiben auf diesem Telefon. Kein PC-Helper, keine Xbox-Verbindung und keine automatischen Updates." }
+    if key == "demo_about_build" { return "Offline-Demoversion" }
+    if key == "demo_lang_sub" { return "Änderungen gelten sofort für diese Demositzung." }
+    if key == "demo_games_hint" { return "Tippe auf eine Spielzeile, um ihren Ordner in Dateien zu öffnen." }
+    if key == "demo_keys_info" { return "Demo-Schlüssel gelten nur für diese Sitzung. Sie werden nicht auf einem PC gespeichert und nirgendwohin gesendet." }
+    if key == "demo_access_key" { return "Zugriffsschlüssel" }
+    if key == "demo_secret_key" { return "Geheimer Schlüssel" }
+    if key == "demo_del_q_body" { return "Entfernt den Eintrag nur aus der Liste auf diesem Telefon. Nichts auf einem PC oder Xbox wird gelöscht." }
+    if key == "demo_del_file_body" { return "Entfernt den Eintrag nur aus dem Beispielordner auf diesem Telefon. Nichts auf einer Konsole oder einem PC wird gelöscht." }
+    if key == "demo_remove_short" { return "Entfernen" }
+    if key == "demo_remove_from_list" { return "Aus Liste entfernen" }
+    if key == "a11y_up_folder" { return "Ein Ordner höher" }
+    if key == "a11y_back" { return "Zurück" }
+    if key == "a11y_job_menu" { return "Aufgabenmenü: {1}" }
+    if key == "a11y_job_remove" { return "Aus der Warteschlange entfernen: {1}" }
+    if key == "demo_swipe_hint" { return "Wische eine Aufgabe nach links, um sie zu entfernen." }
+    if key == "a11y_actions_for" { return "Aktionen für {1}" }
+    if key == "toast_already_q" { return "Bereits in der Warteschlange: {1}" }
+    if key == "toast_added_q" { return "Zur Demo-Warteschlange hinzugefügt: {1}" }
+    if key == "toast_retry_q" { return "In der Demo zurück auf Wartend gesetzt." }
+    if key == "toast_removed_q" { return "Aus der Warteschlange auf diesem Telefon entfernt." }
+    if key == "toast_no_helper" { return "Demo-Modus: kein PC-Helper genutzt, nichts verbunden." }
+    if key == "toast_no_qr" { return "Demo-Modus: QR-Kopplung ist deaktiviert." }
+    if key == "toast_catalog_reset" { return "Beispielkatalog wiederhergestellt." }
+    if key == "toast_keys_local" { return "Schlüssel lokal für diese Sitzung übernommen. Nichts gesendet." }
+    if key == "toast_queue_reset" { return "Beispielwarteschlange wiederhergestellt." }
+    if key == "toast_games_reset" { return "Beispiel-Spielebibliothek wiederhergestellt." }
+    if key == "toast_folder_refreshed" { return "Beispielordner neu geladen." }
+    if key == "toast_no_upload" { return "Demo-Modus: Dateien werden nirgendwohin hochgeladen." }
+    if key == "toast_sim_download" { return "Demo-Modus: Download ist simuliert, keine Datei wird geladen." }
+    if key == "toast_ftp_removed_local" { return "Aus dem Beispielordner auf diesem Telefon entfernt." }
+    if key == "toast_renamed_local" { return "Lokal in den Demo-Daten umbenannt." }
+    if key == "toast_mkdir_local" { return "Ordner lokal in den Demo-Daten erstellt." }
+    if key == "toast_no_updates" { return "Demo-Modus: Updates sind deaktiviert." }
+    dtr_en(key)
+}
+
+fn dtr_es(key: str) -> str {
+    if key == "demo_subtitle" { return "Datos de ejemplo en este teléfono" }
+    if key == "demo_home_note" { return "Sin conexión a PC ni a Xbox. El catálogo, la cola, los juegos y los archivos son datos de ejemplo." }
+    if key == "demo_settings_note" { return "Los datos de ejemplo se quedan en este teléfono. No se usa el helper de PC, ni conexión a Xbox ni actualizaciones automáticas." }
+    if key == "demo_about_build" { return "Versión demo sin conexión" }
+    if key == "demo_lang_sub" { return "Los cambios se aplican al instante en esta sesión de demostración." }
+    if key == "demo_games_hint" { return "Toca un juego para abrir su carpeta en Archivos." }
+    if key == "demo_keys_info" { return "Las claves de la demo solo valen para esta sesión. No se guardan en un PC ni se envían a ningún sitio." }
+    if key == "demo_access_key" { return "Clave de acceso" }
+    if key == "demo_secret_key" { return "Clave secreta" }
+    if key == "demo_del_q_body" { return "Quita el elemento solo de la lista en este teléfono. No se borra nada en un PC ni en una Xbox." }
+    if key == "demo_del_file_body" { return "Quita el elemento solo de la carpeta de ejemplo en este teléfono. No se borra nada en una consola ni en un PC." }
+    if key == "demo_remove_short" { return "Quitar" }
+    if key == "demo_remove_from_list" { return "Quitar de la lista" }
+    if key == "a11y_up_folder" { return "Subir una carpeta" }
+    if key == "a11y_back" { return "Atrás" }
+    if key == "a11y_job_menu" { return "Menú de tarea: {1}" }
+    if key == "a11y_job_remove" { return "Quitar de la cola: {1}" }
+    if key == "demo_swipe_hint" { return "Desliza una tarea a la izquierda para quitarla." }
+    if key == "a11y_actions_for" { return "Acciones para {1}" }
+    if key == "toast_already_q" { return "Ya está en la cola: {1}" }
+    if key == "toast_added_q" { return "Añadido a la cola de demostración: {1}" }
+    if key == "toast_retry_q" { return "Devuelto a en espera en la demostración." }
+    if key == "toast_removed_q" { return "Eliminado de la cola en este teléfono." }
+    if key == "toast_no_helper" { return "Modo demo: no se usa helper de PC, no se conectó nada." }
+    if key == "toast_no_qr" { return "Modo demo: el emparejamiento por QR está desactivado." }
+    if key == "toast_catalog_reset" { return "Catálogo de ejemplo restaurado." }
+    if key == "toast_keys_local" { return "Claves aceptadas localmente para esta sesión. No se envió nada." }
+    if key == "toast_queue_reset" { return "Cola de ejemplo restaurada." }
+    if key == "toast_games_reset" { return "Biblioteca de juegos de ejemplo restaurada." }
+    if key == "toast_folder_refreshed" { return "Carpeta de ejemplo vuelta a cargar." }
+    if key == "toast_no_upload" { return "Modo demo: los archivos no se suben a ningún sitio." }
+    if key == "toast_sim_download" { return "Modo demo: la descarga es simulada, no se obtiene ningún archivo." }
+    if key == "toast_ftp_removed_local" { return "Eliminado de la carpeta de ejemplo en este teléfono." }
+    if key == "toast_renamed_local" { return "Renombrado localmente en los datos de demostración." }
+    if key == "toast_mkdir_local" { return "Carpeta creada localmente en los datos de demostración." }
+    if key == "toast_no_updates" { return "Modo demo: las actualizaciones están desactivadas." }
+    dtr_en(key)
+}
+
+fn dtr_fr(key: str) -> str {
+    if key == "demo_subtitle" { return "Données d'exemple sur ce téléphone" }
+    if key == "demo_home_note" { return "Aucune connexion au PC ni à la Xbox. Le catalogue, la file, les jeux et les fichiers sont des données d'exemple." }
+    if key == "demo_settings_note" { return "Les données d'exemple restent sur ce téléphone. Aucun helper PC, aucune connexion Xbox et aucune mise à jour automatique." }
+    if key == "demo_about_build" { return "Version de démonstration hors ligne" }
+    if key == "demo_lang_sub" { return "Les changements s'appliquent immédiatement pour cette session de démo." }
+    if key == "demo_games_hint" { return "Touchez un jeu pour ouvrir son dossier dans Fichiers." }
+    if key == "demo_keys_info" { return "Les clés de démo ne valent que pour cette session. Elles ne sont enregistrées sur aucun PC et envoyées nulle part." }
+    if key == "demo_access_key" { return "Clé d'accès" }
+    if key == "demo_secret_key" { return "Clé secrète" }
+    if key == "demo_del_q_body" { return "Retire l'élément uniquement de la liste sur ce téléphone. Rien n'est supprimé sur un PC ou une Xbox." }
+    if key == "demo_del_file_body" { return "Retire l'élément uniquement du dossier d'exemple sur ce téléphone. Rien n'est supprimé sur une console ou un PC." }
+    if key == "demo_remove_short" { return "Retirer" }
+    if key == "demo_remove_from_list" { return "Retirer de la liste" }
+    if key == "a11y_up_folder" { return "Dossier parent" }
+    if key == "a11y_back" { return "Retour" }
+    if key == "a11y_job_menu" { return "Menu de la tâche : {1}" }
+    if key == "a11y_job_remove" { return "Retirer de la file : {1}" }
+    if key == "demo_swipe_hint" { return "Faites glisser une t?che vers la gauche pour la retirer." }
+    if key == "a11y_actions_for" { return "Actions pour {1}" }
+    if key == "toast_already_q" { return "Déjà dans la file : {1}" }
+    if key == "toast_added_q" { return "Ajouté à la file de démo : {1}" }
+    if key == "toast_retry_q" { return "Replacé en attente dans la démo." }
+    if key == "toast_removed_q" { return "Retiré de la file sur ce téléphone." }
+    if key == "toast_no_helper" { return "Mode démo : aucun helper PC utilisé, rien n'a été connecté." }
+    if key == "toast_no_qr" { return "Mode démo : l'appairage QR est désactivé." }
+    if key == "toast_catalog_reset" { return "Catalogue d'exemple restauré." }
+    if key == "toast_keys_local" { return "Clés acceptées localement pour cette session. Rien n'a été envoyé." }
+    if key == "toast_queue_reset" { return "File d'exemple restaurée." }
+    if key == "toast_games_reset" { return "Bibliothèque de jeux d'exemple restaurée." }
+    if key == "toast_folder_refreshed" { return "Dossier d'exemple rechargé." }
+    if key == "toast_no_upload" { return "Mode démo : aucun fichier n'est téléversé." }
+    if key == "toast_sim_download" { return "Mode démo : le téléchargement est simulé, aucun fichier n'est récupéré." }
+    if key == "toast_ftp_removed_local" { return "Retiré du dossier d'exemple sur ce téléphone." }
+    if key == "toast_renamed_local" { return "Renommé localement dans les données de démo." }
+    if key == "toast_mkdir_local" { return "Dossier créé localement dans les données de démo." }
+    if key == "toast_no_updates" { return "Mode démo : les mises à jour sont désactivées." }
+    dtr_en(key)
+}
+
+fn dtr_hu(key: str) -> str {
+    if key == "demo_subtitle" { return "Mintaadatok ezen a telefonon" }
+    if key == "demo_home_note" { return "Nincs PC- vagy Xbox-kapcsolat. A katalógus, a sor, a játékok és a fájlok mintaadatok." }
+    if key == "demo_settings_note" { return "A mintaadatok ezen a telefonon maradnak. Nincs PC-helper, Xbox-kapcsolat vagy automatikus frissítés." }
+    if key == "demo_about_build" { return "Offline demó verzió" }
+    if key == "demo_lang_sub" { return "A változtatás azonnal érvényes erre a demó munkamenetre." }
+    if key == "demo_games_hint" { return "Érintsd meg a játék sorát a mappájának megnyitásához a Fájlokban." }
+    if key == "demo_keys_info" { return "A demó kulcsok csak erre a munkamenetre érvényesek. Nem mentődnek PC-re, és semmilyen címre nem küldődnek." }
+    if key == "demo_access_key" { return "Hozzáférési kulcs" }
+    if key == "demo_secret_key" { return "Titkos kulcs" }
+    if key == "demo_del_q_body" { return "Csak a telefonon lévő listából törli az elemet. Semmi nem törlődik a számítógépen vagy az Xboxon." }
+    if key == "demo_del_file_body" { return "Csak a telefonon lévő mintamappából törli az elemet. Semmi nem törlődik a konzolon vagy a PC-n." }
+    if key == "demo_remove_short" { return "Eltávolítás" }
+    if key == "demo_remove_from_list" { return "Törlés a listából" }
+    if key == "a11y_up_folder" { return "Egy mappával feljebb" }
+    if key == "a11y_back" { return "Vissza" }
+    if key == "a11y_job_menu" { return "Feladat menüje: {1}" }
+    if key == "a11y_job_remove" { return "Elt?vol?t?s a sorb?l: {1}" }
+    if key == "demo_swipe_hint" { return "H?zz egy feladatot balra az elt?vol?t?s?hoz." }
+    if key == "a11y_actions_for" { return "Műveletek ehhez: {1}" }
+    if key == "toast_already_q" { return "Már a sorban van: {1}" }
+    if key == "toast_added_q" { return "Hozzáadva a demó sorhoz: {1}" }
+    if key == "toast_retry_q" { return "Visszahelyezve a várakozókhoz a demóban." }
+    if key == "toast_removed_q" { return "Eltávolítva a telefon sorából." }
+    if key == "toast_no_helper" { return "Demó mód: PC-helper nincs használva, semmi nem csatlakozott." }
+    if key == "toast_no_qr" { return "Demó mód: a QR-párosítás ki van kapcsolva." }
+    if key == "toast_catalog_reset" { return "A mintakatalógus visszaállítva." }
+    if key == "toast_keys_local" { return "Kulcsok helyben elfogadva erre a munkamenetre. Semmi nem lett elküldve." }
+    if key == "toast_queue_reset" { return "A mintasor visszaállítva." }
+    if key == "toast_games_reset" { return "A minta játékkönyvtár visszaállítva." }
+    if key == "toast_folder_refreshed" { return "A mintamappa újratöltve." }
+    if key == "toast_no_upload" { return "Demó mód: fájlok sehová nem kerülnek feltöltésre." }
+    if key == "toast_sim_download" { return "Demó mód: a letöltés szimulált, nem töltődik le fájl." }
+    if key == "toast_ftp_removed_local" { return "Eltávolítva a telefon mintamappájából." }
+    if key == "toast_renamed_local" { return "Átnevezve helyben a demó adataiban." }
+    if key == "toast_mkdir_local" { return "Mappa létrehozva helyben a demó adataiban." }
+    if key == "toast_no_updates" { return "Demó mód: a frissítések ki vannak kapcsolva." }
+    dtr_en(key)
+}
+
+fn dtr_it(key: str) -> str {
+    if key == "demo_subtitle" { return "Dati di esempio su questo telefono" }
+    if key == "demo_home_note" { return "Nessuna connessione a PC o Xbox. Catalogo, coda, giochi e file sono dati di esempio." }
+    if key == "demo_settings_note" { return "I dati di esempio restano su questo telefono. Nessun helper su PC, nessuna connessione a Xbox e nessun aggiornamento automatico." }
+    if key == "demo_about_build" { return "Build dimostrativa offline" }
+    if key == "demo_lang_sub" { return "Le modifiche valgono subito per questa sessione demo." }
+    if key == "demo_games_hint" { return "Tocca un gioco per aprire la sua cartella in File." }
+    if key == "demo_keys_info" { return "Le chiavi demo valgono solo per questa sessione. Non vengono salvate su PC né inviate da nessuna parte." }
+    if key == "demo_access_key" { return "Chiave di accesso" }
+    if key == "demo_secret_key" { return "Chiave segreta" }
+    if key == "demo_del_q_body" { return "Rimuove la voce solo dall'elenco su questo telefono. Nulla viene cancellato su PC o Xbox." }
+    if key == "demo_del_file_body" { return "Rimuove la voce solo dalla cartella di esempio su questo telefono. Nulla viene cancellato su console o PC." }
+    if key == "demo_remove_short" { return "Rimuovi" }
+    if key == "demo_remove_from_list" { return "Rimuovi dall'elenco" }
+    if key == "a11y_up_folder" { return "Cartella superiore" }
+    if key == "a11y_back" { return "Indietro" }
+    if key == "a11y_job_menu" { return "Menu attività: {1}" }
+    if key == "a11y_job_remove" { return "Rimuovi dalla coda: {1}" }
+    if key == "demo_swipe_hint" { return "Scorri un'attivit? a sinistra per rimuoverla." }
+    if key == "a11y_actions_for" { return "Azioni per {1}" }
+    if key == "toast_already_q" { return "Già in coda: {1}" }
+    if key == "toast_added_q" { return "Aggiunto alla coda demo: {1}" }
+    if key == "toast_retry_q" { return "Rimesso in attesa nella demo." }
+    if key == "toast_removed_q" { return "Rimosso dalla coda su questo telefono." }
+    if key == "toast_no_helper" { return "Modalità demo: nessun helper su PC usato, nessuna connessione effettuata." }
+    if key == "toast_no_qr" { return "Modalità demo: l'associazione QR è disattivata." }
+    if key == "toast_catalog_reset" { return "Catalogo di esempio ripristinato." }
+    if key == "toast_keys_local" { return "Chiavi accettate localmente per questa sessione. Nulla è stato inviato." }
+    if key == "toast_queue_reset" { return "Coda di esempio ripristinata." }
+    if key == "toast_games_reset" { return "Libreria giochi di esempio ripristinata." }
+    if key == "toast_folder_refreshed" { return "Cartella di esempio ricaricata." }
+    if key == "toast_no_upload" { return "Modalità demo: nessun file viene caricato altrove." }
+    if key == "toast_sim_download" { return "Modalità demo: il download è simulato, nessun file viene scaricato." }
+    if key == "toast_ftp_removed_local" { return "Rimosso dalla cartella di esempio su questo telefono." }
+    if key == "toast_renamed_local" { return "Rinominato localmente nei dati demo." }
+    if key == "toast_mkdir_local" { return "Cartella creata localmente nei dati demo." }
+    if key == "toast_no_updates" { return "Modalità demo: gli aggiornamenti sono disattivati." }
+    dtr_en(key)
+}
+
+fn dtr_pt(key: str) -> str {
+    if key == "demo_subtitle" { return "Dados de exemplo neste telefone" }
+    if key == "demo_home_note" { return "Sem conexão com PC ou Xbox. Catálogo, fila, jogos e arquivos são dados de exemplo." }
+    if key == "demo_settings_note" { return "Os dados de exemplo ficam neste telefone. Nenhum helper no PC, conexão com Xbox ou atualização automática é usado." }
+    if key == "demo_about_build" { return "Versão demo offline" }
+    if key == "demo_lang_sub" { return "As mudanças valem na hora para esta sessão de demonstração." }
+    if key == "demo_games_hint" { return "Toque em um jogo para abrir a pasta dele em Arquivos." }
+    if key == "demo_keys_info" { return "As chaves da demo valem só nesta sessão. Não são salvas em PC nem enviadas para lugar algum." }
+    if key == "demo_access_key" { return "Chave de acesso" }
+    if key == "demo_secret_key" { return "Chave secreta" }
+    if key == "demo_del_q_body" { return "Remove o item apenas da lista neste telefone. Nada é apagado em um PC ou Xbox." }
+    if key == "demo_del_file_body" { return "Remove o item apenas da pasta de exemplo neste telefone. Nada é apagado em um console ou PC." }
+    if key == "demo_remove_short" { return "Remover" }
+    if key == "demo_remove_from_list" { return "Remover da lista" }
+    if key == "a11y_up_folder" { return "Subir uma pasta" }
+    if key == "a11y_back" { return "Voltar" }
+    if key == "a11y_job_menu" { return "Menu da tarefa: {1}" }
+    if key == "a11y_job_remove" { return "Remover da fila: {1}" }
+    if key == "demo_swipe_hint" { return "Deslize uma tarefa para a esquerda para remov?-la." }
+    if key == "a11y_actions_for" { return "Ações para {1}" }
+    if key == "toast_already_q" { return "Já está na fila: {1}" }
+    if key == "toast_added_q" { return "Adicionado à fila de demonstração: {1}" }
+    if key == "toast_retry_q" { return "Voltou para aguardando na demonstração." }
+    if key == "toast_removed_q" { return "Removido da fila neste telefone." }
+    if key == "toast_no_helper" { return "Modo demo: nenhum helper de PC usado, nada foi conectado." }
+    if key == "toast_no_qr" { return "Modo demo: pareamento por QR está desativado." }
+    if key == "toast_catalog_reset" { return "Catálogo de exemplo restaurado." }
+    if key == "toast_keys_local" { return "Chaves aceitas localmente nesta sessão. Nada foi enviado." }
+    if key == "toast_queue_reset" { return "Fila de exemplo restaurada." }
+    if key == "toast_games_reset" { return "Biblioteca de jogos de exemplo restaurada." }
+    if key == "toast_folder_refreshed" { return "Pasta de exemplo recarregada." }
+    if key == "toast_no_upload" { return "Modo demo: arquivos não são enviados para lugar algum." }
+    if key == "toast_sim_download" { return "Modo demo: o download é simulado, nenhum arquivo é baixado." }
+    if key == "toast_ftp_removed_local" { return "Removido da pasta de exemplo neste telefone." }
+    if key == "toast_renamed_local" { return "Renomeado localmente nos dados de demonstração." }
+    if key == "toast_mkdir_local" { return "Pasta criada localmente nos dados de demonstração." }
+    if key == "toast_no_updates" { return "Modo demo: atualizações estão desativadas." }
+    dtr_en(key)
+}
+
+fn dtr_ru(key: str) -> str {
+    if key == "demo_subtitle" { return "Примеры данных на этом телефоне" }
+    if key == "demo_home_note" { return "Нет связи с ПК и Xbox. Каталог, очередь, игры и файлы: демонстрационные данные." }
+    if key == "demo_settings_note" { return "Примеры данных хранятся только на этом телефоне. Не используются помощник на ПК, подключение к Xbox и автообновления." }
+    if key == "demo_about_build" { return "Автономная демо-версия" }
+    if key == "demo_lang_sub" { return "Изменения действуют сразу для этой демо-сессии." }
+    if key == "demo_games_hint" { return "Нажмите на строку игры, чтобы открыть её папку в Файлах." }
+    if key == "demo_keys_info" { return "Демо-ключи действуют только в этой сессии. Они не сохраняются на ПК и никуда не отправляются." }
+    if key == "demo_access_key" { return "Ключ доступа" }
+    if key == "demo_secret_key" { return "Секретный ключ" }
+    if key == "demo_del_q_body" { return "Удаляет задачу только из списка на этом телефоне. Ничего на ПК или Xbox не удаляется." }
+    if key == "demo_del_file_body" { return "Удаляет элемент только из папки с примерами на этом телефоне. Ничего на консоли или ПК не удаляется." }
+    if key == "demo_remove_short" { return "Удалить" }
+    if key == "demo_remove_from_list" { return "Убрать из списка" }
+    if key == "a11y_up_folder" { return "На папку выше" }
+    if key == "a11y_back" { return "Назад" }
+    if key == "a11y_job_menu" { return "Меню задачи: {1}" }
+    if key == "a11y_job_remove" { return "??????? ?? ???????: {1}" }
+    if key == "demo_swipe_hint" { return "???????? ?????? ?????, ????? ??????? ??." }
+    if key == "a11y_actions_for" { return "Действия для {1}" }
+    if key == "toast_already_q" { return "Уже в очереди: {1}" }
+    if key == "toast_added_q" { return "Добавлено в демо-очередь: {1}" }
+    if key == "toast_retry_q" { return "Возвращено в ожидание в демо." }
+    if key == "toast_removed_q" { return "Удалено из очереди на этом телефоне." }
+    if key == "toast_no_helper" { return "Демо-режим: помощник на ПК не используется, соединения нет." }
+    if key == "toast_no_qr" { return "Демо-режим: сопряжение по QR отключено." }
+    if key == "toast_catalog_reset" { return "Пример каталога восстановлен." }
+    if key == "toast_keys_local" { return "Ключи приняты локально на эту сессию. Ничего не отправлено." }
+    if key == "toast_queue_reset" { return "Пример очереди восстановлен." }
+    if key == "toast_games_reset" { return "Пример библиотеки игр восстановлен." }
+    if key == "toast_folder_refreshed" { return "Пример папки перезагружен." }
+    if key == "toast_no_upload" { return "Демо-режим: файлы никуда не загружаются." }
+    if key == "toast_sim_download" { return "Демо-режим: скачивание имитируется, файлы не загружаются." }
+    if key == "toast_ftp_removed_local" { return "Удалено из папки с примерами на этом телефоне." }
+    if key == "toast_renamed_local" { return "Переименовано локально в демо-данных." }
+    if key == "toast_mkdir_local" { return "Папка создана локально в демо-данных." }
+    if key == "toast_no_updates" { return "Демо-режим: обновления отключены." }
+    dtr_en(key)
+}
+
+fn dtr_tr(key: str) -> str {
+    if key == "demo_subtitle" { return "Bu telefondaki örnek veriler" }
+    if key == "demo_home_note" { return "PC veya Xbox bağlantısı kullanılmaz. Katalog, kuyruk, oyunlar ve dosyalar örnek verilerdir." }
+    if key == "demo_settings_note" { return "Örnek veriler bu telefonda kalır. PC yardımcısı, Xbox bağlantısı veya otomatik güncelleme kullanılmaz." }
+    if key == "demo_about_build" { return "Çevrimdışı demo sürümü" }
+    if key == "demo_lang_sub" { return "Değişiklikler bu demo oturumu için hemen geçerlidir." }
+    if key == "demo_games_hint" { return "Oyunun klasörünü Dosyalar'da açmak için satırına dokunun." }
+    if key == "demo_keys_info" { return "Demo anahtarları yalnızca bu oturumda geçerlidir. PC'ye kaydedilmez ve hiçbir yere gönderilmez." }
+    if key == "demo_access_key" { return "Erişim anahtarı" }
+    if key == "demo_secret_key" { return "Gizli anahtar" }
+    if key == "demo_del_q_body" { return "Öğeyi yalnızca bu telefondaki listeden kaldırır. PC veya Xbox'ta hiçbir şey silinmez." }
+    if key == "demo_del_file_body" { return "Öğeyi yalnızca bu telefondaki örnek klasörden kaldırır. Konsolda veya PC'de hiçbir şey silinmez." }
+    if key == "demo_remove_short" { return "Kaldır" }
+    if key == "demo_remove_from_list" { return "Listeden kaldır" }
+    if key == "a11y_up_folder" { return "Üst klasöre çık" }
+    if key == "a11y_back" { return "Geri" }
+    if key == "a11y_job_menu" { return "Görev menüsü: {1}" }
+    if key == "a11y_job_remove" { return "Kuyruktan kald?r: {1}" }
+    if key == "demo_swipe_hint" { return "Bir g?revi kald?rmak i?in sola kayd?r?n." }
+    if key == "a11y_actions_for" { return "Şunun için işlemler: {1}" }
+    if key == "toast_already_q" { return "Zaten kuyrukta: {1}" }
+    if key == "toast_added_q" { return "Demo kuyruğuna eklendi: {1}" }
+    if key == "toast_retry_q" { return "Demoda yeniden beklemeye alındı." }
+    if key == "toast_removed_q" { return "Bu telefondaki kuyruktan kaldırıldı." }
+    if key == "toast_no_helper" { return "Demo modu: PC yardımcısı kullanılmaz, hiçbir bağlantı kurulmadı." }
+    if key == "toast_no_qr" { return "Demo modu: QR eşleştirme kapalı." }
+    if key == "toast_catalog_reset" { return "Örnek katalog geri yüklendi." }
+    if key == "toast_keys_local" { return "Anahtarlar bu oturum için yerel olarak kabul edildi. Hiçbir şey gönderilmedi." }
+    if key == "toast_queue_reset" { return "Örnek kuyruk geri yüklendi." }
+    if key == "toast_games_reset" { return "Örnek oyun kitaplığı geri yüklendi." }
+    if key == "toast_folder_refreshed" { return "Örnek klasör yeniden yüklendi." }
+    if key == "toast_no_upload" { return "Demo modu: dosyalar hiçbir yere yüklenmez." }
+    if key == "toast_sim_download" { return "Demo modu: indirme simüle edilir, dosya alınmaz." }
+    if key == "toast_ftp_removed_local" { return "Bu telefondaki örnek klasörden kaldırıldı." }
+    if key == "toast_renamed_local" { return "Demo verilerinde yerel olarak yeniden adlandırıldı." }
+    if key == "toast_mkdir_local" { return "Demo verilerinde yerel olarak klasör oluşturuldu." }
+    if key == "toast_no_updates" { return "Demo modu: güncellemeler kapalı." }
+    dtr_en(key)
+}
+
+fn dtr_zh(key: str) -> str {
+    if key == "demo_subtitle" { return "此手机上的示例数据" }
+    if key == "demo_home_note" { return "不连接电脑或 Xbox。目录、队列、游戏和文件均为示例数据。" }
+    if key == "demo_settings_note" { return "示例数据仅保留在此手机上。不使用电脑助手、Xbox 连接或自动更新。" }
+    if key == "demo_about_build" { return "离线演示版本" }
+    if key == "demo_lang_sub" { return "更改立即生效，仅用于本次演示会话。" }
+    if key == "demo_games_hint" { return "点按游戏行可在“文件”中打开其文件夹。" }
+    if key == "demo_keys_info" { return "演示密钥仅在本次会话中有效，不会保存到电脑，也不会发送到任何地方。" }
+    if key == "demo_access_key" { return "访问密钥" }
+    if key == "demo_secret_key" { return "私密密钥" }
+    if key == "demo_del_q_body" { return "只会从此手机的列表中移除该任务，不会删除电脑或 Xbox 上的任何文件。" }
+    if key == "demo_del_file_body" { return "只会从此手机的示例文件夹中移除该项目，不会删除主机或电脑上的任何文件。" }
+    if key == "demo_remove_short" { return "移除" }
+    if key == "demo_remove_from_list" { return "从列表中移除" }
+    if key == "a11y_up_folder" { return "上一级文件夹" }
+    if key == "a11y_back" { return "返回" }
+    if key == "a11y_job_menu" { return "任务菜单：{1}" }
+    if key == "a11y_job_remove" { return "???????{1}" }
+    if key == "demo_swipe_hint" { return "?????????????" }
+    if key == "a11y_actions_for" { return "操作：{1}" }
+    if key == "toast_already_q" { return "已在队列中：{1}" }
+    if key == "toast_added_q" { return "已加入演示队列：{1}" }
+    if key == "toast_retry_q" { return "已在演示中移回等待状态。" }
+    if key == "toast_removed_q" { return "已从此手机的队列中移除。" }
+    if key == "toast_no_helper" { return "演示模式：不使用电脑助手，未建立任何连接。" }
+    if key == "toast_no_qr" { return "演示模式：二维码配对已停用。" }
+    if key == "toast_catalog_reset" { return "已恢复示例目录。" }
+    if key == "toast_keys_local" { return "密钥已仅在本地用于本次会话，未发送任何内容。" }
+    if key == "toast_queue_reset" { return "已恢复示例队列。" }
+    if key == "toast_games_reset" { return "已恢复示例游戏库。" }
+    if key == "toast_folder_refreshed" { return "已重新载入示例文件夹。" }
+    if key == "toast_no_upload" { return "演示模式：文件不会上传到任何地方。" }
+    if key == "toast_sim_download" { return "演示模式：下载为模拟操作，不会获取文件。" }
+    if key == "toast_ftp_removed_local" { return "已从此手机的示例文件夹中移除。" }
+    if key == "toast_renamed_local" { return "已在本地演示数据中重命名。" }
+    if key == "toast_mkdir_local" { return "已在本地演示数据中创建文件夹。" }
+    if key == "toast_no_updates" { return "演示模式：更新已停用。" }
+    dtr_en(key)
+}
+
+test "demo i18n covers every key in 11 languages with matching placeholders and no middle dots" {
+    let keys = demo_i18n_keys()
+    assert keys.len() == 36u64
+    for li in 0..lang_count() {
+        let code = lang_code_at(li)
+        for k in keys {
+            let s = dtr(code, k)
+            let en = dtr_en(k)
+            assert s.len() > 0u64
+            assert count_tok(s, "{1}") == count_tok(en, "{1}")
+            assert !s.contains("•")
+            assert !s.contains("—")
+        }
+    }
+    assert dtr("pl", "demo_access_key") == "Klucz dostępu"
+    assert dtr("en-ca", "demo_secret_key") == "Secret key"
+    assert dtr1("pl", "toast_added_q", "Halo 3").contains("Halo 3")
+}

@@ -4,7 +4,7 @@ Aplikacja na Androida w języku Blood (0.0.23) do zarządzania konsolą Xbox 360
 
 ## Gotowy pakiet do uruchomienia
 
-W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z wersji parowania/QR, `09`–`13` z finalnych testów aktualizacji na GitHubie, a `14`–`15` z poprawionego UI w `0.2.3`):
+W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z wersji parowania/QR, `09`–`13` z finalnych testów aktualizacji na GitHubie, a `14`–`15` z poprawionego UI w `0.2.3`, a `16` z powiększonej ikony QR w `0.2.4`):
 
 - `01_wizard_welcome.png` — ekran powitalny kreatora (angielski domyślny);
 - `02_languages_en_default.png` — wybór języka z 11 pozycjami i zaznaczonym `English (Canada)`;
@@ -20,11 +20,13 @@ W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z w
 - `12_playprotect_install_without_scanning.png` — ekran Google Play Protect z rozwiniętym linkiem `Install without scanning`;
 - `13_update_offline_error_pl.png` — czerwony komunikat błędu ręcznego sprawdzania przy wyłączonym helperze;
 - `14_languages_pl.png` — polski wybór języka w `0.2.3` z nazwami dokładnie na środku przycisków;
-- `15_qr_pair_pl.png` — polski krok QR w `0.2.3` z nową ikoną Phosphor w zielonym kafelku.
+- `15_qr_pair_pl.png` — polski krok QR w `0.2.3` z nową ikoną Phosphor w zielonym kafelku;
+- `16_qr_pair_024_en.png` — krok QR w `0.2.4`: duża zielona ikona QR bezpośrednio na karcie, bez kafelka.
 
-Katalog `dist/` zawiera komplet do uruchomienia (aktualnie wersja **0.2.3**, `versionCode=5`, helper **1.3.1**, protokół 2):
+Katalog `dist/` zawiera komplet do uruchomienia (aktualnie wersja **0.2.4**, `versionCode=6`, helper **1.3.1**, protokół 2):
 
-- `OmniDash.apk` — pakiet aplikacji **podpisany stałym kluczem wydawcy (release)** (w środku m.in. ZXing core 3.5.3 i licencja Apache-2.0 w `assets/licenses/zxing.txt`). Bajt w bajt zgodny z plikiem w GitHub Release `v0.2.3`.
+- `OmniDash.apk` — pakiet aplikacji **podpisany stałym kluczem wydawcy (release)** (w środku m.in. ZXing core 3.5.3 i licencja Apache-2.0 w `assets/licenses/zxing.txt`). Bajt w bajt zgodny z plikiem w GitHub Release `v0.2.4`.
+- `OmniDash-Demo.apk` — osobna, offline'owa wersja demonstracyjna (`org.omnidash.demo`, na liście aplikacji jako **OmniDash Demo**). Szczegóły w sekcji niżej.
 - `Omni360Helper.exe` — rozszerzony helper na Windows (`1.3.1`) z trasami `/api/dash/*` (w tym aktualizacji), stroną kodu QR na loopbacku, współdzieleniem kluczy archive.org i updaterem przekierowanym na `aRczi137/omnidash`. Stockowy helper z wydań JustGillin nie ma tych rozszerzeń — uruchom ten plik zamiast stockowego.
 - `START-TUTAJ.txt` — instrukcja krok po kroku po polsku (UTF-8 z BOM i CRLF, pełne diakrytyki, czytelna w Notatniku Windows).
 
@@ -36,6 +38,23 @@ Szybkie uruchomienie:
 4. Zainstaluj `OmniDash.apk` na telefonie w tej samej sieci Wi-Fi co PC. **Uwaga przy przejściu z wcześniejszej kopii podpisanej kluczem debug:** `0.2.x` używa nowego stałego klucza release, więc Android jednorazowo wymaga odinstalowania starej kopii (`adb uninstall org.omnidash.app`, co czyści dane apki) i zwykłej instalacji (`adb install OmniDash.apk`) oraz jednego ponownego skanowania kodu QR. Wszystkie kolejne aktualizacje `0.2.x → nowszy` instalują się już **w miejscu** bez reinstalacji i z zachowaniem ustawień.
 5. Po pierwszej animacji przejdź kreator: **Get started → język → Continue → Scan QR code** (albo **Pick QR from image**) i zeskanuj kod z menu zasobnika helpera (**Connect phone with QR…**) albo zielony przycisk **Connect phone with QR…** na stronie **Download games on this PC**.
 6. Dla zakładek Pliki i Gry na konsoli włącz FTP: **Settings → General → FTP → Yes** (w Omni360 domyślnie wyłączony; port 21, konto `xboxftp` / `xboxftp`).
+
+## Wersja demo (offline, bez helpera)
+
+`dist/OmniDash-Demo.apk` to osobna aplikacja do pokazania interfejsu bez PC, konsoli i internetu:
+
+- osobny pakiet `org.omnidash.demo` i nazwa **OmniDash Demo**, więc instaluje się obok zwykłego OmniDash i nie odbiera jego automatycznych aktualizacji;
+- po starcie od razu otwiera Home (bez kreatora i QR) z przykładowymi danymi: status konsoli, temperatury, sklep z 9 pozycjami, kolejka pobierania, biblioteka gier, pliki na FTP;
+- można klikać: dodawać gry do kolejki, filtrować i sortować sklep, wchodzić w foldery, tworzyć/zmieniać nazwy/usuwać pliki i foldery, zmieniać język oraz ustawienia;
+- build demo ma wyłączoną sieć, helper, skaner QR, pobieranie okładek i automatyczne aktualizacje; żadne dane nie są nigdzie wysyłane.
+
+Budowa (źródła produkcyjne są przywracane po zakończeniu):
+
+```
+python scripts/build_demo.py
+```
+
+Skrypt na czas budowy przestawia `DEMO_BUILD` w `demo.blood` oraz pakiet i nazwę w `android/AndroidManifest.xml`, potem przywraca pliki. Przykładowe dane i lokalny reducer wiadomości są w `demo.blood` (testy w `demo_tests.blood`).
 
 ## Automatyczne aktualizacje (GitHub Releases + pobieranie przez PC helper)
 

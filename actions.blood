@@ -12,6 +12,7 @@ fn ed_set_text(mut e: ui.android.Editor, text: str) {
 fn set_toast(mut s: Model, text: str, ok: bool) {
     s.toast_text = text.clone()
     s.toast_ok = ok
+    s.toast_neutral = false
     s.toast_busy = false
     s.toast_ms = if ok { 3400i64 } else { 4400i64 }
     s.toast_total_ms = s.toast_ms
@@ -22,6 +23,7 @@ fn set_toast(mut s: Model, text: str, ok: bool) {
 fn set_busy_toast(mut s: Model, text: str, total_ms: i64) {
     s.toast_text = text.clone()
     s.toast_ok = true
+    s.toast_neutral = false
     s.toast_busy = true
     s.toast_ms = total_ms
     s.toast_total_ms = total_ms

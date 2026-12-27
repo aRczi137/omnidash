@@ -1,0 +1,534 @@
+namespace omnidash
+
+// Build-time switch: scripts/build_demo.py flips this only in the demo build.
+// Demo mode never opens a socket; every answer comes from the sample data below.
+const DEMO_BUILD: bool = false
+
+fn demo_item(id: i64, name: str, p: str, size: i64, discs: i64, tid: str) -> ApiCatalogItem {
+    ApiCatalogItem {
+        id: id,
+        name: name.clone(),
+        p: p.clone(),
+        size: size,
+        discs: discs,
+        tid: tid.clone(),
+        queued: false,
+    }
+}
+
+fn demo_job(name: str, item: str, file: str, size: i64, have: i64, state: str) -> ApiJob {
+    ApiJob {
+        name: name.clone(),
+        item: item.clone(),
+        file: file.clone(),
+        size: size,
+        have: have,
+        state: state.clone(),
+        error: "",
+    }
+}
+
+fn demo_store_ordered(sort: str) -> Vec<ApiCatalogItem> {
+    let v = Vec.new<ApiCatalogItem>()
+    if sort == "size_desc" {
+        v.push(demo_item(3i64, "Fable II", "x360", 7516192768i64, 2i64, "4D5307F1"))
+        v.push(demo_item(2i64, "Gears of War 2", "x360", 6979321856i64, 1i64, "4D53082D"))
+        v.push(demo_item(1i64, "Halo 3", "x360", 6442450944i64, 1i64, "4D5307E6"))
+        v.push(demo_item(5i64, "Perfect Dark Zero", "x360", 5368709120i64, 1i64, "4D5307D3"))
+        v.push(demo_item(4i64, "Halo: Combat Evolved", "xbox", 3435973836i64, 1i64, "4D530004"))
+        v.push(demo_item(6i64, "Castle Crashers", "xbla", 188743680i64, 1i64, "584108A9"))
+        v.push(demo_item(9i64, "Super Meat Boy", "xblig", 115343360i64, 1i64, "584109E9"))
+        v.push(demo_item(8i64, "Ikaruga", "xbla", 94371840i64, 1i64, "584107D5"))
+        v.push(demo_item(7i64, "Geometry Wars: Retro Evolved", "xbla", 52428800i64, 1i64, "584107D1"))
+    } else {
+        v.push(demo_item(6i64, "Castle Crashers", "xbla", 188743680i64, 1i64, "584108A9"))
+        v.push(demo_item(3i64, "Fable II", "x360", 7516192768i64, 2i64, "4D5307F1"))
+        v.push(demo_item(7i64, "Geometry Wars: Retro Evolved", "xbla", 52428800i64, 1i64, "584107D1"))
+        v.push(demo_item(2i64, "Gears of War 2", "x360", 6979321856i64, 1i64, "4D53082D"))
+        v.push(demo_item(1i64, "Halo 3", "x360", 6442450944i64, 1i64, "4D5307E6"))
+        v.push(demo_item(4i64, "Halo: Combat Evolved", "xbox", 3435973836i64, 1i64, "4D530004"))
+        v.push(demo_item(8i64, "Ikaruga", "xbla", 94371840i64, 1i64, "584107D5"))
+        v.push(demo_item(5i64, "Perfect Dark Zero", "x360", 5368709120i64, 1i64, "4D5307D3"))
+        v.push(demo_item(9i64, "Super Meat Boy", "xblig", 115343360i64, 1i64, "584109E9"))
+    }
+    v
+}
+
+fn demo_mark_queued(mut s: Model) {
+    for i in 0..s.store_items.len() {
+        let key = "d${s.store_items[i].id}"
+        let q = false
+        for j in s.queue_jobs {
+            if j.item == key { q = true }
+        }
+        s.store_items[i].queued = q
+    }
+}
+
+fn demo_recount_store(mut s: Model) {
+    s.store_c_all = 0i64
+    s.store_c_x360 = 0i64
+    s.store_c_xbox = 0i64
+    s.store_c_xbla = 0i64
+    s.store_c_xblig = 0i64
+    for it in s.store_items {
+        s.store_c_all += 1i64
+        if it.p == "x360" { s.store_c_x360 += 1i64 }
+        else if it.p == "xbox" { s.store_c_xbox += 1i64 }
+        else if it.p == "xbla" { s.store_c_xbla += 1i64 }
+        else if it.p == "xblig" { s.store_c_xblig += 1i64 }
+    }
+    s.store_total = s.store_c_all
+}
+
+fn demo_recount_queue(mut s: Model) {
+    s.queue_total = 0i64
+    s.queue_waiting = 0i64
+    s.queue_downloading = 0i64
+    s.queue_xbox = 0i64
+    s.queue_ready = 0i64
+    s.queue_missing = 0i64
+    s.queue_failed = 0i64
+    s.qcur_present = false
+    s.qcur_name = ""
+    s.qcur_size = 0i64
+    s.qcur_have = 0i64
+    s.qcur_state = ""
+    let first_ix: i64 = -1i64
+    for i in 0..s.queue_jobs.len() {
+        let j = s.queue_jobs[i]
+        s.queue_total += 1i64
+        if j.state == "waiting" { s.queue_waiting += 1i64 }
+        else if j.state == "downloading" {
+            s.queue_downloading += 1i64
+            if first_ix < 0i64 { first_ix = i.to_i64() }
+        } else if j.state == "xbox" {
+            s.queue_xbox += 1i64
+            if first_ix < 0i64 { first_ix = i.to_i64() }
+        } else if j.state == "ready" { s.queue_ready += 1i64 }
+        else if j.state == "missing" { s.queue_missing += 1i64 }
+        else if j.state == "failed" { s.queue_failed += 1i64 }
+    }
+    if first_ix >= 0i64 && first_ix.to_u64() < s.queue_jobs.len() {
+        let j = s.queue_jobs[first_ix.to_u64()]
+        s.qcur_present = true
+        s.qcur_name = j.name.clone()
+        s.qcur_size = j.size
+        s.qcur_have = j.have
+        s.qcur_state = j.state.clone()
+    }
+}
+
+fn demo_seed_queue(mut s: Model) {
+    let jobs = Vec.new<ApiJob>()
+    jobs.push(demo_job("Castle Crashers", "d6", "d6.zip", 188743680i64, 75497472i64, "downloading"))
+    jobs.push(demo_job("Halo 3", "d1", "d1.zip", 6442450944i64, 3543348020i64, "xbox"))
+    jobs.push(demo_job("Fable II", "d3", "d3.zip", 7516192768i64, 0i64, "waiting"))
+    jobs.push(demo_job("Gears of War 2", "d2", "d2.zip", 6979321856i64, 6979321856i64, "ready"))
+    s.queue_jobs = move jobs
+    s.queue_loading = false
+    s.queue_loaded_once = true
+    s.queue_error = ""
+    demo_recount_queue(mut s)
+    demo_mark_queued(mut s)
+}
+
+fn demo_seed_store(mut s: Model) {
+    s.store_items = demo_store_ordered(s.store_sort)
+    s.store_loaded_once = true
+    s.store_loading = false
+    s.store_error = ""
+    s.store_keys_saved = true
+    demo_recount_store(mut s)
+    demo_mark_queued(mut s)
+}
+
+fn demo_seed_games(mut s: Model) {
+    let games = Vec.new<ApiGame>()
+    games.push(ApiGame { idx: 1i64, tid: "4D5307E6", name: "Halo 3", ctype: "00001000", path: "/Hdd1/Games/Halo 3", folder: false, size: 6442450944i64, has_icon: false })
+    games.push(ApiGame { idx: 2i64, tid: "584108A9", name: "Castle Crashers", ctype: "000D0000", path: "/Hdd1/Games/Castle Crashers", folder: false, size: 188743680i64, has_icon: false })
+    games.push(ApiGame { idx: 3i64, tid: "4D5307F1", name: "Fable II", ctype: "00001000", path: "/Hdd1/Games/Fable II", folder: false, size: 7516192768i64, has_icon: false })
+    games.push(ApiGame { idx: 4i64, tid: "4D530004", name: "Halo: Combat Evolved", ctype: "00005000", path: "/Hdd1/Games/Halo Combat Evolved", folder: false, size: 3435973836i64, has_icon: false })
+    games.push(ApiGame { idx: 5i64, tid: "584107D5", name: "Ikaruga", ctype: "000D0000", path: "/Hdd1/Games/Ikaruga", folder: false, size: 94371840i64, has_icon: false })
+    games.push(ApiGame { idx: 6i64, tid: "584109E9", name: "Super Meat Boy", ctype: "000E0000", path: "/Game/Super Meat Boy", folder: false, size: 115343360i64, has_icon: false })
+    s.games_list = move games
+    s.games_source = "library"
+    s.games_loading = false
+    s.games_loaded_once = true
+    s.games_error = ""
+    s.games_error_code = ""
+}
+
+fn demo_ftp_add(mut v: Vec<ApiFtpEntry>, dir: str, name: str, is_dir: bool, size: i64) {
+    v.push(ApiFtpEntry { name: name.clone(), path: ftp_join_name(dir, name), dir: is_dir, size: size })
+}
+
+fn demo_seed_ftp(mut s: Model, path: str) {
+    let p = "${path.trim()}"
+    s.ftp_path = p.clone()
+    s.ftp_loading = false
+    s.ftp_loaded_once = true
+    s.ftp_error = ""
+    s.ftp_error_code = ""
+    let v = Vec.new<ApiFtpEntry>()
+    if p == "/" {
+        demo_ftp_add(mut v, "/", "Hdd1", true, 0i64)
+        demo_ftp_add(mut v, "/", "HddX", true, 0i64)
+        demo_ftp_add(mut v, "/", "Usb0", true, 0i64)
+        demo_ftp_add(mut v, "/", "Game", true, 0i64)
+    } else if p == "/Hdd1" {
+        demo_ftp_add(mut v, p, "Games", true, 0i64)
+        demo_ftp_add(mut v, p, "Content", true, 0i64)
+        demo_ftp_add(mut v, p, "Profiles", true, 0i64)
+        demo_ftp_add(mut v, p, "launch.ini", false, 764i64)
+    } else if p == "/Hdd1/Games" {
+        demo_ftp_add(mut v, p, "Halo 3", true, 0i64)
+        demo_ftp_add(mut v, p, "Castle Crashers", true, 0i64)
+        demo_ftp_add(mut v, p, "Fable II", true, 0i64)
+        demo_ftp_add(mut v, p, "Halo Combat Evolved", true, 0i64)
+        demo_ftp_add(mut v, p, "Ikaruga", true, 0i64)
+        demo_ftp_add(mut v, p, "notes.txt", false, 1840i64)
+    } else if p.starts_with("/Hdd1/Games/") {
+        demo_ftp_add(mut v, p, "Data", true, 0i64)
+        demo_ftp_add(mut v, p, "default.xex", false, 7340032i64)
+        demo_ftp_add(mut v, p, "readme.txt", false, 912i64)
+    } else if p == "/Hdd1/Content" {
+        demo_ftp_add(mut v, p, "0000000000000000", true, 0i64)
+        demo_ftp_add(mut v, p, "E00002D3D5D1B2C3", true, 0i64)
+    } else if p.starts_with("/Hdd1/Content/") {
+        demo_ftp_add(mut v, p, "FFFE07D1", true, 0i64)
+        demo_ftp_add(mut v, p, "00000001", true, 0i64)
+    } else if p == "/Hdd1/Profiles" {
+        demo_ftp_add(mut v, p, "DemoProfile", true, 0i64)
+        demo_ftp_add(mut v, p, "profile.bin", false, 4096i64)
+    } else if p == "/Game" {
+        demo_ftp_add(mut v, p, "Halo 3", true, 0i64)
+        demo_ftp_add(mut v, p, "Super Meat Boy", true, 0i64)
+        demo_ftp_add(mut v, p, "default.xex", false, 2097152i64)
+    } else if p == "/Usb0" {
+        demo_ftp_add(mut v, p, "Games", true, 0i64)
+        demo_ftp_add(mut v, p, "media", true, 0i64)
+    } else {
+        demo_ftp_add(mut v, p, "sample.txt", false, 640i64)
+        demo_ftp_add(mut v, p, "data.bin", false, 1048576i64)
+    }
+    s.ftp_entries = move v
+}
+
+fn demo_store_match(s: Model, it: ApiCatalogItem) -> bool {
+    if s.store_platform != "all" && it.p != s.store_platform { return false }
+    let q = ascii_lower(s.store_q_ed.value.trim())
+    if q.len() > 0u64 && !ascii_lower(it.name).contains(q) { return false }
+    true
+}
+
+fn demo_store_count(s: Model) -> i64 {
+    let c = 0i64
+    for it in s.store_items {
+        if demo_store_match(s, it) { c += 1i64 }
+    }
+    c
+}
+
+fn set_info_toast(mut s: Model, text: str) {
+    s.toast_text = text.clone()
+    s.toast_ok = true
+    s.toast_neutral = true
+    s.toast_busy = false
+    s.toast_ms = 3400i64
+    s.toast_total_ms = s.toast_ms
+    s.toast_age_ms = 0i64
+    s.toast_seq += 1u64
+}
+
+fn demo_queue_add(mut s: Model, id: i64) -> bool {
+    let nm = ""
+    let sz = 0i64
+    let found = false
+    for it in s.store_items {
+        if it.id == id {
+            nm = it.name.clone()
+            sz = it.size
+            found = true
+        }
+    }
+    if !found { return false }
+    let key = "d${id}"
+    for j in s.queue_jobs {
+        if j.item == key {
+            set_info_toast(mut s, dtr1(s.lang, "toast_already_q", nm))
+            return true
+        }
+    }
+    s.queue_jobs.push(demo_job(nm, key, "${key}.zip", sz, 0i64, "waiting"))
+    demo_recount_queue(mut s)
+    demo_mark_queued(mut s)
+    set_toast(mut s, dtr1(s.lang, "toast_added_q", nm), true)
+    true
+}
+
+fn demo_queue_retry(mut s: Model, ix: i64) -> bool {
+    if ix < 0i64 || ix.to_u64() >= s.queue_jobs.len() { return false }
+    s.queue_jobs[ix.to_u64()].state = "waiting"
+    s.queue_jobs[ix.to_u64()].have = 0i64
+    s.queue_jobs[ix.to_u64()].error = ""
+    demo_recount_queue(mut s)
+    set_toast(mut s, dtr(s.lang, "toast_retry_q"), true)
+    true
+}
+
+fn demo_queue_remove(mut s: Model, item: str, file: str) -> bool {
+    let out = Vec.new<ApiJob>()
+    let removed = false
+    for j in s.queue_jobs {
+        if j.item == item && j.file == file {
+            removed = true
+        } else {
+            out.push(demo_job(j.name, j.item, j.file, j.size, j.have, j.state))
+        }
+    }
+    if !removed { return false }
+    s.queue_jobs = move out
+    demo_recount_queue(mut s)
+    demo_mark_queued(mut s)
+    set_toast(mut s, dtr(s.lang, "toast_removed_q"), true)
+    true
+}
+
+fn demo_ftp_remove(mut s: Model, path: str) -> bool {
+    let out = Vec.new<ApiFtpEntry>()
+    let removed = false
+    for e in s.ftp_entries {
+        if e.path == path {
+            removed = true
+        } else {
+            out.push(ApiFtpEntry { name: e.name.clone(), path: e.path.clone(), dir: e.dir, size: e.size })
+        }
+    }
+    if !removed { return false }
+    s.ftp_entries = move out
+    true
+}
+
+fn demo_ftp_rename(mut s: Model, path: str, new_name: str) -> bool {
+    let target = ftp_join_name(s.ftp_path, new_name)
+    for i in 0..s.ftp_entries.len() {
+        if s.ftp_entries[i].path == path {
+            s.ftp_entries[i].name = new_name.clone()
+            s.ftp_entries[i].path = target.clone()
+            return true
+        }
+    }
+    false
+}
+
+fn demo_ftp_mkdir(mut s: Model, new_name: str) {
+    s.ftp_entries.push(ApiFtpEntry { name: new_name.clone(), path: ftp_join_name(s.ftp_path, new_name), dir: true, size: 0i64 })
+}
+
+fn demo_settings_note(s: Model) -> str {
+    dtr(s.lang, "demo_settings_note")
+}
+
+fn demo_seed(mut s: Model) {
+    s.onboarded = true
+    s.onboard_step = 0u64
+    s.settings_open = false
+    s.tab = 0u64
+    s.modal = ""
+    s.lang = "en-ca"
+    s.auto_refresh = true
+    s.auto_update = false
+    s.prefs_loaded = true
+    s.prefs_dirty = false
+    s.helper_state = H_ONLINE
+    s.helper_version = "demo"
+    s.helper_protocol = 2u64
+    s.helper_id = "demo"
+    ed_set_text(mut s.host_ed, "192.168.1.50:36061")
+    s.console_state = C_ONLINE
+    s.console_ip = "192.168.1.50"
+    s.console_ver = "0.23.9"
+    s.console_proto = 2u64
+    s.console_title = "Halo 3"
+    s.mem_present = true
+    s.mem_free_mb = 310i64
+    s.mem_total_mb = 512i64
+    s.temps_present = true
+    s.temp_cpu = 58i64
+    s.temp_gpu = 51i64
+    s.temp_mem = 49i64
+    s.temp_case = 41i64
+    s.store_keys_saved = true
+    s.store_platform = "all"
+    s.store_sort = "name"
+    s.games_drive = "all"
+    s.games_source = "library"
+    s.update_phase = "up_to_date"
+    s.update_latest_code = APP_VERSION_CODE
+    s.update_latest_name = APP_VERSION_NAME
+    s.update_boot_checked = true
+    s.update_auto_ms = 0i64
+    s.discover_ms = 0i64
+    demo_seed_store(mut s)
+    demo_seed_queue(mut s)
+    demo_seed_games(mut s)
+    demo_seed_ftp(mut s, "/Hdd1")
+    refresh_helper_detail(mut s)
+    s.console_detail = compute_console_detail(s)
+}
+
+// Demo reducer: intercepts every action that would normally call the helper.
+// Returns false for pure UI actions that the normal reducer can handle itself.
+fn demo_on_message(mut s: Model, msg: Msg) -> bool {
+    match msg {
+        .Check | .SaveConnection => {
+            set_info_toast(mut s, dtr(s.lang, "toast_no_helper"))
+            true
+        }
+        .QrScanOpen | .QrImagePick | .DiscoverStart => {
+            set_info_toast(mut s, dtr(s.lang, "toast_no_qr"))
+            true
+        }
+        .StorePlatform { ix } => {
+            s.store_platform = store_platform_at(ix)
+            true
+        }
+        .StoreSortToggle => {
+            s.store_sort = if s.store_sort == "name" { "size_desc" } else { "name" }
+            s.store_items = demo_store_ordered(s.store_sort)
+            demo_mark_queued(mut s)
+            true
+        }
+        .StoreMore => { true }
+        .StoreRetry => {
+            demo_seed_store(mut s)
+            set_toast(mut s, dtr(s.lang, "toast_catalog_reset"), true)
+            true
+        }
+        .KeysSave => {
+            let a_empty = s.keys_access_ed.value.trim().len() == 0u64
+            let b_empty = s.keys_secret_ed.value.trim().len() == 0u64
+            if a_empty && b_empty && s.store_keys_saved {
+                s.modal = ""
+            } else if a_empty || b_empty {
+                set_toast(mut s, tr(s.lang, "keys_enter_both"), false)
+            } else {
+                s.store_keys_saved = true
+                s.modal = ""
+                set_toast(mut s, dtr(s.lang, "toast_keys_local"), true)
+            }
+            true
+        }
+        .QueueAdd { id } => { demo_queue_add(mut s, id) },
+        .QueueRetry { ix } => {
+            s.modal = ""
+            qc_swipe_reset(mut s)
+            demo_queue_retry(mut s, ix)
+            true
+        }
+        .QueueRefresh => {
+            qc_swipe_reset(mut s)
+            demo_seed_queue(mut s)
+            set_toast(mut s, dtr(s.lang, "toast_queue_reset"), true)
+            true
+        }
+        .GamesRefresh => {
+            demo_seed_games(mut s)
+            set_toast(mut s, dtr(s.lang, "toast_games_reset"), true)
+            true
+        }
+        .GameOpenFolder { ix } => {
+            if ix < s.games_list.len() {
+                let path = s.games_list[ix].path.clone()
+                demo_seed_ftp(mut s, path)
+                s.tab = 4u64
+                s.settings_open = false
+                s.modal = ""
+            }
+            true
+        }
+        .FtpUp => {
+            demo_seed_ftp(mut s, ftp_parent_path(s.ftp_path))
+            true
+        }
+        .FtpJumpDrive { ix } => {
+            demo_seed_ftp(mut s, ftp_drive_at(ix))
+            true
+        }
+        .FtpOpen { ix } => {
+            if ix < s.ftp_entries.len() {
+                let e = s.ftp_entries[ix]
+                if e.dir {
+                    demo_seed_ftp(mut s, e.path.clone())
+                } else {
+                    s.ftp_sel_name = e.name.clone()
+                    s.ftp_sel_path = e.path.clone()
+                    s.ftp_sel_dir = false
+                    s.ftp_sel_size = e.size
+                    s.modal = "file"
+                }
+            }
+            true
+        }
+        .FtpOpenSelected => {
+            s.modal = ""
+            if s.ftp_sel_dir { demo_seed_ftp(mut s, s.ftp_sel_path.clone()) }
+            true
+        }
+        .FtpRefresh => {
+            s.modal = ""
+            demo_seed_ftp(mut s, s.ftp_path.clone())
+            set_info_toast(mut s, dtr(s.lang, "toast_folder_refreshed"))
+            true
+        }
+        .FtpPickUpload => {
+            s.modal = ""
+            set_info_toast(mut s, dtr(s.lang, "toast_no_upload"))
+            true
+        }
+        .FtpDownloadSel => {
+            s.modal = ""
+            set_info_toast(mut s, dtr(s.lang, "toast_sim_download"))
+            true
+        }
+        .ModalOk => {
+            let m = s.modal
+            if m == "delete" {
+                let _ = demo_ftp_remove(mut s, s.ftp_sel_path.clone())
+                s.modal = ""
+                set_toast(mut s, dtr(s.lang, "toast_ftp_removed_local"), true)
+                true
+            } else if m == "rename" {
+                if !safe_item_name(s.rename_ed.value) {
+                    set_toast(mut s, tr(s.lang, "bad_name_chars"), false)
+                } else if demo_ftp_rename(mut s, s.ftp_sel_path.clone(), s.rename_ed.value.trim()) {
+                    s.modal = ""
+                    set_toast(mut s, dtr(s.lang, "toast_renamed_local"), true)
+                }
+                true
+            } else if m == "mkdir" {
+                if !safe_item_name(s.mkdir_ed.value) {
+                    set_toast(mut s, tr(s.lang, "bad_folder_name"), false)
+                } else {
+                    demo_ftp_mkdir(mut s, s.mkdir_ed.value.trim())
+                    s.modal = ""
+                    set_toast(mut s, dtr(s.lang, "toast_mkdir_local"), true)
+                }
+                true
+            } else if m == "job_remove" {
+                let _ = demo_queue_remove(mut s, s.pending_remove_item.clone(), s.pending_remove_file.clone())
+                s.modal = ""
+                true
+            } else {
+                false
+            }
+        }
+        .CancelXfer => { true }
+        .UpdateCheckNow | .UpdateDownloadInstall | .UpdateInstallNow | .UpdateToggleAuto | .UpdateDismissBanner | .UpdateCancelDownload | .UpdateHelperNow => {
+            set_info_toast(mut s, dtr(s.lang, "toast_no_updates"))
+            true
+        }
+        _ => { false }
+    }
+}

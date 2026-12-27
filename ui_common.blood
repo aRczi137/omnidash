@@ -5,14 +5,51 @@ fn uc_pad_style(l: f32, t: f32, r: f32, b: f32) -> ui.Style {
 }
 
 fn uc_header_style() -> ui.Style {
+    if true {
+        return ui.Style { pad: ui.Insets { left: 20.0, top: 16.0, right: 20.0, bottom: 8.0, specified: true } }
+    }
     ui.Style { pad: ui.Insets { left: 16.0, top: 14.0, right: 16.0, bottom: 8.0, specified: true } }
 }
 
 fn uc_list_pad_style() -> ui.Style {
+    if true {
+        return ui.Style { pad: ui.Insets { left: 20.0, top: 6.0, right: 20.0, bottom: 96.0, specified: true } }
+    }
     ui.Style { pad: ui.Insets { left: 16.0, top: 4.0, right: 16.0, bottom: 20.0, specified: true } }
 }
 
 fn uc_chip_style(active: bool) -> ui.Style {
+    if true {
+        if active {
+            return ui.Style {
+                bg: .Some(tc(DC_CREAM))
+                pressed_bg: .Some(tc(DC_CREAM_DOWN))
+                pressed_opacity: .Some(1.0)
+                border_w: 1.0
+                border: .Some(tca(DC_CREAM, 0.0))
+                color: .Some(tc(DC_INK))
+                font: ui.Font.aligned(12.5, F_SEMI, .Center)
+                radius: 10.0
+                pad: ui.Insets.xy(10.0, 7.0)
+                animate: true
+                transition: .Curve(dev_spring_press())
+            }
+        }
+        return ui.Style {
+            bg: .Some(tc(DC_PANEL))
+            hover_bg: .Some(tc(DC_PANEL_HI))
+            pressed_bg: .Some(tc(DC_ROW_DOWN))
+            pressed_opacity: .Some(1.0)
+            color: .Some(tc(DC_TEXT2))
+            border_w: 1.0
+            border: .Some(tc(DC_LINE))
+            font: ui.Font.aligned(12.5, F_MED, .Center)
+            radius: 10.0
+            pad: ui.Insets.xy(10.0, 7.0)
+            animate: true
+            transition: .Curve(dev_spring_press())
+        }
+    }
     if active {
         ui.Style {
             gradient: .Some(ui.Gradient { from: tc(0x22A822u32), to: tc(0x107C10u32), vertical: true })
@@ -37,10 +74,20 @@ fn uc_chip_style(active: bool) -> ui.Style {
 }
 
 fn uc_chip(mut v: ui.View<Msg>, key: str, label: str, active: bool, msg: Msg) {
+    if true {
+        // Width from real glyph measurement, never byte count; 48 dp touch height.
+        let face = ui.Font.sized(12.5, if active { F_SEMI } else { F_MED })
+        let measured = v.measure_text(label, face)
+        let cw = std.num.max<f32>(60.0, measured + 22.0)
+        let txt = if active { ts_text(12.5, F_SEMI, DC_INK) } else { ts_text(12.5, F_MED, DC_TEXT2) }
+        dev_center_btn(mut v, key, label, cw, 48.0, uc_chip_style(active), txt, msg)
+        return
+    }
     v.button_box(key, label, .Fixed { pt: chip_width_pt(label) }, .Fixed { pt: 35.0 }, v.style(uc_chip_style(active)), msg)
 }
 
 fn uc_card_style_click() -> ui.Style {
+    return dev_row_click_style()
     ui.Style {
         bg: .Some(tc(TC_CARD))
         hover_bg: .Some(tc(0x252525u32))
@@ -56,12 +103,22 @@ fn uc_card_style_click() -> ui.Style {
 
 fn uc_stat_tile(mut v: ui.View<Msg>, key: str, value: str, label: str, accent: u32) {
     v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 66.0 }, gap: 3.0, justify: .Center, style: v.style(ts_tile()) }) { mut v =>
-        v.text("val", value, v.style(ui.Style { font: ui.Font.sized(19.0, F_DISPLAY), color: .Some(tc(accent)) }))
+        v.text("val", value, v.style(ts_mono(19.0, accent)))
         v.text_box("lbl", label, .Fill, .Hug, v.style(ui.Style { font: ui.Font.sized(10.0, F_MED), color: .Some(tc(TC_MUTED)) }))
     }
 }
 
 fn uc_empty_card(mut v: ui.View<Msg>, key: str, icon_code: u32, title: str, body: str) {
+    if true {
+        v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0, pad: ui.Insets.xy(20.0, 26.0), align: .Center, style: v.style(dev_card_style()) }) { mut v =>
+            ui_icon(mut v, "ic", icon_code, 30.0, DC_TEXT2)
+            v.text_box("t", title, .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(16.0, F_SEMI, .Center), color: .Some(tc(DC_TEXT)) }))
+            if body.len() > 0u64 {
+                v.text_box("b", body, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 20.0, ..ui.Font.aligned(13.0, F_REG, .Center) }, color: .Some(tc(DC_MUTED)) }))
+            }
+        }
+        return
+    }
     v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0, pad: ui.Insets.xy(22.0, 26.0), align: .Center, style: v.style(ui.Style { fade_enter: true, ..ts_card() }) }) { mut v =>
         v.col("icbg", ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 54.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(0x282828u32)), corners: .Circle, border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.05)) }) }) { mut v =>
             ui_icon(mut v, "ic", icon_code, 26.0, TC_LIME)
@@ -74,6 +131,17 @@ fn uc_empty_card(mut v: ui.View<Msg>, key: str, icon_code: u32, title: str, body
 }
 
 fn uc_modal_back_style() -> ui.Style {
+    if true {
+        return ui.Style {
+            overlay: true
+            blocks_input: true
+            bg: .Some(tca(0x000000u32, 0.78))
+            pad: ui.Insets { left: 22.0, top: 16.0, right: 22.0, bottom: 16.0, specified: true }
+            fade_enter: true
+            fade_exit: true
+            transition: .Curve(dev_spring_panel())
+        }
+    }
     ui.Style {
         overlay: true
         blocks_input: true
@@ -83,6 +151,17 @@ fn uc_modal_back_style() -> ui.Style {
 }
 
 fn uc_dialog_card_style() -> ui.Style {
+    if true {
+        // Presence fade belongs to the outer modal backdrop, not nested on the card.
+        return ui.Style {
+            bg: .Some(tc(DC_PANEL))
+            radius: 18.0
+            border_w: 1.0
+            border: .Some(tc(DC_LINE))
+            pad: ui.Insets.xy(20.0, 20.0)
+            clip_children: true
+        }
+    }
     ui.Style {
         bg: .Some(tc(0x1F1F1Fu32))
         radius: 24.0
@@ -111,6 +190,10 @@ fn ts_field_err(bad: bool) -> ui.Style {
 }
 
 fn uc_bottom_nav(s: Model, mut v: ui.View<Msg>) {
+    if true {
+        uc_bottom_nav_dev(s, mut v)
+        return
+    }
     let wrap_st = v.style(ui.Style { bg: .Some(tc(0x1A1A1Au32)), border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.05)) })
     v.col("bottom_nav_wrap", ui.Box { w: .Fill, h: .Hug, style: wrap_st }) { mut v =>
         let row_st = v.style(ui.Style { pad: ui.Insets { left: 7.0, top: 6.0, right: 7.0, bottom: 8.0, specified: true } })
@@ -152,9 +235,162 @@ fn uc_nav_tab(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_code: u
     v.on_click(.Tab { ix: ix })
 }
 
+// Dev bottom bar: floating capsule with measured active pill.
+fn uc_bottom_nav_dev(s: Model, mut v: ui.View<Msg>) {
+    let l0 = tr(s.lang, "nav_start")
+    let l1 = tr(s.lang, "nav_store")
+    let l2 = tr(s.lang, "nav_queue")
+    let l3 = tr(s.lang, "nav_games")
+    let l4 = tr(s.lang, "nav_files")
+    let fw = ui.Font.sized(12.3, F_SEMI)
+    let active_ix = if s.tab < 5u64 { s.tab } else { 0u64 }
+    let m_active = if active_ix == 0u64 {
+        v.measure_text(l0, fw)
+    } else if active_ix == 1u64 {
+        v.measure_text(l1, fw)
+    } else if active_ix == 2u64 {
+        v.measure_text(l2, fw)
+    } else if active_ix == 3u64 {
+        v.measure_text(l3, fw)
+    } else {
+        v.measure_text(l4, fw)
+    }
+    // Capsule width = viewport minus side margins and tab inset. Keep 48 pt minimum tabs.
+    let inner_w = v.vp().w - 28.0 - 8.0
+    let other_min = 48.0
+    let active_natural = std.num.max<f32>(76.0, m_active + 43.0)
+    let active_fit = std.num.min<f32>(active_natural, std.num.max<f32>(64.0, inner_w - other_min * 4.0))
+    let extra = std.num.max<f32>(0.0, (inner_w - active_fit - other_min * 4.0) / 5.0)
+    let w_act = active_fit + extra
+    let w_oth = other_min + extra
+    let left_pad = 4.0 + active_ix.to_f32() * w_oth
+    let right_pad = 4.0 + (4u64 - active_ix).to_f32() * w_oth
+    let wrap_st = v.style(ui.Style {
+        bg: .Some(tc(DC_BG))
+        pad: ui.Insets { left: 14.0, top: 8.0, right: 14.0, bottom: 10.0, specified: true }
+    })
+    let dock_st = v.style(ui.Style {
+        bg: .Some(tc(DC_PANEL))
+        radius: 999.0
+        border_w: 1.0
+        border: .Some(tc(DC_LINE))
+        shadow_blur: 24.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.42
+    })
+    let pill_st = v.style(ui.Style {
+        bg: .Some(tc(DC_CREAM))
+        radius: 999.0
+        animate: true
+        transition: .Curve(dev_glide_token().enter)
+    })
+    v.col("bottom_nav_wrap", ui.Box { w: .Fill, h: .Hug, style: wrap_st }) { mut v =>
+        v.stack("nav_dock", ui.Box { w: .Fill, h: .Fixed { pt: 62.0 } }) { mut v =>
+            v.rect("dock_bg", ui.Box { w: .Fill, h: .Fill, style: dock_st })
+            v.row("pill_track", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: left_pad, top: 4.0, right: right_pad, bottom: 4.0, specified: true } }) }) { mut v =>
+                v.rect("pill", ui.Box { w: .Fixed { pt: w_act }, h: .Fill, style: pill_st })
+            }
+            v.row("tabs", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(4.0, 0.0) }) }) { mut v =>
+                uc_nav_tab_dev(mut v, "t0", 0u64, active_ix == 0u64, IC_HOUSE, l0, if active_ix == 0u64 { w_act } else { w_oth }, false)
+                uc_nav_tab_dev(mut v, "t1", 1u64, active_ix == 1u64, IC_STORE, l1, if active_ix == 1u64 { w_act } else { w_oth }, false)
+                uc_nav_tab_dev(mut v, "t2", 2u64, active_ix == 2u64, IC_QUEUE, l2, if active_ix == 2u64 { w_act } else { w_oth }, s.queue_downloading + s.queue_xbox > 0i64)
+                uc_nav_tab_dev(mut v, "t3", 3u64, active_ix == 3u64, IC_PAD, l3, if active_ix == 3u64 { w_act } else { w_oth }, false)
+                uc_nav_tab_dev(mut v, "t4", 4u64, active_ix == 4u64, IC_FOLDER, l4, if active_ix == 4u64 { w_act } else { w_oth }, false)
+            }
+        }
+    }
+}
+
+fn uc_nav_tab_dev(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_code: u32, label: str, tab_w: f32, dot: bool) {
+    let st = v.style(ui.Style {
+        bg: .Some(tca(DC_TEXT, 0.0))
+        pressed_bg: .Some(tca(DC_TEXT, 0.0))
+        pressed_opacity: .Some(1.0)
+        border_w: 1.5
+        border: .Some(tca(DC_TEXT, 0.0))
+        radius: 999.0
+    })
+    let col = if active { DC_INK } else { DC_TEXT2 }
+    v.row(key, ui.Box { w: .Fixed { pt: tab_w }, h: .Fill, gap: if active { 5.0 } else { 0.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        ui_icon(mut v, "ic", icon_code, 21.0, col)
+        if dot {
+            v.rect("d", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fixed { pt: 5.0 }, style: v.style(ui.Style { bg: .Some(tc(if active { DC_INK } else { DC_GREEN_HI })), corners: .Circle }) })
+        }
+        if active {
+            v.text("lbl", label, v.style(ui.Style { font: ui.Font.aligned(12.3, F_SEMI, .Center), color: .Some(tc(col)) }))
+        } else {
+            // Visually hidden label keeps icon-only tabs named for TalkBack.
+            v.text("lbl", label, v.style(ui.Style { font: ui.Font.sized(1.0, F_REG), color: .Some(tca(DC_TEXT, 0.0)) }))
+        }
+    }
+    v.on_click(.Tab { ix: ix })
+    v.describe(if active { ui.SELECTED } else { 0u8 }, "")
+}
+
+// Static transfer indicator: a state dot, never an idle breathing loop.
+fn uc_live_dot(mut v: ui.View<Msg>, key: str, _clock_ms: u64, _reduce: bool, col: u32) {
+    if true {
+        v.row(key, ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, align: .Center, justify: .Center }) { mut v =>
+            v.rect("d", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: v.style(ui.Style { bg: .Some(tc(col)), corners: .Circle }) })
+        }
+        v.decorative()
+        return
+    }
+    let clk = _clock_ms
+    let red = _reduce
+    v.canvas_styled(key, ui.Size { w: 16.0, h: 16.0 }, v.style(ui.Style.plain()), |mut c, _| {
+        fx_draw_live_dot(mut c, 16.0, 16.0, col, clk, red)
+    })
+}
+
 // Animated feedback toast: vector check / cross / spinner, spring pop, damped error
 // shake, slide+fade entry and exit, text width measured with the actual font.
+fn uc_toast_dev(s: Model, mut v: ui.View<Msg>) {
+    if s.toast_ms <= 0i64 { return }
+    let red = s.reduce_motion
+    let curve = if red { ui.motion.Spring { duration: 0.22, bounce: 0.0 } } else { dev_spring_toast() }
+    let bgc = if s.toast_neutral { tc(DC_PANEL_HI) } else if s.toast_ok { tc(DC_TINT_GREEN) } else { tc(DC_TINT_RED) }
+    let brd = if s.toast_neutral { tc(DC_LINE) } else if s.toast_ok { tca(DC_GREEN_HI, 0.45) } else { tca(DC_ERROR, 0.5) }
+    // Notification slide-in: a banner enters above rest and drops from the top edge.
+    // Fixed pad.top never relayouts per frame. Under reduce_motion only the plain fade remains.
+    let back_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: 16.0, top: if s.onboarded { 12.0 } else { 28.0 }, right: 16.0, bottom: 0.0, specified: true }
+        fade_enter: true
+        fade_exit: true
+        enter_dy: if red { 0.0 } else { -64.0 }
+        transition: .Curve(curve)
+    })
+    let vp = v.vp()
+    let max_txt_w = std.num.min<f32>(270.0, vp.w - 96.0)
+    let measured = v.measure_text(s.toast_text, ui.Font.sized(12.5, F_MED))
+    let tw = std.num.max<f32>(48.0, std.num.min<f32>(max_txt_w, measured + 6.0))
+    let card_st = v.style(ui.Style {
+        bg: .Some(bgc)
+        radius: 14.0
+        border_w: 1.0
+        border: .Some(brd)
+        pad: ui.Insets.xy(12.0, 10.0)
+        shadow_blur: 20.0
+        shadow_dy: 6.0
+        shadow_alpha: 0.38
+    })
+    let ic_code = if s.toast_neutral { IC_INFO } else if s.toast_ok { IC_CHECK_CIRCLE } else { IC_WARN_CIRCLE }
+    let ic_col = if s.toast_neutral { DC_TEXT2 } else if s.toast_ok { DC_GREEN_HI } else { DC_ERROR }
+    v.col("toast_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Start, style: back_st }) { mut v =>
+        v.row("toast", ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center, style: card_st }) { mut v =>
+            ui_icon(mut v, "ic", ic_code, 20.0, ic_col)
+            v.text_box("txt", s.toast_text, .Fixed { pt: tw }, .Hug, v.style(ts_text(12.5, F_MED, DC_TEXT)))
+        }
+    }
+}
+
 fn uc_toast_overlay(s: Model, mut v: ui.View<Msg>) {
+    if true {
+        uc_toast_dev(s, mut v)
+        return
+    }
     if s.toast_ms <= 0i64 { return }
     let age = s.toast_age_ms
     let left_ms = s.toast_ms
@@ -164,14 +400,27 @@ fn uc_toast_overlay(s: Model, mut v: ui.View<Msg>) {
     let fout = if left_ms >= 260i64 { 1.0 } else { left_ms.to_f32() / 260.0 }
     let alpha = fin * fout
 
-    let dy_in = if red || age >= 240i64 { 0.0 } else { (1.0 - fx_ease_out(age.to_f32() / 240.0)) * 16.0 }
+    // Toast Overshoot (Dev): ease-out-back slide from the bottom; reduce_motion keeps the plain fade.
+    let dy_in = if DEMO_BUILD {
+        if red || age >= 320i64 { 0.0 } else { (1.0 - fx_ease_out_back(age.to_f32() / 300.0)) * 26.0 }
+    } else {
+        if red || age >= 240i64 { 0.0 } else { (1.0 - fx_ease_out(age.to_f32() / 240.0)) * 16.0 }
+    }
     let dy_out = if fout >= 1.0 { 0.0 } else { (1.0 - fout) * 10.0 }
     let dy = dy_in + dy_out
     let dx = if !s.toast_ok && !s.toast_busy { fx_shake_px(age, red) } else { 0.0 }
 
-    let bgc = if s.toast_busy { tc(0x1B2D1Eu32) } else if s.toast_ok { tc(TINT_GREEN_BG) } else { tc(TINT_RED_BG) }
+    let bgc = if DEMO_BUILD {
+        if s.toast_busy { tc(DC_PANEL_HI) } else if s.toast_ok { tc(DC_TINT_GREEN) } else { tc(DC_TINT_RED) }
+    } else {
+        if s.toast_busy { tc(0x1B2D1Eu32) } else if s.toast_ok { tc(TINT_GREEN_BG) } else { tc(TINT_RED_BG) }
+    }
     let border_a = if s.toast_busy { 0.35 } else if s.toast_ok { 0.34 } else { 0.42 }
-    let brd = if s.toast_busy { tca(TC_LIME, border_a) } else if s.toast_ok { tca(TC_GREEN_TEXT, border_a) } else { tca(TC_ERROR, border_a) }
+    let brd = if DEMO_BUILD {
+        if s.toast_busy { tc(DC_LINE) } else if s.toast_ok { tca(DC_GREEN_HI, 0.45) } else { tca(DC_ERROR, 0.5) }
+    } else {
+        if s.toast_busy { tca(TC_LIME, border_a) } else if s.toast_ok { tca(TC_GREEN_TEXT, border_a) } else { tca(TC_ERROR, border_a) }
+    }
 
     let bot_pad = if s.settings_open || !s.onboarded { 28.0 + dy } else { 92.0 + dy }
     let back_st = v.style(ui.Style {
@@ -186,17 +435,30 @@ fn uc_toast_overlay(s: Model, mut v: ui.View<Msg>) {
     let measured = v.measure_text(s.toast_text, ui.Font.sized(12.5, F_MED))
     let tw = std.num.max<f32>(48.0, std.num.min<f32>(max_txt_w, measured + 8.0))
 
-    let card_st = v.style(ui.Style {
-        bg: .Some(bgc)
-        radius: 16.0
-        squircle: true
-        border_w: 1.0
-        border: .Some(brd)
-        pad: ui.Insets.xy(12.0, 11.0)
-        shadow_blur: 24.0
-        shadow_dy: 8.0
-        shadow_alpha: 0.45
-    })
+    let card_st = if DEMO_BUILD {
+        v.style(ui.Style {
+            bg: .Some(bgc)
+            radius: 14.0
+            border_w: 1.0
+            border: .Some(brd)
+            pad: ui.Insets.xy(12.0, 10.0)
+            shadow_blur: 20.0
+            shadow_dy: 6.0
+            shadow_alpha: 0.38
+        })
+    } else {
+        v.style(ui.Style {
+            bg: .Some(bgc)
+            radius: 16.0
+            squircle: true
+            border_w: 1.0
+            border: .Some(brd)
+            pad: ui.Insets.xy(12.0, 11.0)
+            shadow_blur: 24.0
+            shadow_dy: 8.0
+            shadow_alpha: 0.45
+        })
+    }
 
     let kind_c: u8 = if s.toast_busy { 2u8 } else if s.toast_ok { 0u8 } else { 1u8 }
     let age_c = age
@@ -210,7 +472,7 @@ fn uc_toast_overlay(s: Model, mut v: ui.View<Msg>) {
                 c.set_alpha(alpha_tc)
                 fx_draw_badge(mut c, 17.0, 17.0, 10.4, kind_c, age_c, clk_c, red_c)
             })
-            v.text_box("txt", s.toast_text, .Fixed { pt: tw }, .Hug, v.style(ts_text(12.5, F_MED, TC_TEXT)))
+            v.text_box("txt", s.toast_text, .Fixed { pt: tw }, .Hug, v.style(ts_text(12.5, F_MED, if DEMO_BUILD { DC_TEXT } else { TC_TEXT })))
         }
     }
 }

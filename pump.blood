@@ -231,6 +231,20 @@ fn app_tick_pump(mut st: State, host_handle: u64, now_ns: u64, is_tick: bool) ->
     let dt = timers_step(mut st.model, now_ns)
     let _ = dt
 
+    // Demo build: local sample data only. Never read saved connection settings,
+    // never start HTTP/UDP jobs, cover downloads or auto-update checks.
+    if DEMO_BUILD {
+        if st.model.toast_seq != st.model.haptic_seq {
+            st.model.haptic_seq = st.model.toast_seq
+            let _ = DashBridgeUI.haptic(if st.model.toast_ok || st.model.toast_busy { 1 } else { 0 })
+        }
+        let anim_pending = st.model.toast_ms > 0i64 || st.model.success_ms > 0i64
+            || st.model.conn_fx_ms < 2400i64
+            || (st.model.pair_err_ms >= 0i64 && st.model.pair_err_ms < 800i64)
+            || (st.model.settings_fx_ms >= 0i64 && st.model.settings_fx_ms < 800i64)
+        return anim_pending
+    }
+
     prefs_load_once(mut st.model)
     if st.model.prefs_dirty {
         if prefs_save_now(mut st.model) { st.model.prefs_dirty = false }

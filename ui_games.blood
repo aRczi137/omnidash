@@ -1,6 +1,129 @@
 namespace omnidash
 
+// ---------- Dev games (DESIGN.md): rows with a bare icon, type and ID, folder cue on the right ----------
+
+fn gc_row_dev(s: Model, mut v: ui.View<Msg>, gi: u64, show_div: bool) {
+    let g = s.games_list[gi]
+    v.col("g_${g.idx}", ui.Box { w: .Fill, h: .Hug, style: v.style(dev_row_click_style()) }) { mut v =>
+        v.row("r", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets.xy(14.0, 11.0) }) { mut v =>
+            let key = icon_key(g.idx)
+            let slot = tex_lookup(s, key)
+            if slot >= 0i64 {
+                v.image_styled("ic", ui.Size { w: 40.0, h: 40.0 }, tex_id(s, slot), v.style(ui.Style { bg: .Some(ui.Color.clear()), radius: 9.0, clip_children: true }))
+            } else {
+                v.col("icph", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center }) { mut v =>
+                    ui_icon(mut v, "p", IC_PAD, 24.0, DC_MUTED)
+                }
+            }
+            v.col("col", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                v.text_box("name", g.name, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 19.0, ..tf_semi(14.5) }, color: .Some(tc(DC_TEXT)) }))
+                v.row("meta", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    v.text("kind", content_kind_label(s.lang, g.ctype, g.folder), v.style(ts_text(11.5, F_MED, DC_MUTED)))
+                    if g.tid.len() > 0u64 {
+                        v.text("tid", "ID ${g.tid}", v.style(ts_mono(11.5, DC_MUTED)))
+                    }
+                }
+            }
+            ui_icon(mut v, "go", IC_FOLDER_OPEN, 18.0, DC_MUTED)
+        }
+        if show_div { ui_divider(mut v, "d") }
+    }
+    v.on_click(.GameOpenFolder { ix: gi })
+}
+
+fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
+    v.col("games_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { ..dev_screen_enter() }) }) { mut v =>
+        v.col("games_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("title", tr(s.lang, "games_title"), v.style(ts_disp(26.0, DC_TEXT)))
+                v.describe_heading()
+                v.space()
+                v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+                    v.button_box("refresh", tr(s.lang, "refresh"), .Hug, .Fixed { pt: 48.0 }, v.style(ts_btn_ghost()), .GamesRefresh)
+                    dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
+                }
+            }
+
+            // FQN: root.app.screen.games_root.games_hdr.search_row.games_q
+            v.row("search_row", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                s.games_q_ed.declare(mut v, "games_q", tr(s.lang, "ph_filter_games"), ts_field())
+            }
+
+            v.scroll("drive_scroll", ui.Box { w: .Fill, h: .Fixed { pt: 50.0 } }) { mut v =>
+                v.row("drive_row", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    uc_chip(mut v, "d0", game_drive_label_at(s.lang, 0u64), s.games_drive == game_drive_prefix_at(0u64), .GamesDrive { ix: 0u64 })
+                    uc_chip(mut v, "d1", game_drive_label_at(s.lang, 1u64), s.games_drive == game_drive_prefix_at(1u64), .GamesDrive { ix: 1u64 })
+                    uc_chip(mut v, "d2", game_drive_label_at(s.lang, 2u64), s.games_drive == game_drive_prefix_at(2u64), .GamesDrive { ix: 2u64 })
+                    uc_chip(mut v, "d3", game_drive_label_at(s.lang, 3u64), s.games_drive == game_drive_prefix_at(3u64), .GamesDrive { ix: 3u64 })
+                    uc_chip(mut v, "d4", game_drive_label_at(s.lang, 4u64), s.games_drive == game_drive_prefix_at(4u64), .GamesDrive { ix: 4u64 })
+                    v.rect("pad_end", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 1.0 } })
+                }
+            }
+
+            if s.games_loaded_once && s.games_error.len() == 0u64 {
+                // Numbers in Plex Mono, source label in Sans, separated by spacing (no middle dot).
+                let src_txt = if s.games_source == "library" { tr(s.lang, "src_library") } else { tr(s.lang, "src_ftp") }
+                v.row("meta", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    v.text("nums", "${games_filtered_count(s)} / ${s.games_list.len()}", v.style(ts_mono(11.5, DC_TEXT2)))
+                    v.text("src", src_txt, v.style(ts_text(11.5, F_MED, DC_MUTED)))
+                }
+            }
+        }
+
+        v.scroll("games_list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("gitems", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if s.games_loading && s.games_list.len() == 0u64 {
+                    uc_empty_card(mut v, "ld", IC_CLOCK, tr(s.lang, "games_scanning_t"), tr(s.lang, "games_scanning_b"))
+                } else if s.games_error.len() > 0u64 {
+                    v.col("gerr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(dev_card_style()) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_FOLDER, 26.0, DC_WARN)
+                        v.text("et", tr(s.lang, "games_no_access"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        v.text_box("em", s.games_error, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
+                        let gs1 = tr(s.lang, "ftp_on_xbox")
+                        let gs2 = tr(s.lang, "games_step_login")
+                        let gs3 = tr(s.lang, "games_step_conn")
+                        v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_tile()) }) { mut v =>
+                            v.text_box("s1", "1. ${gs1}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
+                            v.text_box("s2", "2. ${gs2}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
+                            v.text_box("s3", "3. ${gs3}", .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
+                        }
+                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .GamesRefresh)
+                    }
+                } else if s.games_list.len() == 0u64 && s.games_loaded_once {
+                    uc_empty_card(mut v, "empty", IC_PAD, tr(s.lang, "games_empty_t"), tr(s.lang, "games_empty_b"))
+                } else if games_filtered_count(s) == 0u64 {
+                    uc_empty_card(mut v, "nof", IC_SEARCH, tr(s.lang, "games_none_t"), tr(s.lang, "games_none_b"))
+                }
+
+                let q_lower = ascii_lower(s.games_q_ed.value.trim())
+                if s.games_error.len() == 0u64 && games_filtered_count(s) > 0u64 {
+                    let total_g = games_filtered_count(s)
+                    v.col("games_surface", ui.Box { w: .Fill, h: .Hug, style: v.style(dev_list_surface_style()) }) { mut v =>
+                        let drawn = 0u64
+                        for gi in 0..s.games_list.len() {
+                            if game_matches_filter(s.games_list[gi], q_lower, s.games_drive) {
+                                gc_row_dev(s, mut v, gi, drawn + 1u64 < total_g)
+                                drawn += 1u64
+                            }
+                        }
+                    }
+                }
+                if s.games_loaded_once && s.games_error.len() == 0u64 && s.games_list.len() > 0u64 {
+                    let games_hint = if DEMO_BUILD { dtr(s.lang, "demo_games_hint") } else { tr(s.lang, "games_hint") }
+                    v.text_box("games_hint", games_hint, .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                }
+            }
+        }
+    }
+}
+
 fn draw_games_screen(s: Model, mut v: ui.View<Msg>) {
+    draw_games_dev(s, mut v)
+    return
+    if DEMO_BUILD {
+        draw_games_dev(s, mut v)
+        return
+    }
     v.col("games_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
         v.col("games_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
             v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>

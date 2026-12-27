@@ -48,6 +48,7 @@ const F_SEMI: u8 = 2u8
 const F_BOLD: u8 = 3u8
 const F_DISPLAY: u8 = 16u8
 const F_DISPLAY_REG: u8 = 17u8
+const F_MONO: u8 = 18u8
 const F_ICON: u8 = 20u8
 const LOGO_RING_R: f32 = 48.80
 const LOGO_RING_STROKE: f32 = 12.21
@@ -83,6 +84,9 @@ pub enum Msg {
     QueueAdd { id: i64 }
     QueueRetry { ix: i64 }
     QueueRemoveAsk { ix: i64 }
+    QueueSwipe { ix: i64, kind: u8, dx: i64 }
+    QueueRevealToggle { ix: i64 }
+    FtpAddMenu
     QueueRefresh
     GamesRefresh
     GamesDrive { ix: u64 }
@@ -329,6 +333,10 @@ struct Model {
     req_b1: bool = false
     pending_remove_item: str = ""
     pending_remove_file: str = ""
+    queue_swipe_open: i64 = -1i64
+    queue_swipe_drag: i64 = -1i64
+    queue_swipe_base: i64 = 0i64
+    queue_swipe_amt: i64 = 0i64
     xfer_label: str = ""
     xfer_pct: i64 = 0i64
     xfer_active: bool = false
@@ -379,6 +387,9 @@ struct Model {
     success_ms: i64 = 0i64
     conn_overridden: bool = false
     reduce_motion: bool = false
+    toast_neutral: bool = false
+    reader_on: bool = false
+    reader_proj: Vec<u8> = []
     console_ip: str = ""
     console_ver: str = ""
     console_proto: u64 = 0u64
@@ -799,12 +810,14 @@ priv fn apply_result(mut s: Model, res: CheckResult) {
 priv fn load_fonts(handle: u64) -> bool needs { ui.WindowHost } {
     // Binding is idempotent per process (an already-bound slot returns false,
     // which is fine when an Activity recreates). Never rebind a live slot.
-    let _ = ui.android.font(handle, F_REG, "fonts/Inter.ttf", 430u16, false)
-    let _ = ui.android.font(handle, F_MED, "fonts/Inter.ttf", 560u16, false)
-    let _ = ui.android.font(handle, F_SEMI, "fonts/Inter.ttf", 660u16, false)
-    let _ = ui.android.font(handle, F_BOLD, "fonts/Inter.ttf", 780u16, false)
-    let _ = ui.android.font(handle, F_DISPLAY, "fonts/SpaceGrotesk-Bold.ttf", 0u16, false)
-    let _ = ui.android.font(handle, F_DISPLAY_REG, "fonts/SpaceGrotesk-Regular.ttf", 0u16, false)
+    // IBM Plex Sans for text, IBM Plex Mono for data readouts.
+    let _ = ui.android.font(handle, F_REG, "fonts/IBMPlexSans-Regular.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_MED, "fonts/IBMPlexSans-Medium.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_SEMI, "fonts/IBMPlexSans-SemiBold.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_BOLD, "fonts/IBMPlexSans-Bold.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_DISPLAY, "fonts/IBMPlexSans-Bold.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_DISPLAY_REG, "fonts/IBMPlexSans-Regular.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_MONO, "fonts/IBMPlexMono-Medium.ttf", 0u16, false)
     let _ = ui.android.font(handle, F_ICON, "fonts/Phosphor.ttf", 0u16, false)
     true
 }
@@ -820,7 +833,7 @@ priv fn new_editor(initial: str, placeholder: str) -> ui.android.Editor {
         keyboard: .Plain
         action: .Done
         size: 15.0
-        height: 46.0
+        height: 48.0
         rgb: 0xffffffffu32
         hint_rgb: 0x8f8f8fu32
     }
@@ -833,7 +846,7 @@ fn new_typed_editor(initial: str, placeholder: str, kb: ui.android.Keyboard, act
         keyboard: kb
         action: act
         size: 15.0
-        height: 46.0
+        height: 48.0
         rgb: 0xf5f5f5u32
         hint_rgb: 0x8e8e8eu32
         face: F_REG
@@ -1255,6 +1268,8 @@ impl ui.App<Msg> for Model {
                 draw_file_modal(s, mut v)
             } else if s.modal == "delete" || s.modal == "job_remove" {
                 draw_confirm_modal(s, mut v)
+            } else if s.modal == "ftp_add" {
+                draw_ftp_add_modal(s, mut v)
             }
 
             uc_xfer_overlay(s, mut v)
@@ -1284,6 +1299,13 @@ impl ui.App<Msg> for Model {
     }
 
     fn on(mut s: Model, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        if DEMO_BUILD {
+            // Demo keeps keyboard focus on surviving nodes (for example the active tab).
+            // Touch focus rings stay hidden via pointer_focus, and BloodAccessibility
+            // restores modal focus to its opener stack on close.
+            app_on_message(mut s, msg)
+            return
+        }
         let prev_modal = s.modal.clone()
         let prev_tab = s.tab
         let prev_set = s.settings_open
@@ -1296,8 +1318,30 @@ impl ui.App<Msg> for Model {
     }
 }
 
+priv fn a11y_access_action(mut st: State, ev: ui.engine.HostEvent, text: [u8]) {
+    if ev.mods == ui.android.SCROLL_FORWARD || ev.mods == ui.android.SCROLL_BACKWARD {
+        let _ = st.surface.scroll_page(ev)
+        st.surface.inner.window.invalidate()
+        return
+    }
+    if ev.mods == ui.android.SET_TEXT {
+        let slot = slot_of_field_id(ui.engine.a11y_event_id(ev))
+        if slot >= 0i64 {
+            // JNI passes (NULL, 0) for an empty Java byte[]; never slice-convert NULL bytes.
+            let value = if text.len() == 0u64 { "" } else { std.text.from_utf8_lossy(text) }
+            ed_set_slot_text(mut st.model, slot, value)
+            st.surface.inner.window.invalidate()
+        }
+    }
+    // LONG_CLICK and CUSTOM carry action labels; demo registers none, so nothing to dispatch.
+}
+
 priv fn present(mut st: State, handle: u64) -> bool needs { ui.WindowHost } {
     st.surface.step(st.model, handle)
+    if DEMO_BUILD && st.model.reader_on {
+        let proj = demo_project_reader(st.surface)
+        st.model.reader_proj = move proj
+    }
     let focused = st.surface.inner.window.focused()
     let overlaid = ed_overlay_focused(mut st.surface, focused)
     st.surface.show(handle)
@@ -1324,7 +1368,7 @@ pub fn load(vm: u64, reserved: u64) -> i32 needs { Bridge, DashBridgeUI } {
 @export("blood_android_open")
 pub fn android_open(_snapshot: [u8]) -> u64 {
     let surface = ui.android.Surface.new<Msg>(256u64, .Dark)
-    surface.inner.window.prefer(.Instant)
+    surface.inner.window.prefer(.Full)
     let m_init = Model {
         host_ed: new_editor("", "192.168.1.10:36061")
         token_ed: new_editor("", "Token from dash_token")
@@ -1336,6 +1380,7 @@ pub fn android_open(_snapshot: [u8]) -> u64 {
         mkdir_ed: new_typed_editor("", "Folder name", .Plain, .Done)
     }
     tex_pool_init(mut m_init)
+    if DEMO_BUILD { demo_seed(mut m_init) }
     let st = State {
         surface: move surface
         model: move m_init
@@ -1363,6 +1408,7 @@ pub fn android_event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: 
             st.model.fonts_loaded = load_fonts(handle)
         }
         st.model.reduce_motion = reduce_motion
+        if reduce_motion { st.surface.inner.window.prefer(.Reduced) } else { st.surface.inner.window.prefer(.Full) }
 
         if kind == ui.android.EV_EXTERNAL {
             if a == 3 {
@@ -1435,18 +1481,29 @@ pub fn android_event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: 
         }
 
         let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+        let a11y_handled = DEMO_BUILD && (kind == ui.android.EV_ACCESS || kind == ui.android.EV_ACCESS_ACTION)
+        if DEMO_BUILD && kind == ui.android.EV_ACCESS {
+            let ron = st.surface.reader_enabled(ev)
+            st.model.reader_on = ron
+            if !ron { st.model.reader_proj.clear() }
+            st.surface.inner.window.invalidate()
+        } else if DEMO_BUILD && kind == ui.android.EV_ACCESS_ACTION {
+            a11y_access_action(mut st, ev, text)
+        }
         // Editor.receive must run before routing common events (ui.android contract).
-        let edited = if !skip_intro && !ext_back { receive_editor(mut st.model, ev, text) } else { false }
-        if !skip_intro && !ext_back {
+        let edited = if !skip_intro && !ext_back && !a11y_handled { receive_editor(mut st.model, ev, text) } else { false }
+        if !skip_intro && !ext_back && !a11y_handled {
             ui.android.route(mut st.surface.inner.window, mut st.model, ev)
         }
-        if edited || !st.model.fonts_loaded || kind == 2u32 || kind == 260u32 || kind == 262u32 || kind == 266u32 || kind == 1u32 {
+        if edited || a11y_handled || kind == ui.engine.EV_A11Y_ACTION || !st.model.fonts_loaded || kind == 2u32 || kind == 260u32 || kind == 262u32 || kind == 266u32 || kind == 1u32 {
             st.surface.inner.window.invalidate()
         }
 
         let had_timer = st.model.toast_ms > 0i64 || st.model.store_dirty_q
         let net_active = app_tick_pump(mut st, handle, now_ns, kind == ui.engine.EV_TICK)
-        let force_frame = net_active || edited || kind == ui.android.EV_EXTERNAL || back_nav_done || skip_intro || had_timer
+        // BloodView samples the reader tree inside drawFrame after tick, which runs only when FRAME (bit 0) is set.
+        let a11y_frame = DEMO_BUILD && (a11y_handled || kind == ui.engine.EV_A11Y_ACTION)
+        let force_frame = net_active || edited || kind == ui.android.EV_EXTERNAL || back_nav_done || skip_intro || had_timer || a11y_frame
         if force_frame || edited {
             st.surface.inner.window.invalidate()
         }

@@ -2,15 +2,19 @@ namespace omnidash
 
 fn ts_btn_danger() -> ui.Style {
     ui.Style {
-        bg: .Some(tc(0xB42B23u32))
-        hover_bg: .Some(tc(0xC73329u32))
-        pressed_bg: .Some(tc(0x8E1E18u32))
-        color: .Some(tc(0xFFFFFFu32))
+        bg: .Some(tc(0xC0392Fu32))
+        hover_bg: .Some(tc(0xB43329u32))
+        pressed_bg: .Some(tc(0x9C2C24u32))
+        color: .Some(tc(0xFFF4F2u32))
         font: ui.Font.aligned(14.0, F_SEMI, .Center)
-        radius: 13.0
+        radius: 12.0
         pad: ui.Insets.xy(14.0, 10.0)
+        animate: true
+        transition: .Curve(dev_spring_press())
     }
 }
+
+fn mcol(dev_c: u32, prod_c: u32) -> u32 { dev_c }
 
 fn modal_title_icon(mut v: ui.View<Msg>, key: str, code: u32, fg: u32, bg: u32) {
     v.col(key, ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(bg)), radius: 12.0 }) }) { mut v =>
@@ -20,20 +24,26 @@ fn modal_title_icon(mut v: ui.View<Msg>, key: str, code: u32, fg: u32, bg: u32) 
 
 fn draw_keys_modal(s: Model, mut v: ui.View<Msg>) {
     let mb = v.style(uc_modal_back_style())
+    let acc_lbl = if DEMO_BUILD { dtr(s.lang, "demo_access_key") } else { "Access key" }
+    let sec_lbl = if DEMO_BUILD { dtr(s.lang, "demo_secret_key") } else { "Secret key" }
+    let acc_ed = ui.android.Editor { placeholder: acc_lbl.clone(), ..s.keys_access_ed.clone() }
+    let sec_ed = ui.android.Editor { placeholder: sec_lbl.clone(), ..s.keys_secret_ed.clone() }
     v.col("m_keys", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
         // FQN root.m_keys.card.access / .secret -> fields declared directly in card.
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
-                modal_title_icon(mut v, "ib", IC_KEY, TC_LIME, TINT_GREEN_BG)
-                v.text("t", tr(s.lang, "m_keys_title"), v.style(ts_text(18.0, F_SEMI, TC_TEXT)))
+                v.text("t", tr(s.lang, "m_keys_title"), v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
             }
-            v.text_box("info", if s.store_keys_saved { tr(s.lang, "m_keys_shared_info") } else { tr(s.lang, "m_keys_info") }, .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
-            v.text_box("url", tr(s.lang, "m_keys_url"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_LIME)))
-            s.keys_access_ed.declare(mut v, "access", "Access key", ts_field())
-            s.keys_secret_ed.declare(mut v, "secret", "Secret key", ts_field())
+            v.text_box("info", if DEMO_BUILD { dtr(s.lang, "demo_keys_info") } else if s.store_keys_saved { tr(s.lang, "m_keys_shared_info") } else { tr(s.lang, "m_keys_info") }, .Fill, .Hug, v.style(ts_body_wrap(12.0, mcol(DC_TEXT2, TC_TEXT2))))
+            if !DEMO_BUILD {
+                v.text_box("url", tr(s.lang, "m_keys_url"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_LIME)))
+            }
+            acc_ed.declare(mut v, "access", acc_lbl, ts_field())
+            sec_ed.declare(mut v, "secret", sec_lbl, ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "m_keys_save"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .KeysSave)
+                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
+                v.button_box("ok", if DEMO_BUILD { tr(s.lang, "save") } else { tr(s.lang, "m_keys_save") }, .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .KeysSave)
             }
         }
     }
@@ -45,14 +55,14 @@ fn draw_mkdir_modal(s: Model, mut v: ui.View<Msg>) {
         // FQN root.m_mkdir.card.name
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
-                modal_title_icon(mut v, "ib", IC_FOLDER, TC_AMBER_TXT, TINT_AMBER_BG)
-                v.text("t", tr(s.lang, "m_new_folder"), v.style(ts_text(18.0, F_SEMI, TC_TEXT)))
+                v.text("t", tr(s.lang, "m_new_folder"), v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
             }
-            v.text_box("p", tr1(s.lang, "m_in_dir", s.ftp_path), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_MUTED)))
+            v.text_box("p", tr1(s.lang, "m_in_dir", s.ftp_path), .Fill, .Hug, v.style(ts_text(11.5, F_MED, mcol(DC_MUTED, TC_MUTED))))
             s.mkdir_ed.declare(mut v, "name", tr(s.lang, "ph_folder_name"), ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "create_btn"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .ModalOk)
+                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
+                v.button_box("ok", tr(s.lang, "create_btn"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .ModalOk)
             }
         }
     }
@@ -64,14 +74,14 @@ fn draw_rename_modal(s: Model, mut v: ui.View<Msg>) {
         // FQN root.m_rename.card.name
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
-                modal_title_icon(mut v, "ib", IC_FILE, TC_LIME, TINT_GREEN_BG)
-                v.text("t", tr(s.lang, "m_rename"), v.style(ts_text(18.0, F_SEMI, TC_TEXT)))
+                v.text("t", tr(s.lang, "m_rename"), v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
             }
-            v.text_box("p", tr1(s.lang, "m_renaming", s.ftp_sel_name), .Fill, .Hug, v.style(ts_text(12.0, F_MED, TC_MUTED)))
+            v.text_box("p", tr1(s.lang, "m_renaming", s.ftp_sel_name), .Fill, .Hug, v.style(ts_text(12.0, F_MED, mcol(DC_MUTED, TC_MUTED))))
             s.rename_ed.declare(mut v, "name", tr(s.lang, "ph_new_name"), ts_field())
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "save"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .ModalOk)
+                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_secondary()), .ModalClose)
+                v.button_box("ok", tr(s.lang, "save"), .Fill, .Fixed { pt: dev_min48(44.0) }, v.style(ts_btn_primary()), .ModalOk)
             }
         }
     }
@@ -82,47 +92,80 @@ fn draw_file_modal(s: Model, mut v: ui.View<Msg>) {
     v.col("m_file", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 11.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
-                modal_title_icon(mut v, "ib", if s.ftp_sel_dir { IC_FOLDER } else { IC_FILE }, TC_LIME, TINT_GREEN_BG)
-                v.text("t", if s.ftp_sel_dir { tr(s.lang, "m_folder_on") } else { tr(s.lang, "m_file_on") }, v.style(ts_text(17.5, F_SEMI, TC_TEXT)))
+                v.text("t", if s.ftp_sel_dir { tr(s.lang, "m_folder_on") } else { tr(s.lang, "m_file_on") }, v.style(ts_text(17.5, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
             }
-            v.text_box("nm", s.ftp_sel_name, .Fill, .Hug, v.style(ts_text(15.5, F_SEMI, TC_TEXT)))
-            let meta = if s.ftp_sel_dir { s.ftp_sel_path } else { "${fmt_bytes_pretty(s.ftp_sel_size)} • ${s.ftp_sel_path}" }
-            v.text_box("meta", meta, .Fill, .Hug, v.style(ts_text(11.5, F_REG, TC_MUTED)))
+            v.text_box("nm", s.ftp_sel_name, .Fill, .Hug, v.style(ts_text(15.5, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+            if DEMO_BUILD {
+                if !s.ftp_sel_dir {
+                    v.text("sz", fmt_bytes_pretty(s.ftp_sel_size), v.style(ts_mono(11.5, mcol(DC_MUTED, TC_MUTED))))
+                }
+                v.text_box("meta", s.ftp_sel_path, .Fill, .Hug, v.style(ts_mono(11.5, mcol(DC_MUTED, TC_MUTED))))
+            } else {
+                let meta = if s.ftp_sel_dir { s.ftp_sel_path } else { "${fmt_bytes_pretty(s.ftp_sel_size)} • ${s.ftp_sel_path}" }
+                v.text_box("meta", meta, .Fill, .Hug, v.style(ts_text(11.5, F_REG, TC_MUTED)))
+            }
             ui_divider(mut v, "d")
             if s.ftp_sel_dir {
-                v.button_box("open", tr(s.lang, "m_open_folder"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_primary()), .FtpOpenSelected)
+                v.button_box("open", tr(s.lang, "m_open_folder"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_primary()), .FtpOpenSelected)
             } else {
-                v.button_box("dl", tr(s.lang, "m_dl_phone"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_primary()), .FtpDownloadSel)
+                v.button_box("dl", tr(s.lang, "m_dl_phone"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_primary()), .FtpDownloadSel)
             }
             if !is_drive_root_path(s.ftp_sel_path) {
-                v.button_box("rn", tr(s.lang, "m_rename_btn"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .FtpRenameAsk)
-                v.button_box("del", tr(s.lang, "m_del_console"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_danger()), .FtpDeleteAsk)
+                v.button_box("rn", tr(s.lang, "m_rename_btn"), .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_secondary()), .FtpRenameAsk)
+                v.button_box("del", if DEMO_BUILD { dtr(s.lang, "demo_remove_from_list") } else { tr(s.lang, "m_del_console") }, .Fill, .Fixed { pt: dev_min48(43.0) }, v.style(ts_btn_danger()), .FtpDeleteAsk)
             }
-            v.button_box("cancel", tr(s.lang, "close"), .Fill, .Fixed { pt: 38.0 }, v.style(ts_btn_ghost()), .ModalClose)
+            v.button_box("cancel", tr(s.lang, "close"), .Fill, .Fixed { pt: dev_min48(38.0) }, v.style(ts_btn_ghost()), .ModalClose)
         }
     }
+}
+
+// Dev-only Files "Add" menu: folder, upload, refresh.
+fn draw_ftp_add_modal(s: Model, mut v: ui.View<Msg>) {
+    let sheet_mb = v.style(ui.Style { pad: ui.Insets { left: 12.0, top: 16.0, right: 12.0, bottom: 14.0, specified: true }, ..uc_modal_back_style() })
+    v.col("m_ftp_add", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: sheet_mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(dev_sheet_style()) }) { mut v =>
+            v.text_box("t", tr(s.lang, "add_btn"), .Fill, .Hug, v.style(ts_text(17.5, F_SEMI, DC_TEXT)))
+            v.describe_heading()
+            v.text_box("p", s.ftp_path, .Fill, .Hug, v.style(ts_mono(12.5, DC_MUTED)))
+            ui_divider(mut v, "d")
+            v.button_box("mkdir", tr(s.lang, "m_new_folder"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .FtpNewFolder)
+            v.button_box("upfile", tr(s.lang, "upload_btn"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .FtpPickUpload)
+            v.button_box("refresh", tr(s.lang, "refresh"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .FtpRefresh)
+            v.button_box("close", tr(s.lang, "close"), .Fill, .Fixed { pt: 48.0 }, v.style(dev_menu_item_style(false)), .ModalClose)
+        }
+    }
+}
+
+fn confirm_job_title(s: Model) -> str {
+    for j in s.queue_jobs {
+        if j.item == s.pending_remove_item { return j.name.clone() }
+    }
+    if DEMO_BUILD { s.pending_remove_item.clone() } else { s.pending_remove_file.clone() }
 }
 
 fn draw_confirm_modal(s: Model, mut v: ui.View<Msg>) {
     let mb = v.style(uc_modal_back_style())
     let is_job = s.modal == "job_remove"
-    let target_name = if is_job { s.pending_remove_file } else { s.ftp_sel_name }
+    let target_name = if is_job { confirm_job_title(s) } else { s.ftp_sel_name }
     v.col("m_confirm", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
-                modal_title_icon(mut v, "ib", IC_WARN, TC_AMBER_TXT, TINT_AMBER_BG)
-                v.text("t", if is_job { tr(s.lang, "m_del_q_job") } else { tr(s.lang, "m_del_confirm") }, v.style(ts_text(18.0, F_SEMI, TC_TEXT)))
+                v.text("t", if is_job { tr(s.lang, "m_del_q_job") } else { tr(s.lang, "m_del_confirm") }, v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
             }
-            v.text_box("tn", target_name, .Fill, .Hug, v.style(ts_text(14.5, F_SEMI, TC_TEXT)))
-            let body_txt = if is_job {
+            v.text_box("tn", target_name, .Fill, .Hug, v.style(ts_text(14.5, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+            let body_txt = if DEMO_BUILD {
+                if is_job { dtr(s.lang, "demo_del_q_body") } else { dtr(s.lang, "demo_del_file_body") }
+            } else if is_job {
                 tr(s.lang, "m_del_job_body")
             } else {
                 tr(s.lang, "m_del_file_body")
             }
-            v.text_box("b", body_txt, .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_TEXT2)))
+            v.text_box("b", body_txt, .Fill, .Hug, v.style(ts_body_wrap(12.5, mcol(DC_TEXT2, TC_TEXT2))))
             v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_secondary()), .ModalClose)
-                v.button_box("ok", tr(s.lang, "delete"), .Fill, .Fixed { pt: 45.0 }, v.style(ts_btn_danger()), .ModalOk)
+                v.button_box("cancel", tr(s.lang, "cancel"), .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_secondary()), .ModalClose)
+                v.button_box("ok", if DEMO_BUILD { dtr(s.lang, "demo_remove_short") } else { tr(s.lang, "delete") }, .Fill, .Fixed { pt: dev_min48(45.0) }, v.style(ts_btn_danger()), .ModalOk)
             }
         }
     }

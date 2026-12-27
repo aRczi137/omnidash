@@ -162,6 +162,17 @@ fn fx_draw_home_indicator(mut c: ui.canvas.Ctx, w: f32, h: f32, kind: u8, col: u
     fx_disc(mut c, cx, cy, r, tc(col))
 }
 
+// Small breathing dot beside an active transfer. Fits a 16 pt canvas; reduced motion holds a steady halo.
+fn fx_draw_live_dot(mut c: ui.canvas.Ctx, w: f32, h: f32, col: u32, clock_ms: u64, reduce: bool) {
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let m = std.num.min<f32>(w, h)
+    let r = m * 0.15
+    let pulse = if reduce { 0.5 } else { 0.5 + 0.5 * std.f32.sin(clock_ms.to_f32() * 0.004) }
+    fx_disc(mut c, cx, cy, r * (1.9 + 0.5 * pulse), tca(col, 0.12 + 0.08 * pulse))
+    fx_disc(mut c, cx, cy, r, tc(col))
+}
+
 fn fx_corner_fan(mut c: ui.canvas.Ctx, cx: f32, cy: f32, r: f32, a0: f32, a1: f32, col: ui.Color) {
     let center = ui.canvas.Pt.new(cx, cy)
     let segs: u64 = 5u64
