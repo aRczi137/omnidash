@@ -142,19 +142,37 @@ fn apply_update_status(mut s: Model, body: str, status: u16, manual: bool) -> u8
     let newer = r.version_code > APP_VERSION_CODE
     s.update_available = newer
 
+    if s.update_phase == "phone_downloading" {
+        // Already pulling APK to phone: never restart it or clobber local state from a status refresh.
+        s.update_manual = false
+        return 0u8
+    }
+
     if !newer {
+        // Helper is still asking GitHub or still fetching an APK: cached meta may be stale.
+        // Keep polling instead of declaring "up to date" prematurely.
+        if r.checking_meta || r.apk_downloading {
+            s.update_phase = "checking"
+            return 0u8
+        }
+        // Explicit manual check failed on GitHub: report honest error, never a false "up to date".
+        if r.meta_error_code.len() > 0u64 {
+            s.update_err_code = if r.meta_error_code == "no_assets" || r.meta_error_code == "bad_manifest" { "no_assets" } else { "check" }
+            s.update_install_after = false
+            s.update_manual = false
+            if want_manual {
+                s.update_phase = "error"
+                return 2u8
+            }
+            s.update_phase = ""
+            return 0u8
+        }
         s.update_apk_local = false
         s.update_apk_path = ""
         s.update_install_after = false
         s.update_manual = false
         s.update_phase = "up_to_date"
         return if want_manual { 3u8 } else { 0u8 }
-    }
-
-    if s.update_phase == "phone_downloading" {
-        // Already pulling APK to phone: never restart it from a status refresh.
-        s.update_manual = false
-        return 0u8
     }
 
     if s.update_apk_local && s.update_apk_path.len() > 0u64 {

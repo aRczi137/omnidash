@@ -11,6 +11,43 @@ fn test_sha64() -> str {
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 }
 
+test "update check never stops on stale cached meta while helper is still checking GitHub" {
+    let m = default_model()
+    m.lang = "pl"
+    m.auto_update = false
+    app_on_message(mut m, .UpdateCheckNow)
+    m.update_check_req = false // pump consumes flag and starts job
+    assert m.update_manual && m.update_phase != "phone_downloading"
+
+    // Helper answers immediately with cached old meta (version_code == APP_VERSION_CODE)
+    // while its background GitHub refresh is still running (checking_meta = true).
+    let staleJson = "{\"ok\":true,\"helper_version\":\"1.3.0\",\"helper_latest\":\"1.3.0\",\"version_code\":${APP_VERSION_CODE},\"version_name\":${json_quote(APP_VERSION_NAME)},\"tag\":\"vold\",\"notes\":\"\",\"size\":100,\"sha256\":\"${test_sha64()}\",\"update_available\":false,\"apk_ready\":true,\"apk_downloading\":false,\"checking_meta\":true,\"apk_error_code\":\"\",\"meta_error_code\":\"\"}"
+    assert apply_update_status(mut m, staleJson, 200u16, true) == 0u8
+    assert m.update_phase == "checking" && !m.update_available && m.update_manual
+
+    // Helper finishes GitHub check: newer release appears and phone proceeds to download.
+    let freshJson = test_upd_json(APP_VERSION_CODE + 1i64, "9.9.9", "vnew", true, false, "", "")
+    assert apply_update_status(mut m, freshJson, 200u16, false) == 1u8
+    assert m.update_phase == "phone_downloading"
+
+    // Another stale/background reply while phone_downloading never resets phase or progress.
+    apply_update_dl_progress(mut m, "55")
+    assert apply_update_status(mut m, staleJson, 200u16, false) == 0u8
+    assert m.update_phase == "phone_downloading" && m.update_pct == 55i64
+
+    // Manual check where GitHub refresh failed (checking_meta false, meta_error_code set)
+    // shows honest error toast instead of claiming up-to-date from stale cache.
+    let m2 = default_model()
+    m2.lang = "pl"
+    m2.auto_update = false
+    app_on_message(mut m2, .UpdateCheckNow)
+    m2.update_check_req = false
+    m2.update_phase = "checking"
+    let failMeta = "{\"ok\":true,\"helper_version\":\"1.3.0\",\"helper_latest\":\"1.3.0\",\"version_code\":${APP_VERSION_CODE},\"version_name\":${json_quote(APP_VERSION_NAME)},\"tag\":\"vold\",\"notes\":\"\",\"size\":100,\"sha256\":\"${test_sha64()}\",\"update_available\":false,\"apk_ready\":true,\"apk_downloading\":false,\"checking_meta\":false,\"apk_error_code\":\"\",\"meta_error_code\":\"offline\"}"
+    assert apply_update_status(mut m2, failMeta, 200u16, true) == 2u8
+    assert m2.update_phase == "error" && m2.update_err_code == "check"
+}
+
 test "helper version compare and helper update visibility" {
     assert version_is_newer("1.3.1", "1.3.0")
     assert version_is_newer("1.10.0", "1.9.9")
