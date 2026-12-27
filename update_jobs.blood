@@ -63,10 +63,19 @@ fn update_notes_preview(notes: str) -> str {
     }
     if i >= limit && cut == limit && last_ws > 60u64 { cut = last_ws }
     if cut == 0u64 { return "" }
-    let bts = std.bytes.Bytes.new()
-    bts.push_bytes(notes[0..cut])
-    if cut < n { bts.push_str("…") }
-    std.text.from_utf8_lossy(bts.view_of())
+    let outb = std.bytes.Bytes.new()
+    let line_head = true
+    let k = 0u64
+    while k < cut {
+        let b = notes.byte(k)
+        k += 1u64
+        if line_head && (b == 35u8 || b == 32u8) { continue }
+        if b == 96u8 { continue }
+        outb.push_byte(b)
+        line_head = b == 10u8
+    }
+    if cut < n { outb.push_str("…") }
+    std.text.from_utf8_lossy(outb.view_of())
 }
 
 fn update_banner_visible(s: Model) -> bool {
@@ -142,6 +151,14 @@ fn apply_update_status(mut s: Model, body: str, status: u16, manual: bool) -> u8
     let newer = r.version_code > APP_VERSION_CODE
     s.update_available = newer
 
+    // Discard a previously downloaded APK on phone if the release target version changed.
+    if s.update_local_code > 0i64 && s.update_local_code != r.version_code {
+        s.update_apk_local = false
+        s.update_apk_path = ""
+        s.update_local_code = 0i64
+        if s.update_phase == "ready" { s.update_phase = "avail" }
+    }
+
     if s.update_phase == "phone_downloading" {
         // Already pulling APK to phone: never restart it or clobber local state from a status refresh.
         s.update_manual = false
@@ -169,6 +186,7 @@ fn apply_update_status(mut s: Model, body: str, status: u16, manual: bool) -> u8
         }
         s.update_apk_local = false
         s.update_apk_path = ""
+        s.update_local_code = 0i64
         s.update_install_after = false
         s.update_manual = false
         s.update_phase = "up_to_date"
@@ -190,6 +208,7 @@ fn apply_update_status(mut s: Model, body: str, status: u16, manual: bool) -> u8
 
     if r.apk_ready && r.size > 0i64 && r.sha256.len() == 64u64 {
         s.update_phase = "phone_downloading"
+        s.update_dl_code = r.version_code
         s.update_pct = 0i64
         s.update_err_code = ""
         s.update_manual = false
@@ -221,6 +240,7 @@ fn apply_update_dl_done(mut s: Model, path: str) -> u8 {
     if s.update_phase != "phone_downloading" { return 0u8 }
     s.update_apk_local = true
     s.update_apk_path = path.clone()
+    s.update_local_code = s.update_dl_code
     s.update_pct = 100i64
     s.update_phase = "ready"
     s.update_err_code = ""
@@ -241,6 +261,8 @@ fn apply_update_dl_error(mut s: Model, code: str) -> bool {
         if s.update_phase == "phone_downloading" {
             s.update_phase = if s.update_available { "avail" } else { "" }
         }
+        s.update_dl_code = 0i64
+        s.update_local_code = 0i64
         s.update_pct = 0i64
         return false
     }
@@ -251,6 +273,8 @@ fn apply_update_dl_error(mut s: Model, code: str) -> bool {
     }
     s.update_apk_local = false
     s.update_apk_path = ""
+    s.update_local_code = 0i64
+    s.update_dl_code = 0i64
     s.update_pct = 0i64
     s.update_phase = "error"
     s.update_err_code = "phone_dl"
@@ -259,6 +283,8 @@ fn apply_update_dl_error(mut s: Model, code: str) -> bool {
 
 fn apply_update_replaced(mut s: Model) {
     s.update_apk_local = false
+    s.update_local_code = 0i64
+    s.update_dl_code = 0i64
     s.update_apk_path = ""
     s.update_available = false
     s.update_phase = ""

@@ -65,9 +65,34 @@ public final class OmnidashActivity extends Activity {
         return a != null && a.getUpdater().requestInstall(path);
     }
 
+    // Gentle 2 s foreground heartbeat: wakes BloodView's frame loop (EV_EXTERNAL sets
+    // FRAME flag) so wall-clock polling timers (helper status, update checks) advance
+    // even when the screen is otherwise static and Choreographer would go idle.
+    // Code 37 is a pure wake tick in Blood; onPause stops it completely.
+    private boolean heartbeatRunning;
+    private final Runnable bgHeartbeat = new Runnable() {
+        @Override public void run() {
+            if (!heartbeatRunning) return;
+            BloodView v = view;
+            if (v != null) v.postEvent(37, null);
+            if (heartbeatRunning && mainHandler != null) mainHandler.postDelayed(this, 2000L);
+        }
+    };
+
     @Override protected void onResume() {
         super.onResume();
+        heartbeatRunning = true;
+        if (mainHandler != null) {
+            mainHandler.removeCallbacks(bgHeartbeat);
+            mainHandler.postDelayed(bgHeartbeat, 1500L);
+        }
         if (updater != null) updater.onResume();
+    }
+
+    @Override protected void onPause() {
+        heartbeatRunning = false;
+        if (mainHandler != null) mainHandler.removeCallbacks(bgHeartbeat);
+        super.onPause();
     }
 
     public String filesDirAbs() {
@@ -405,6 +430,8 @@ public final class OmnidashActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        heartbeatRunning = false;
+        if (mainHandler != null) mainHandler.removeCallbacks(bgHeartbeat);
         if (updater != null) updater.onDestroy();
         if (qr != null) qr.close(false);
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {

@@ -215,11 +215,14 @@ fn timers_step(mut s: Model, now_ns: u64) -> i64 {
     if s.store_dirty_q {
         s.store_q_ms += dt
     }
-    s.status_auto_ms += dt
-    s.queue_auto_ms += dt
+    // Network polling intervals use real wall-clock elapsed ms (not animation-capped dt),
+    // so they never run slow when frame rate drops or on 2 s background wakeups.
+    let real_ms = raw_ms.to_i64()
+    if s.status_auto_ms < 10000000i64 { s.status_auto_ms += real_ms }
+    s.queue_auto_ms += real_ms
     s.art_ms += dt
-    if s.update_auto_ms < 100000000i64 { s.update_auto_ms += dt }
-    if s.update_poll_ms < 100000i64 { s.update_poll_ms += dt }
+    if s.update_auto_ms < 100000000i64 { s.update_auto_ms += real_ms }
+    if s.update_poll_ms < 100000i64 { s.update_poll_ms += real_ms }
     dt
 }
 

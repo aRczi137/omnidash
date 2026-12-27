@@ -11,6 +11,27 @@ fn test_sha64() -> str {
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 }
 
+test "timers_step advances network timers by real elapsed ms and newer release replaces stale cached APK" {
+    // 20 s gap between frames must advance status_auto_ms by 20000 ms, not animation-capped 200 ms.
+    let m = default_model()
+    m.last_timer_ns = 1000000000u64
+    timers_step(mut m, 21000000000u64)
+    assert m.status_auto_ms == 20000i64
+
+    // Downloaded APK for version v1 on phone is discarded once release target becomes v2.
+    m.auto_update = true
+    let v1 = test_upd_json(APP_VERSION_CODE + 1i64, "0.3.1", "v31", true, false, "", "")
+    assert apply_update_status(mut m, v1, 200u16, false) == 1u8
+    assert m.update_dl_code == APP_VERSION_CODE + 1i64
+    assert apply_update_dl_done(mut m, "/cache/v31.apk") == 2u8
+    assert m.update_apk_local && m.update_local_code == APP_VERSION_CODE + 1i64
+
+    // Now v2 release appears on GitHub with its APK ready on PC: stale v1 cache dropped, v2 download starts.
+    let v2 = test_upd_json(APP_VERSION_CODE + 2i64, "0.3.2", "v32", true, false, "", "")
+    assert apply_update_status(mut m, v2, 200u16, false) == 1u8
+    assert !m.update_apk_local && m.update_dl_code == APP_VERSION_CODE + 2i64 && m.update_phase == "phone_downloading"
+}
+
 test "update check never stops on stale cached meta while helper is still checking GitHub" {
     let m = default_model()
     m.lang = "pl"
@@ -199,6 +220,7 @@ test "update auto mode shows toast on completion without auto-opening installer 
 
     // Release notes preview is safe on UTF-8 (diacritics + CJK) and limits lines.
     let longTxt = "Pierwsza linia z ąęćłńóśźż\nDruga linia 日本語と中文テキストを含む長いメモです\nTrzecia linia z polskimi znakami żółć\nCzwarta linia która powinna zostać obcięta w podglądzie karty aktualizacji"
-    let prev = update_notes_preview(longTxt)
+    let prev = update_notes_preview("## Nagłówek z `kodem`\nTreść `x` z ąę\nlinia3\nlinia4 do obcięcia\nlinia5")
     assert prev.len() > 0u64 && prev.ends_with("…")
+    assert !prev.contains("#") && !prev.contains("`")
 }

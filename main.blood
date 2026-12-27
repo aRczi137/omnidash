@@ -408,6 +408,8 @@ struct Model {
     update_poll_fails: i64 = 0i64
     update_boot_checked: bool = false
     helper_upd_req: bool = false
+    update_dl_code: i64 = 0i64
+    update_local_code: i64 = 0i64
 }
 
 struct State {
