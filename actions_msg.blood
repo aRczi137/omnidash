@@ -1,0 +1,292 @@
+namespace omnidash
+
+// Message reducer for Model.on (kept separate from pure formatting helpers).
+fn app_on_message(mut s: Model, move msg: Msg) {
+    match move msg {
+        .Check => {
+            s.check_requested = true
+            s.pair_save_on_success = false
+            s.status_auto_ms = 0i64
+        }
+        .Tab { ix } => {
+            s.settings_open = false
+            s.modal = ""
+            s.tab = ix
+        }
+        .OpenSettings => {
+            s.settings_open = true
+            s.modal = ""
+        }
+        .CloseSettings => { s.settings_open = false }
+        .ToggleAutoRefresh => {
+            s.auto_refresh = !s.auto_refresh
+            s.prefs_dirty = true
+        }
+        .SetLang { ix } => {
+            s.lang = lang_code_at(ix)
+            sync_editor_placeholders(mut s)
+            s.prefs_dirty = true
+            refresh_helper_detail(mut s)
+            s.console_detail = compute_console_detail(s)
+            if s.ftp_error_code.len() > 0u64 { s.ftp_error = ftp_error_text(s.lang, s.ftp_error_code, "") }
+            if s.games_error_code.len() > 0u64 { s.games_error = ftp_error_text(s.lang, s.games_error_code, "") }
+        }
+        .OnboardNext => {
+            if s.onboard_step == 0u64 { s.onboard_step = 1u64 }
+            else if s.onboard_step == 1u64 { s.onboard_step = 2u64 }
+        }
+        .OnboardBack => {
+            s.pair_pending = false
+            if s.pair_state == "connecting" { s.pair_state = "" }
+            if s.onboard_step > 0u64 { s.onboard_step = s.onboard_step - 1u64 }
+        }
+        .OnboardOpenManual => {
+            s.settings_open = true
+            s.settings_from_wizard = true
+            s.modal = ""
+        }
+        .QrScanOpen => {
+            if s.pair_state != "connecting" {
+                s.modal = ""
+                s.qr_start_req = true
+                s.discover_ms = 0i64
+            }
+        }
+        .QrImagePick => {
+            if s.pair_state != "connecting" {
+                s.modal = ""
+                s.qr_pick_req = true
+                s.discover_ms = 0i64
+            }
+        }
+        .DiscoverStart => {
+            s.discover_ms = 9000i64
+            s.discover_poll_ms = 999i64
+            s.discover_found = false
+            set_busy_toast(mut s, tr(s.lang, "disc_searching"), 9200i64)
+        }
+        .SaveConnection => {
+            set_action(mut s, "save_conn", "", "", 0i64, false)
+        }
+        .StorePlatform { ix } => {
+            let p = store_platform_at(ix)
+            if s.store_platform != p {
+                s.store_platform = p
+                reset_store_paging(mut s)
+            }
+        }
+        .StoreSortToggle => {
+            s.store_sort = if s.store_sort == "name" { "size_desc" } else { "name" }
+            reset_store_paging(mut s)
+        }
+        .StoreMore => {
+            if !s.store_loading && (s.store_items.len().to_i64() < s.store_total) {
+                s.req_kind = "store_more"
+            }
+        }
+        .StoreRetry => { reset_store_paging(mut s) }
+        .KeysOpen => {
+            ed_set_text(mut s.keys_access_ed, "")
+            ed_set_text(mut s.keys_secret_ed, "")
+            s.modal = "keys"
+        }
+        .KeysSave => {
+            let a_empty = s.keys_access_ed.value.trim().len() == 0u64
+            let b_empty = s.keys_secret_ed.value.trim().len() == 0u64
+            if a_empty && b_empty && s.store_keys_saved {
+                // Keys already exist on PC: closing keeps them untouched.
+                s.modal = ""
+            } else if a_empty || b_empty {
+                set_toast(mut s, tr(s.lang, "keys_enter_both"), false)
+            } else {
+                set_action(mut s, "keys_save", s.keys_access_ed.value, s.keys_secret_ed.value, 0i64, false)
+                s.modal = ""
+            }
+        }
+        .QueueAdd { id } => {
+            set_action(mut s, "queue_add", "", "", id, false)
+        }
+        .QueueRetry { ix } => {
+            if ix >= 0i64 && ix.to_u64() < s.queue_jobs.len() {
+                let it = s.queue_jobs[ix.to_u64()].item.clone()
+                let fi = s.queue_jobs[ix.to_u64()].file.clone()
+                set_action(mut s, "queue_retry", it, fi, 0i64, false)
+            }
+        }
+        .QueueRemoveAsk { ix } => {
+            if ix >= 0i64 && ix.to_u64() < s.queue_jobs.len() {
+                s.pending_remove_item = s.queue_jobs[ix.to_u64()].item.clone()
+                s.pending_remove_file = s.queue_jobs[ix.to_u64()].file.clone()
+                s.modal = "job_remove"
+            }
+        }
+        .QueueRefresh => {
+            s.queue_loaded_once = false
+        }
+        .GamesRefresh => {
+            s.req_kind = "games_refresh"
+        }
+        .GamesDrive { ix } => {
+            s.games_drive = game_drive_prefix_at(ix)
+        }
+        .GameOpenFolder { ix } => {
+            if ix < s.games_list.len() {
+                s.ftp_path = s.games_list[ix].path.clone()
+                s.ftp_loaded_once = false
+                s.tab = 4u64
+                s.settings_open = false
+                s.modal = ""
+            }
+        }
+        .FtpUp => {
+            s.ftp_path = ftp_parent_path(s.ftp_path)
+            s.ftp_loaded_once = false
+            s.ftp_error = ""
+        }
+        .FtpRefresh => {
+            s.ftp_loaded_once = false
+        }
+        .FtpJumpDrive { ix } => {
+            s.ftp_path = ftp_drive_at(ix)
+            s.ftp_loaded_once = false
+            s.ftp_error = ""
+        }
+        .FtpOpen { ix } => {
+            if ix < s.ftp_entries.len() {
+                let idx = ix
+                if s.ftp_entries[idx].dir {
+                    s.ftp_path = s.ftp_entries[idx].path.clone()
+                    s.ftp_loaded_once = false
+                    s.ftp_error = ""
+                } else {
+                    s.ftp_sel_name = s.ftp_entries[idx].name.clone()
+                    s.ftp_sel_path = s.ftp_entries[idx].path.clone()
+                    s.ftp_sel_dir = false
+                    s.ftp_sel_size = s.ftp_entries[idx].size
+                    s.modal = "file"
+                }
+            }
+        }
+        // note: FtpActions opens the same modal for folders as well
+        .FtpActions { ix } => {
+            if ix < s.ftp_entries.len() {
+                let e = s.ftp_entries[ix]
+                s.ftp_sel_name = e.name.clone()
+                s.ftp_sel_path = e.path.clone()
+                s.ftp_sel_dir = e.dir
+                s.ftp_sel_size = e.size
+                s.modal = "file"
+            }
+        }
+        .FtpOpenSelected => {
+            s.modal = ""
+            if s.ftp_sel_dir {
+                s.ftp_path = s.ftp_sel_path.clone()
+                s.ftp_loaded_once = false
+            }
+        }
+        .FtpNewFolder => {
+            ed_set_text(mut s.mkdir_ed, "")
+            s.modal = "mkdir"
+        }
+        .FtpPickUpload => {
+            if ftp_parent_path(s.ftp_path) == "/" && s.ftp_path != "/" {
+                // /Hdd1 etc. are valid target directories; only "/" root is ambiguous.
+            }
+            if s.ftp_path == "/" {
+                set_toast(mut s, tr(s.lang, "ftp_root_pick_warn"), false)
+            } else {
+                s.upload_requested = true
+            }
+        }
+        .FtpDownloadSel => {
+            s.modal = ""
+            set_action(mut s, "ftp_download", s.ftp_sel_path, s.ftp_sel_name, 0i64, false)
+        }
+        .FtpRenameAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) {
+                ed_set_text(mut s.rename_ed, s.ftp_sel_name)
+                s.modal = "rename"
+            }
+        }
+        .FtpDeleteAsk => {
+            if !is_drive_root_path(s.ftp_sel_path) {
+                s.modal = "delete"
+            }
+        }
+        .ModalClose => { s.modal = "" }
+        .ModalOk => {
+            let m = s.modal
+            if m == "delete" {
+                set_action(mut s, "ftp_delete", s.ftp_sel_path, "", 0i64, s.ftp_sel_dir)
+                s.modal = ""
+            } else if m == "rename" {
+                if !safe_item_name(s.rename_ed.value) {
+                    set_toast(mut s, tr(s.lang, "bad_name_chars"), false)
+                } else {
+                    let target = ftp_join_name(s.ftp_path, s.rename_ed.value.trim())
+                    set_action(mut s, "ftp_rename", s.ftp_sel_path, target, 0i64, false)
+                    s.modal = ""
+                }
+            } else if m == "mkdir" {
+                if !safe_item_name(s.mkdir_ed.value) {
+                    set_toast(mut s, tr(s.lang, "bad_folder_name"), false)
+                } else {
+                    let target = ftp_join_name(s.ftp_path, s.mkdir_ed.value.trim())
+                    set_action(mut s, "ftp_mkdir", target, "", 0i64, false)
+                    s.modal = ""
+                }
+            } else if m == "job_remove" {
+                set_action(mut s, "queue_remove", s.pending_remove_item, s.pending_remove_file, 0i64, false)
+                s.modal = ""
+            }
+        }
+        .CancelXfer => {
+            s.cancel_xfer_req = true
+        }
+        .UpdateCheckNow => {
+            if !s.update_check_req && s.update_phase != "checking" && s.update_phase != "phone_downloading" {
+                s.update_check_req = true
+                s.update_manual = true
+                s.update_err_code = ""
+            }
+        }
+        .UpdateDownloadInstall => {
+            if s.update_apk_local && s.update_apk_path.len() > 0u64 {
+                s.update_install_req = true
+            } else {
+                s.update_fetch_req = true
+                s.update_manual = true
+                s.update_install_after = true
+                s.update_err_code = ""
+            }
+        }
+        .UpdateInstallNow => {
+            if s.update_apk_local && s.update_apk_path.len() > 0u64 {
+                s.update_install_req = true
+            } else {
+                s.update_fetch_req = true
+                s.update_manual = true
+                s.update_install_after = true
+            }
+        }
+        .UpdateToggleAuto => {
+            s.auto_update = !s.auto_update
+            s.prefs_dirty = true
+            if s.auto_update && s.update_available && !s.update_apk_local && s.update_phase != "phone_downloading" {
+                s.update_fetch_req = true
+                s.update_install_after = false
+            }
+        }
+        .UpdateDismissBanner => {
+            s.update_skip_tag = s.update_tag.clone()
+            s.prefs_dirty = true
+        }
+        .UpdateCancelDownload => {
+            if s.update_phase == "phone_downloading" { s.update_cancel_req = true }
+        }
+        .UpdateHelperNow => {
+            if s.helper_state == H_ONLINE { s.helper_upd_req = true }
+        }
+    }
+}

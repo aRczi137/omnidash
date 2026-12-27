@@ -1,0 +1,153 @@
+namespace omnidash
+
+// Pure pairing helpers: parse omnidash://pair deep links / QR payloads and JSON
+// pairing payloads, plus URL query decoding. VM-tested, no socket or JNI effects.
+
+struct PairCred {
+    host: str
+    token: str
+}
+
+@derive(std.Json)
+struct PairJson {
+    host: str = ""
+    token: str = ""
+    h: str = ""
+    k: str = ""
+    p: str = ""
+}
+
+fn pair_hex_nib(b: u8) -> u64 {
+    if b >= 48u8 && b <= 57u8 { return (b - 48u8).to_u64() }
+    if b >= 65u8 && b <= 70u8 { return (b - 55u8).to_u64() }
+    if b >= 97u8 && b <= 102u8 { return (b - 87u8).to_u64() }
+    99u64
+}
+
+// Decodes application/x-www-form-urlencoded text ('+' -> space, %XX -> byte).
+fn url_decode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 43u8 {
+            out.push_byte(32u8)
+            i += 1u64
+        } else if b == 37u8 && i + 2u64 < s.len() {
+            let hi = pair_hex_nib(s.byte(i + 1u64))
+            let lo = pair_hex_nib(s.byte(i + 2u64))
+            if hi < 16u64 && lo < 16u64 {
+                out.push_byte((hi * 16u64 + lo).to_u8())
+                i += 3u64
+            } else {
+                out.push_byte(b)
+                i += 1u64
+            }
+        } else {
+            out.push_byte(b)
+            i += 1u64
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn query_param(q_raw: str, name: str) -> str {
+    let q = "${q_raw}"
+    let hash = find_char_from(q, 0u64, 35u8)
+    let qlen = if hash < q.len() { hash } else { q.len() }
+    let pos = 0u64
+    while pos < qlen {
+        let amp = find_char_from(q, pos, 38u8)
+        let end = if amp < qlen { amp } else { qlen }
+        let plen = end - pos
+        if plen > 0u64 {
+            let ptxt = "${q[pos..end]}"
+            let eq = find_char_from(ptxt, 0u64, 61u8)
+            if eq > ptxt.len() {
+                if url_decode(ptxt) == name { return "" }
+            } else {
+                let k = url_decode(ptxt[0..eq])
+                if k == name {
+                    if eq + 1u64 <= ptxt.len() { return url_decode(ptxt[(eq + 1u64)..ptxt.len()]) }
+                    return ""
+                }
+            }
+        }
+        pos = end + 1u64
+    }
+    ""
+}
+
+fn make_pair_cred(h_raw: str, k_raw: str, p_raw: str) -> Option<PairCred> {
+    let h = "${h_raw.trim()}"
+    let k = "${k_raw.trim()}"
+    if h.len() == 0u64 || k.len() == 0u64 { return .None }
+    if find_char_from(h, 0u64, 58u8) > h.len() && p_raw.trim().len() > 0u64 {
+        h = "${h}:${p_raw.trim()}"
+    }
+    let ep = match parse_endpoint(h) {
+        .Some(v) => v
+        .None => { return .None }
+    }
+    let tok = "${k}"
+    if !valid_token(tok) { return .None }
+    let (ip, port) = ep
+    .Some(PairCred { host: endpoint_text(ip, port), token: tok })
+}
+
+// Accepts:
+//   omnidash://pair?h=<host:port>&k=<token>[&p=<port>]
+//   JSON: {"host": "...", "token": "..."} or {"h": "...", "k": "..."}
+fn parse_pair_payload(raw: str) -> Option<PairCred> {
+    let s = "${raw.trim()}"
+    if s.len() == 0u64 { return .None }
+    let low = ascii_lower(s)
+    if low.starts_with("omnidash://pair") {
+        let qi = find_char_from(s, 0u64, 63u8)
+        if qi > s.len() { return .None }
+        let q = s[(qi + 1u64)..s.len()]
+        let mut_h = query_param(q, "h")
+        if mut_h.len() == 0u64 { mut_h = query_param(q, "host") }
+        let mut_k = query_param(q, "k")
+        if mut_k.len() == 0u64 { mut_k = query_param(q, "token") }
+        let mut_p = query_param(q, "p")
+        if mut_p.len() == 0u64 { mut_p = query_param(q, "port") }
+        return make_pair_cred(mut_h, mut_k, mut_p)
+    }
+    if s.starts_with("{") {
+        match try std.json.decode<PairJson>(s) {
+            .Ok(v) => {
+                let h = if v.h.len() > 0u64 { v.h.clone() } else { v.host.clone() }
+                let k = if v.k.len() > 0u64 { v.k.clone() } else { v.token.clone() }
+                return make_pair_cred(h, k, v.p)
+            }
+            .Err(_) => { return .None }
+        }
+    }
+    .None
+}
+
+// Parses helper UDP announcement payload and a known sender IP into "ip:port".
+fn parse_announce_endpoint(msg: str, src_ip: str) -> str {
+    if src_ip.len() == 0u64 || parse_endpoint(src_ip) is .None { return "" }
+    let parts = msg.trim().split(" ")
+    if parts.len() < 3u64 { return "" }
+    if parts[0] != "OMNI360-HELPER" { return "" }
+    let port_n = std.num.parse_i64(parts[2].trim()) ?? 0i64
+    if port_n < 1i64 || port_n > 65535i64 { return "" }
+    match parse_endpoint("${src_ip}:${port_n}") {
+        .Some((ip, port)) => endpoint_text(ip, port)
+        .None => ""
+    }
+}
+
+// Labels for the native Camera2 scanner overlay, newline-separated:
+// title, hint, gallery button, cancel button, permission-denied message.
+fn qr_labels_text(s: Model) -> str {
+    let l0 = tr(s.lang, "wiz_cam_title")
+    let l1 = tr(s.lang, "wiz_scanning_hint")
+    let l2 = tr(s.lang, "qr_from_img")
+    let l3 = tr(s.lang, "cancel")
+    let l4 = tr(s.lang, "qr_perm_denied")
+    "${l0}\n${l1}\n${l2}\n${l3}\n${l4}"
+}

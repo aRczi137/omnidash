@@ -1,0 +1,217 @@
+namespace omnidash
+
+@derive(std.Json)
+struct ApiCatalogItem {
+    id: i64
+    name: str
+    p: str
+    size: i64 = 0i64
+    discs: i64 = 1i64
+    tid: str = ""
+    queued: bool = false
+}
+
+@derive(std.Json)
+struct ApiCatalogCounts {
+    all: i64 = 0i64
+    x360: i64 = 0i64
+    xbox: i64 = 0i64
+    xbla: i64 = 0i64
+    xblig: i64 = 0i64
+}
+
+@derive(std.Json)
+struct ApiCatalog {
+    ok: bool = false
+    total: i64 = 0i64
+    offset: i64 = 0i64
+    limit: i64 = 0i64
+    keys_saved: bool = false
+    counts: Option<ApiCatalogCounts> = .None
+    items: Vec<ApiCatalogItem> = []
+}
+
+@derive(std.Json)
+struct ApiJob {
+    name: str
+    item: str
+    file: str
+    size: i64 = 0i64
+    have: i64 = 0i64
+    state: str = ""
+    error: str = ""
+}
+
+@derive(std.Json)
+struct ApiQueue {
+    ok: bool = false
+    keys_saved: bool = false
+    jobs: Vec<ApiJob> = []
+}
+
+@derive(std.Json)
+struct ApiSimple {
+    ok: bool = false
+    message: str = ""
+    code: str = ""
+    added: i64 = 0i64
+    size: i64 = 0i64
+}
+
+@derive(std.Json)
+struct ApiFtpEntry {
+    name: str
+    path: str
+    dir: bool = false
+    size: i64 = 0i64
+}
+
+@derive(std.Json)
+struct ApiFtpList {
+    ok: bool = false
+    path: str = ""
+    entries: Vec<ApiFtpEntry> = []
+}
+
+@derive(std.Json)
+struct ApiGame {
+    idx: i64 = 0i64
+    tid: str = ""
+    name: str = ""
+    ctype: str = ""
+    path: str = ""
+    folder: bool = false
+    size: i64 = 0i64
+    has_icon: bool = false
+}
+
+@derive(std.Json)
+struct ApiGames {
+    ok: bool = false
+    source: str = ""
+    games: Vec<ApiGame> = []
+}
+
+@derive(std.Json)
+struct SavedSettings {
+    host: str = ""
+    token: str = ""
+    auto_refresh: bool = true
+    lang: str = "en-ca"
+    onboarded: bool = false
+    auto_update: bool = true
+    update_skip_tag: str = ""
+}
+
+@derive(std.Json)
+struct ApiUpdate {
+    ok: bool = false
+    helper_version: str = ""
+    helper_latest: str = ""
+    version_code: i64 = 0i64
+    version_name: str = ""
+    tag: str = ""
+    notes: str = ""
+    size: i64 = 0i64
+    sha256: str = ""
+    update_available: bool = false
+    apk_ready: bool = false
+    apk_downloading: bool = false
+    checking_meta: bool = false
+    apk_error_code: str = ""
+    meta_error_code: str = ""
+}
+
+// Safe JSON string literal (including surrounding quotes) for building API bodies.
+fn json_quote(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34u8)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34u8 {
+            out.push_byte(92u8)
+            out.push_byte(34u8)
+        } else if b == 92u8 {
+            out.push_byte(92u8)
+            out.push_byte(92u8)
+        } else if b == 10u8 {
+            out.push_byte(92u8)
+            out.push_byte(110u8)
+        } else if b == 13u8 {
+            out.push_byte(92u8)
+            out.push_byte(114u8)
+        } else if b == 9u8 {
+            out.push_byte(92u8)
+            out.push_byte(116u8)
+        } else if b < 32u8 {
+            out.push_str("\\u00")
+            out.push_byte(hex_upper_ch_pub((b >> 4u8) & 15u8))
+            out.push_byte(hex_upper_ch_pub(b & 15u8))
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34u8)
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn settings_encode(h: str, t: str, auto: bool, lang: str, onboarded: bool, auto_upd: bool, skip_tag: str) -> str {
+    let s = SavedSettings {
+        host: h.clone(), token: t.clone(), auto_refresh: auto, lang: canon_lang(lang),
+        onboarded: onboarded, auto_update: auto_upd, update_skip_tag: skip_tag.clone(),
+    }
+    std.json.encode(s)
+}
+
+fn settings_decode(raw: str) -> Option<SavedSettings> {
+    // Empty host is valid: user may pick a language before pairing.
+    match try std.json.decode<SavedSettings>(raw) {
+        .Ok(v) => {
+            if v.lang.len() == 0u64 { v.lang = "en-ca" }
+            .Some(v)
+        }
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_catalog(raw: str) -> Option<ApiCatalog> {
+    match try std.json.decode<ApiCatalog>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_queue(raw: str) -> Option<ApiQueue> {
+    match try std.json.decode<ApiQueue>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_simple(raw: str) -> Option<ApiSimple> {
+    match try std.json.decode<ApiSimple>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_update(raw: str) -> Option<ApiUpdate> {
+    match try std.json.decode<ApiUpdate>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_ftp_list(raw: str) -> Option<ApiFtpList> {
+    match try std.json.decode<ApiFtpList>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_games(raw: str) -> Option<ApiGames> {
+    match try std.json.decode<ApiGames>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}

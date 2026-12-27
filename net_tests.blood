@@ -1,0 +1,94 @@
+namespace omnidash
+
+test "url_encode escapes spaces, reserved characters and UTF-8" {
+    assert url_encode("abc-._~") == "abc-._~"
+    assert url_encode("Halo 3 (USA)") == "Halo%203%20%28USA%29"
+    assert url_encode("ż") == "%C5%BC"
+    assert url_encode("/Hdd1/Games/a+b") == "%2FHdd1%2FGames%2Fa%2Bb"
+}
+
+test "http request builder sets content length and body" {
+    let body = std.bytes.of_str("{\"id\":5}")
+    let req = http_build_request("POST", "10.0.2.2:36061", "/api/dash/queue/add?k=t", body.view_of())
+    let s = std.text.from_utf8_lossy(req.view_of())
+    assert s.contains("POST /api/dash/queue/add?k=t HTTP/1.0\r\n")
+    assert s.contains("Content-Length: 8\r\n")
+    assert s.ends_with("\r\n\r\n{\"id\":5}")
+}
+
+test "http header parsing is case-insensitive and binary safe" {
+    let hdr = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\ntransfer-encoding: identity\r\n\r\n"
+    assert http_body_offset(std.bytes.of_str(hdr).view_of()) == hdr.len()
+    assert http_status_u16(hdr) == 200u16
+    assert http_content_length(hdr) == 6i64
+    assert http_header_lookup("HTTP/1.0 404 Not Found\r\nCONTENT-LENGTH: 12\r\n", "content-length") == "12"
+    assert http_content_length("HTTP/1.0 200 OK\r\n") == -1i64
+    let partial = std.bytes.of_str("HTTP/1.1 200 OK\r\nContent-Leng")
+    assert http_body_offset(partial.view_of()) == 0u64
+}
+
+test "http chunk decoder handles hex, extensions and trailers" {
+    let raw = std.bytes.of_str("4\r\nWiki\r\n5\r\npedia\r\n0\r\n\r\n")
+    match http_decode_chunked(raw.view_of()) {
+        .Some(v) => assert std.text.from_utf8_lossy(v.view_of()) == "Wikipedia"
+        .None => assert false
+    }
+    let ext = std.bytes.of_str("A;name=val\r\n0123456789\r\n0\r\nX-Trailer: ok\r\n\r\n")
+    match http_decode_chunked(ext.view_of()) {
+        .Some(v) => assert std.text.from_utf8_lossy(v.view_of()) == "0123456789"
+        .None => assert false
+    }
+    let incomplete = std.bytes.of_str("5\r\nhel")
+    assert http_decode_chunked(incomplete.view_of()) is .None
+}
+
+test "http job feed check handles partial headers and binary bodies" {
+    let j = new_http_job(1u64, "cover", "", -1i32, std.bytes.Bytes.new(), 100u64, 1000u64, 5000u64)
+    let p1 = std.bytes.of_str("HTTP/1.0 200 OK\r\nContent-Length: 8\r\n\r\n")
+    let mut_bytes: [u8; 8] = [65u8, 0u8, 13u8, 10u8, 13u8, 10u8, 255u8, 66u8]
+    let hdr_bytes = p1.view_of()
+    j.raw.push_bytes(hdr_bytes[0..(hdr_bytes.len() - 1u64)])
+    assert http_job_feed_check(mut j, false) == 0u8
+    j.raw.push_bytes(hdr_bytes[(hdr_bytes.len() - 1u64)..hdr_bytes.len()])
+    // Only half the binary body has arrived.
+    j.raw.push_bytes(mut_bytes[0..4u64])
+    assert http_job_feed_check(mut j, false) == 0u8
+    j.raw.push_bytes(mut_bytes[4u64..8u64])
+    assert http_job_feed_check(mut j, false) == 1u8
+    assert j.body_out.len() == 8u64
+    let out = j.body_out.view_of()
+    assert out[1] == 0u8 && out[6] == 255u8 && out[7] == 66u8
+}
+
+test "http job feed check rejects overflow and truncated bodies" {
+    let j = new_http_job(2u64, "status", "", -1i32, std.bytes.Bytes.new(), 50u64, 1000u64, 5000u64)
+    j.raw.push_str("HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\nabc")
+    assert http_job_feed_check(mut j, false) == 2u8
+
+    let short = new_http_job(3u64, "status", "", -1i32, std.bytes.Bytes.new(), 500u64, 1000u64, 5000u64)
+    short.raw.push_str("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc")
+    assert http_job_feed_check(mut short, true) == 2u8
+
+    let closeDelim = new_http_job(4u64, "status", "", -1i32, std.bytes.Bytes.new(), 500u64, 1000u64, 5000u64)
+    closeDelim.raw.push_str("HTTP/1.0 200 OK\r\n\r\nhello")
+    assert http_job_feed_check(mut closeDelim, false) == 0u8
+    assert http_job_feed_check(mut closeDelim, true) == 1u8
+    assert std.text.from_utf8_lossy(closeDelim.body_out.view_of()) == "hello"
+}
+
+test "http job progress percent for upload and download" {
+    let dl = new_http_job(5u64, "ftp_download", "", -1i32, std.bytes.Bytes.new(), 10000u64, 0u64, 5000u64)
+    dl.headers_parsed = true
+    dl.body_start = 20u64
+    dl.content_length = 200i64
+    dl.raw.push_bytes(std.bytes.of_str("01234567890123456789").view_of())
+    assert http_job_progress_pct(dl) == 0i64
+    dl.raw.push_bytes(std.bytes.of_str("0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789").view_of())
+    assert http_job_progress_pct(dl) == 50i64
+
+    let req = http_build_request("POST", "h", "/u", std.bytes.of_str("abcd").view_of())
+    let up = new_http_job(6u64, "ftp_upload", "", -1i32, req, 10000u64, 0u64, 5000u64)
+    assert http_job_progress_pct(up) == 0i64
+    up.sent = up.req.len() / 2u64
+    assert http_job_progress_pct(up) == 50i64
+}

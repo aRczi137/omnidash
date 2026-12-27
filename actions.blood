@@ -1,0 +1,353 @@
+namespace omnidash
+
+// Pure model transitions, formatting and user-facing labels.
+// No socket/file/WindowHost effects here: Model.on calls app_on_message and
+// android_event later performs any queued network/file actions.
+
+fn ed_set_text(mut e: ui.android.Editor, text: str) {
+    let n = text.len()
+    e.set(text.clone(), n, n)
+}
+
+fn set_toast(mut s: Model, text: str, ok: bool) {
+    s.toast_text = text.clone()
+    s.toast_ok = ok
+    s.toast_busy = false
+    s.toast_ms = if ok { 3400i64 } else { 4400i64 }
+    s.toast_total_ms = s.toast_ms
+    s.toast_age_ms = 0i64
+    s.toast_seq += 1u64
+}
+
+fn set_busy_toast(mut s: Model, text: str, total_ms: i64) {
+    s.toast_text = text.clone()
+    s.toast_ok = true
+    s.toast_busy = true
+    s.toast_ms = total_ms
+    s.toast_total_ms = total_ms
+    s.toast_age_ms = 0i64
+    s.toast_seq += 1u64
+}
+
+fn clear_busy_toast(mut s: Model) {
+    if s.toast_busy {
+        s.toast_ms = 0i64
+        s.toast_busy = false
+    }
+}
+
+fn fmt_bytes_pretty(b: i64) -> str {
+    if b < 0i64 { return "0 B" }
+    if b < 1024i64 { return "${b} B" }
+    if b < 1048576i64 {
+        let kb = b / 1024i64
+        let d = ((b % 1024i64) * 10i64) / 1024i64
+        return "${kb}.${d} KB"
+    }
+    if b < 1073741824i64 {
+        let mb = b / 1048576i64
+        let d = ((b % 1048576i64) * 10i64) / 1048576i64
+        return "${mb}.${d} MB"
+    }
+    let gb = b / 1073741824i64
+    let d = ((b % 1073741824i64) * 10i64) / 1073741824i64
+    "${gb}.${d} GB"
+}
+
+fn platform_label(lang: str, p: str) -> str {
+    if p == "x360" { return "Xbox 360" }
+    if p == "xbox" { return "Xbox Classic" }
+    if p == "xbla" { return "Arcade" }
+    if p == "xblig" { return "Indie" }
+    tr(lang, "nav_store")
+}
+
+fn store_platform_at(ix: u64) -> str {
+    if ix == 1u64 { return "x360" }
+    if ix == 2u64 { return "xbox" }
+    if ix == 3u64 { return "xbla" }
+    if ix == 4u64 { return "xblig" }
+    "all"
+}
+
+fn store_platform_index(p: str) -> u64 {
+    if p == "x360" { return 1u64 }
+    if p == "xbox" { return 2u64 }
+    if p == "xbla" { return 3u64 }
+    if p == "xblig" { return 4u64 }
+    0u64
+}
+
+fn game_drive_prefix_at(ix: u64) -> str {
+    if ix == 1u64 { return "/Hdd1/" }
+    if ix == 2u64 { return "/Usb0/" }
+    if ix == 3u64 { return "/Usb1/" }
+    if ix == 4u64 { return "/Usb2/" }
+    "all"
+}
+
+fn game_drive_label_at(lang: str, ix: u64) -> str {
+    if ix == 1u64 { return "Hdd1" }
+    if ix == 2u64 { return "USB0" }
+    if ix == 3u64 { return "USB1" }
+    if ix == 4u64 { return "USB2" }
+    tr(lang, "all")
+}
+
+fn ftp_drive_at(ix: u64) -> str {
+    if ix == 1u64 { return "/HddX" }
+    if ix == 2u64 { return "/Usb0" }
+    if ix == 3u64 { return "/Usb1" }
+    if ix == 4u64 { return "/Usb2" }
+    if ix == 5u64 { return "/Game" }
+    "/Hdd1"
+}
+
+fn ftp_parent_path(p: str) -> str {
+    let s = "${p.trim()}"
+    if s == "" || s == "/" { return "/" }
+    while s.len() > 1u64 && s.ends_with("/") { s = "${s[0..(s.len() - 1u64)]}" }
+    let cut = s.len()
+    for i in 0..s.len() {
+        if s.byte(i) == 47u8 { cut = i }
+    }
+    if cut == 0u64 { return "/" }
+    "${s[0..cut]}"
+}
+
+fn is_drive_root_path(p: str) -> bool {
+    let s = "${p.trim()}"
+    s != "/" && ftp_parent_path(s) == "/"
+}
+
+fn ftp_join_name(dir: str, name: str) -> str {
+    let clean_name = "${name.trim()}"
+    if dir == "/" || dir == "" { return "/${clean_name}" }
+    let d = "${dir}"
+    while d.len() > 1u64 && d.ends_with("/") { d = "${d[0..(d.len() - 1u64)]}" }
+    "${d}/${clean_name}"
+}
+
+// Validates a single new file/folder name (not a path): blocks traversal and FTP injection.
+fn safe_item_name(name: str) -> bool {
+    let n = "${name.trim()}"
+    if n.len() == 0u64 || n.len() > 120u64 { return false }
+    if n == "." || n == ".." { return false }
+    for i in 0..n.len() {
+        let c = n.byte(i)
+        if c == 47u8 || c == 92u8 || c < 32u8 || c == 127u8 { return false }
+    }
+    true
+}
+
+fn job_state_label(lang: str, st: str) -> str {
+    if st == "downloading" { return tr(lang, "job_downloading") }
+    if st == "xbox" { return tr(lang, "job_xbox") }
+    if st == "ready" { return tr(lang, "job_ready") }
+    if st == "waiting" { return tr(lang, "job_waiting") }
+    if st == "failed" { return tr(lang, "job_failed") }
+    if st == "missing" { return tr(lang, "job_missing") }
+    st.clone()
+}
+
+fn job_state_color(st: str) -> u32 {
+    if st == "ready" || st == "downloading" || st == "xbox" { return TC_GREEN_TEXT }
+    if st == "failed" || st == "missing" { return TC_ERROR }
+    if st == "waiting" { return TC_AMBER_TXT }
+    TC_TEXT2
+}
+
+fn job_state_bg(st: str) -> u32 {
+    if st == "failed" || st == "missing" { return TINT_RED_BG }
+    if st == "waiting" { return TINT_AMBER_BG }
+    if st == "ready" || st == "downloading" || st == "xbox" { return TINT_GREEN_BG }
+    TINT_NEUTRAL_BG
+}
+
+fn content_kind_label(lang: str, ctype: str, folder: bool) -> str {
+    if ctype == "000D0000" { return "Arcade" }
+    if ctype == "00001000" || ctype == "000A0000" { return "Xbox 360" }
+    if ctype == "00007000" { return "Xbox 360" }
+    if ctype == "00080000" { return "Demo" }
+    if ctype == "000E0000" { return "Indie" }
+    if ctype == "00005000" { return "Xbox Classic" }
+    if folder { return tr(lang, "content_folder") }
+    tr(lang, "content_game")
+}
+
+fn ftp_error_text(lang: str, code: str, msg: str) -> str {
+    if code == "console_offline" { return tr(lang, "ftp_err_console_offline") }
+    if code == "ftp_unreachable" { return tr(lang, "ftp_err_unreachable") }
+    if code == "ftp_auth" { return tr(lang, "ftp_err_auth") }
+    if code == "not_found" { return tr(lang, "ftp_err_not_found") }
+    if code == "too_large" { return tr(lang, "ftp_err_too_large") }
+    if code == "protected_path" { return tr(lang, "ftp_err_protected") }
+    if code == "bad_path" { return tr(lang, "ftp_err_bad_path") }
+    if code == "ftp_error" && msg.len() == 0u64 { return tr(lang, "ftp_err_generic") }
+    if code == "ftp_error" {
+        if msg.starts_with("Blad FTP: ") { return "FTP: ${msg[11..msg.len()]}" }
+        let pl_pfx = "Błąd FTP: "
+        if msg.starts_with(pl_pfx) { return "FTP: ${msg[pl_pfx.len()..msg.len()]}" }
+    }
+    if msg.len() > 0u64 { return msg.clone() }
+    tr(lang, "ftp_err_conn")
+}
+
+fn friendly_api_error(lang: str, code: str, msg: str) -> str {
+    if code == "console_offline" || code == "ftp_unreachable" || code == "ftp_auth" || code == "too_large" || code == "not_found" || code == "ftp_error" || code == "protected_path" || code == "bad_path" {
+        return ftp_error_text(lang, code, msg)
+    }
+    if code == "bad_json" { return tr(lang, "api_err_bad_json") }
+    let lower = ascii_lower(msg)
+    if lower.contains("save your internet archive keys") || (lower.contains("keys") && !lower.contains("timed out")) {
+        return tr(lang, "api_err_keys_missing")
+    }
+    if lower.contains("didn't accept") { return tr(lang, "api_err_keys_rejected") }
+    if lower.contains("both the access key and the secret key") { return tr(lang, "api_err_keys_format") }
+    if lower.contains("couldn't be reached") { return tr(lang, "api_err_keys_offline_ok") }
+    if lower.contains("timed out") || lower.contains("timeout") { return tr(lang, "api_err_keys_timeout") }
+    if lower.contains("connection refused") || lower.contains("connection reset") || lower.contains("connection aborted") {
+        return tr(lang, "api_err_keys_aborted")
+    }
+    if lower.contains("already in the queue") { return tr(lang, "api_err_already_queued") }
+    if lower.contains("isn't in the catalog") { return tr(lang, "api_err_not_in_catalog") }
+    if lower.contains("reading this") { return tr(lang, "api_err_xbox_reading") }
+    if lower.contains("isn't in the queue") { return tr(lang, "api_err_not_in_queue") }
+    if msg.len() > 0u64 { return msg.clone() }
+    tr(lang, "api_err_generic")
+}
+
+fn refresh_helper_detail(mut s: Model) {
+    if s.helper_state == H_ONLINE {
+        let pv = "${s.helper_protocol}"
+        s.helper_detail = tr3(s.lang, "det_ver_id", s.helper_version, pv, s.helper_id)
+        return
+    }
+    if s.helper_state == H_CHECKING {
+        s.helper_detail = tr(s.lang, "hlp_checking")
+        return
+    }
+    if s.helper_state == H_BAD_ADDRESS { s.helper_detail = tr(s.lang, "det_use_ipv4"); return }
+    if s.helper_state == H_BAD_TOKEN { s.helper_detail = tr(s.lang, "det_bad_token"); return }
+    if s.helper_state == H_OFFLINE {
+        s.helper_detail = tr1(s.lang, "det_offline_ep", endpoint_text_or_default(s))
+        return
+    }
+    if s.helper_state == H_UNAUTHORIZED { s.helper_detail = tr(s.lang, "det_unauth"); return }
+    if s.helper_state == H_BAD_REPLY { s.helper_detail = tr(s.lang, "det_bad_reply"); return }
+    if s.helper_state == H_HTTP_ERROR { s.helper_detail = tr1(s.lang, "det_http_err", "${s.http_err_code}"); return }
+    s.helper_detail = tr(s.lang, "det_idle")
+}
+
+fn compute_console_detail(s: Model) -> str {
+    if s.console_state == C_ONLINE {
+        let ver = if s.console_ver.len() > 0u64 { s.console_ver.clone() } else { tr(s.lang, "ver_unknown") }
+        return tr3(s.lang, "det_console_ver", s.console_ip, ver, "${s.console_proto}")
+    }
+    if s.console_state == C_IDLE {
+        if s.console_ip.len() > 0u64 { return tr1(s.lang, "det_no_checkin", s.console_ip) }
+        return tr(s.lang, "det_paired_wait")
+    }
+    if s.console_state == C_UNPAIRED { return tr(s.lang, "det_unpaired") }
+    ""
+}
+
+fn sync_editor_placeholders(mut s: Model) {
+    s.host_ed.placeholder = tr(s.lang, "ph_host")
+    s.token_ed.placeholder = tr(s.lang, "ph_token")
+    s.store_q_ed.placeholder = tr(s.lang, "ph_search_games")
+    s.games_q_ed.placeholder = tr(s.lang, "ph_filter_games")
+    s.rename_ed.placeholder = tr(s.lang, "ph_new_name")
+    s.mkdir_ed.placeholder = tr(s.lang, "ph_folder_name")
+}
+
+// Applies a scanned QR or omnidash:// deep-link payload. Pure model change:
+// persistence and network check are triggered via flags handled in app_tick_pump.
+fn apply_pair_text(mut s: Model, raw: str) -> bool {
+    match parse_pair_payload(raw) {
+        .Some(c) => {
+            ed_set_text(mut s.host_ed, c.host)
+            ed_set_text(mut s.token_ed, c.token)
+            s.conn_overridden = true
+            s.prefs_loaded = true
+            s.pair_save_on_success = true
+            s.modal = ""
+            s.settings_open = false
+            s.settings_from_wizard = false
+            s.intro_done = true
+            s.pair_back_to_settings = false
+            if !s.onboarded {
+                s.onboard_step = 2u64
+                s.pair_from_wizard = true
+            } else {
+                s.pair_from_wizard = false
+            }
+            s.pair_state = "connecting"
+            s.pair_msg = ""
+            s.pair_err_ms = -1i64
+            s.pair_force_new_status = true
+            s.check_requested = true
+            s.status_auto_ms = 0i64
+            true
+        }
+        .None => {
+            set_toast(mut s, tr(s.lang, "qr_bad_code"), false)
+            false
+        }
+    }
+}
+
+fn conn_inputs_ok(s: Model) -> bool {
+    parse_endpoint(s.host_ed.value) is .Some(_) && valid_token(s.token_ed.value.trim())
+}
+
+fn handle_back_nav(mut s: Model) -> bool {
+    if s.modal.len() > 0u64 {
+        s.modal = ""
+        return true
+    }
+    if s.settings_open {
+        s.settings_open = false
+        s.settings_from_wizard = false
+        return true
+    }
+    if !s.onboarded {
+        if s.pair_state == "connecting" {
+            s.pair_pending = false
+            s.pair_state = ""
+            s.pair_err_ms = -1i64
+            return true
+        }
+        if s.onboard_step > 0u64 {
+            s.onboard_step = s.onboard_step - 1u64
+            if s.onboard_step < 2u64 { s.pair_pending = false }
+            return true
+        }
+        return false
+    }
+    if s.tab == 4u64 && s.ftp_path != "/" {
+        s.ftp_path = ftp_parent_path(s.ftp_path)
+        s.ftp_loaded_once = false
+        return true
+    }
+    if s.tab != 0u64 {
+        s.tab = 0u64
+        return true
+    }
+    false
+}
+
+fn set_action(mut s: Model, kind: str, s1: str, s2: str, i1: i64, b1: bool) {
+    s.req_kind = kind.clone()
+    s.req_s1 = s1.clone()
+    s.req_s2 = s2.clone()
+    s.req_i1 = i1
+    s.req_b1 = b1
+}
+
+fn reset_store_paging(mut s: Model) {
+    s.store_loaded_once = false
+    s.store_error = ""
+    s.store_gen += 1u64
+    s.store_dirty_q = false
+}

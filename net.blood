@@ -1,0 +1,450 @@
+namespace omnidash
+
+// Non-blocking LAN HTTP/1.0 engine for OmniDash.
+// Sockets live as plain i32 handles in our C bridge, so jobs live in ordinary
+// Vec<HttpJob> values and the UI thread spends only a bounded byte budget per tick.
+
+extern service DashNet {
+    fn connect(ip: u32, port: u16, timeout_ms: i32) -> i32 = "omnidash_net_connect";
+    fn send_nb(fd: i32, data: [u8]) -> i32 = "omnidash_net_send";
+    fn recv_nb(fd: i32, mut buf: [u8]) -> i32 = "omnidash_net_recv";
+    fn close_fd(fd: i32) -> i32 = "omnidash_net_close";
+    fn udp_discover(mut out: [u8]) -> i32 = "omnidash_udp_discover";
+}
+
+extern service DashFiles {
+    fn write_file(dir: [u8], name: [u8], data: [u8]) -> i32 = "omnidash_file_write";
+    fn read_file(dir: [u8], name: [u8], mut out: [u8]) -> i32 = "omnidash_file_read";
+    fn file_size(dir: [u8], name: [u8]) -> i64 = "omnidash_file_size";
+}
+
+extern service DashBridgeUI {
+    fn init_vm(vm: u64) -> i32 = "omnidash_bridge_init_vm";
+    fn files_dir(mut out: [u8]) -> i32 = "omnidash_files_dir";
+    fn pick_upload() -> i32 = "omnidash_pick_upload";
+    fn finish_activity() -> i32 = "omnidash_finish_activity";
+    fn save_download(name: [u8], data: [u8]) -> i32 = "omnidash_ui_save_download";
+    fn log_msg(msg: [u8]) -> i32 = "omnidash_log_msg";
+    fn qr_start(labels: [u8]) -> i32 = "omnidash_qr_start";
+    fn qr_stop() -> i32 = "omnidash_qr_stop";
+    fn qr_pick() -> i32 = "omnidash_qr_pick";
+    fn haptic(ok: i32) -> i32 = "omnidash_haptic";
+    fn update_start(url: [u8], sha: [u8]) -> i32 = "omnidash_update_start";
+    fn update_cancel() -> i32 = "omnidash_update_cancel";
+    fn update_install(path: [u8]) -> i32 = "omnidash_update_install";
+}
+
+fn dbg_log(msg: str) needs { DashBridgeUI } {
+    let b = std.bytes.of_str(msg)
+    let _ = DashBridgeUI.log_msg(b.view_of())
+}
+
+// --- Pure helpers ---
+
+fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        out.push_byte(if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b })
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn ascii_upper(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        out.push_byte(if b >= 97u8 && b <= 122u8 { b - 32u8 } else { b })
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn hex_upper_ch_pub(n: u8) -> u8 {
+    hex_upper_ch(n)
+}
+
+priv fn hex_upper_ch(n: u8) -> u8 {
+    if n < 10u8 { return 48u8 + n }
+    65u8 + (n - 10u8)
+}
+
+fn url_encode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let ok = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b == 45u8 || b == 95u8 || b == 46u8 || b == 126u8
+        if ok {
+            out.push_byte(b)
+        } else {
+            out.push_byte(37u8)
+            out.push_byte(hex_upper_ch((b >> 4u8) & 15u8))
+            out.push_byte(hex_upper_ch(b & 15u8))
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn http_build_request(method: str, host_hdr: str, target: str, body: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_str("${method} ${target} HTTP/1.0\r\nHost: ${host_hdr}\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${body.len()}\r\n\r\n")
+    if body.len() > 0u64 {
+        out.push_bytes(body)
+    }
+    out
+}
+
+fn http_body_offset(b: [u8]) -> u64 {
+    if b.len() < 4u64 { return 0u64 }
+    for i in 0..(b.len() - 3u64) {
+        if b[i] == 13u8 && b[i + 1u64] == 10u8 && b[i + 2u64] == 13u8 && b[i + 3u64] == 10u8 {
+            return i + 4u64
+        }
+    }
+    0u64
+}
+
+fn http_header_lines(headers: str) -> Vec<str> {
+    headers.split("\n")
+}
+
+fn http_first_line(headers: str) -> str {
+    let lines = headers.split("\n")
+    if lines.len() == 0u64 { return "" }
+    lines[0].trim()
+}
+
+fn http_status_u16(headers: str) -> u16 {
+    let line = http_first_line(headers)
+    let i = 0u64
+    while i < line.len() && line.byte(i) != 32u8 { i += 1u64 }
+    while i < line.len() && line.byte(i) == 32u8 { i += 1u64 }
+    if i + 3u64 > line.len() { return 0u16 }
+    let b0 = line.byte(i)
+    let b1 = line.byte(i + 1u64)
+    let b2 = line.byte(i + 2u64)
+    if b0 < 48u8 || b0 > 57u8 || b1 < 48u8 || b1 > 57u8 || b2 < 48u8 || b2 > 57u8 { return 0u16 }
+    ((b0 - 48u8).to_u64() * 100u64 + (b1 - 48u8).to_u64() * 10u64 + (b2 - 48u8).to_u64()).to_u16()
+}
+
+fn find_char_from(s: str, from: u64, ch: u8) -> u64 {
+    let i = from
+    while i < s.len() {
+        if s.byte(i) == ch { return i }
+        i += 1u64
+    }
+    s.len() + 1u64
+}
+
+fn http_header_lookup(headers: str, name_lower: str) -> str {
+    for line_raw in http_header_lines(headers) {
+        let line = line_raw.trim()
+        if line.len() < 4u64 || line.starts_with("HTTP/") { continue }
+        let colon = find_char_from(line, 0u64, 58u8)
+        if colon > line.len() || colon == 0u64 { continue }
+        let key = ascii_lower(line[0..colon].trim())
+        if key == name_lower {
+            return line[(colon + 1u64)..line.len()].trim()
+        }
+    }
+    ""
+}
+
+fn http_content_length(headers: str) -> i64 {
+    let v = http_header_lookup(headers, "content-length")
+    if v.len() == 0u64 { return -1i64 }
+    let n = std.num.parse_i64(v) ?? -1i64
+    if n < 0i64 { -1i64 } else { n }
+}
+
+fn parse_hex_u64(s: str) -> u64 {
+    let acc = 0u64
+    if s.len() == 0u64 { return 0u64 }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let d = 99u64
+        if b >= 48u8 && b <= 57u8 { d = (b - 48u8).to_u64() }
+        else if b >= 65u8 && b <= 70u8 { d = (b - 55u8).to_u64() }
+        else if b >= 97u8 && b <= 102u8 { d = (b - 87u8).to_u64() }
+        if d > 15u64 || acc > 100000000u64 { return 0u64 }
+        acc = acc * 16u64 + d
+    }
+    acc
+}
+
+fn find_crlf_after(b: [u8], from: u64) -> u64 {
+    if from >= b.len() || b.len() < 2u64 { return 0u64 }
+    for i in from..(b.len() - 1u64) {
+        if b[i] == 13u8 && b[i + 1u64] == 10u8 { return i }
+    }
+    0u64
+}
+
+// Returns Some(out) once the full chunked stream has arrived, else None.
+fn http_decode_chunked(b: [u8]) -> Option<Vec<u8>> {
+    let out = std.bytes.Bytes.new()
+    let cur = 0u64
+    let done = false
+    let failed = false
+    while !done && !failed {
+        let crlf = find_crlf_after(b, cur)
+        if crlf == 0u64 { failed = true; continue }
+        let semi = 0u64
+        let semi_found = false
+        for i in cur..crlf {
+            if !semi_found && b[i] == 59u8 { semi = i; semi_found = true }
+        }
+        let hex_end = if semi_found { semi } else { crlf }
+        let hs = std.text.from_utf8_lossy(b[cur..hex_end]).trim()
+        if hs.len() == 0u64 { failed = true; continue }
+        let size = parse_hex_u64(hs)
+        let body_at = crlf + 2u64
+        if size == 0u64 {
+            if b.len() >= body_at + 2u64 && b[body_at] == 13u8 && b[body_at + 1u64] == 10u8 {
+                done = true
+            } else {
+                if http_trailer_complete(b, body_at) { done = true } else { failed = true }
+            }
+            continue
+        }
+        if size > 64u64 * 1024u64 * 1024u64 { failed = true; continue }
+        if body_at + size + 2u64 > b.len() { failed = true; continue }
+        out.push_bytes(b[body_at..(body_at + size)])
+        cur = body_at + size + 2u64
+    }
+    if !done || failed { return .None }
+    .Some(std.bytes.Bytes.into_vec(move out))
+}
+
+fn http_trailer_complete(b: [u8], from: u64) -> bool {
+    if from + 4u64 > b.len() { return false }
+    for k in from..(b.len() - 3u64) {
+        if b[k] == 13u8 && b[k + 1u64] == 10u8 && b[k + 2u64] == 13u8 && b[k + 3u64] == 10u8 {
+            return true
+        }
+    }
+    false
+}
+
+
+
+priv fn vec_bytes_from(src: [u8], a: u64, n: u64) -> Vec<u8> {
+    let b = std.bytes.Bytes.new()
+    if n > 0u64 { b.push_bytes(src[a..(a + n)]) }
+    std.bytes.Bytes.into_vec(move b)
+}
+
+// --- Non-blocking HTTP job ---
+
+struct HttpJob {
+    id: u64
+    gen: u64 = 0u64
+    kind: str
+    tag: str
+    fd: i32
+    stage: u8 // 0 = sending, 1 = receiving, 2 = complete, 3 = failed
+    req: std.bytes.Bytes
+    sent: u64
+    raw: std.bytes.Bytes
+    headers_parsed: bool
+    body_start: u64
+    status: u16
+    content_length: i64
+    chunked: bool
+    max_bytes: u64
+    started_ns: u64
+    last_io_ns: u64
+    timeout_ns: u64
+    body_out: std.bytes.Bytes
+}
+
+fn new_http_job(id: u64, kind: str, tag: str, fd: i32, move req: std.bytes.Bytes, max_bytes: u64, now_ns: u64, timeout_ms: u64) -> HttpJob {
+    let failed = fd < 0
+    HttpJob {
+        id: id
+        kind: kind.clone()
+        tag: tag.clone()
+        fd: fd
+        stage: if failed { 3u8 } else { 0u8 }
+        req: req
+        sent: 0u64
+        raw: std.bytes.Bytes.new()
+        headers_parsed: false
+        body_start: 0u64
+        status: 0u16
+        content_length: -1i64
+        chunked: false
+        max_bytes: max_bytes
+        started_ns: now_ns
+        last_io_ns: now_ns
+        timeout_ns: timeout_ms * 1000000u64
+        body_out: std.bytes.Bytes.new()
+    }
+}
+
+// Pure response completeness check over bytes already received.
+// Returns: 0 = need more bytes, 1 = complete (body_out filled), 2 = failed.
+fn http_job_feed_check(mut j: HttpJob, eof: bool) -> u8 {
+    if !j.headers_parsed {
+        let off = http_body_offset(j.raw.view_of())
+        if off == 0u64 {
+            if j.raw.len() > 65536u64 { return 2u8 }
+            if eof { return 2u8 }
+            return 0u8
+        }
+        let hdr_bytes = j.raw.view_of()[0u64..(off - 2u64)]
+        let headers = std.text.from_utf8_lossy(hdr_bytes)
+        j.headers_parsed = true
+        j.body_start = off
+        j.status = http_status_u16(headers)
+        j.content_length = http_content_length(headers)
+        j.chunked = ascii_lower(http_header_lookup(headers, "transfer-encoding")).contains("chunked")
+        if j.status == 0u16 { return 2u8 }
+        if j.content_length > 0i64 && (j.content_length.to_u64() > j.max_bytes) { return 2u8 }
+    }
+
+    let raw_b = j.raw.view_of()
+    let total = raw_b.len()
+    let have = total - j.body_start
+    if have > j.max_bytes { return 2u8 }
+
+    if j.chunked {
+        let tail = raw_b[j.body_start..total]
+        match http_decode_chunked(tail) {
+            .Some(v) => {
+                j.body_out.push_bytes(v.view_of())
+                return 1u8
+            }
+            .None => {
+                if eof { return 2u8 }
+                return 0u8
+            }
+        }
+    }
+
+    if j.content_length >= 0i64 {
+        let want = j.content_length.to_u64()
+        if have >= want {
+            j.body_out.push_bytes(raw_b[j.body_start..(j.body_start + want)])
+            return 1u8
+        }
+        if eof { return 2u8 }
+        return 0u8
+    }
+
+    if eof {
+        j.body_out.push_bytes(raw_b[j.body_start..total])
+        return 1u8
+    }
+    0u8
+}
+
+fn http_job_progress_pct(j: HttpJob) -> i64 {
+    if j.kind == "ftp_upload" {
+        let total = j.req.len()
+        if total == 0u64 { return 100i64 }
+        let p = (j.sent * 100u64) / total
+        if p > 100u64 { return 100i64 }
+        return p.to_i64()
+    }
+    if !j.headers_parsed || j.content_length <= 0i64 { return 0i64 }
+    let have = if j.raw.len() > j.body_start { j.raw.len() - j.body_start } else { 0u64 }
+    let p = (have * 100u64) / j.content_length.to_u64()
+    if p > 100u64 { p = 100u64 }
+    p.to_i64()
+}
+
+fn http_job_body_str(j: HttpJob) -> str {
+    std.text.from_utf8_slice(j.body_out.view_of()) ?? ""
+}
+
+fn close_http_job(mut j: HttpJob) needs { DashNet } {
+    if j.fd >= 0 {
+        let _ = DashNet.close_fd(j.fd)
+        j.fd = -1
+    }
+}
+
+// Advances one job by at most `budget` bytes of socket work; never blocks.
+// Returns stage (1 working, 2 complete, 3 failed) as stored in j.stage.
+fn net_step_job(mut j: HttpJob, now_ns: u64, budget: u64) -> u8 needs { DashNet } {
+    if j.stage >= 2u8 { return j.stage }
+    if (now_ns > j.started_ns && now_ns - j.started_ns > j.timeout_ns) || (now_ns > j.last_io_ns && now_ns - j.last_io_ns > 10000000000u64) {
+        close_http_job(mut j)
+        j.stage = 3u8
+        return j.stage
+    }
+    if j.fd < 0 {
+        j.stage = 3u8
+        return j.stage
+    }
+
+    if j.stage == 0u8 {
+        let left = budget
+        while left > 0u64 && j.sent < j.req.len() {
+            let chunk = j.req.len() - j.sent
+            if chunk > left { chunk = left }
+            if chunk > 65536u64 { chunk = 65536u64 }
+            let slice = j.req.view_of()[j.sent..(j.sent + chunk)]
+            let n = DashNet.send_nb(j.fd, slice)
+            if n > 0 {
+                let nu = n.to_u64()
+                j.sent += nu
+                left -= if left > nu { nu } else { left }
+                j.last_io_ns = now_ns
+            } else if n == 0 {
+                break
+            } else {
+                close_http_job(mut j)
+                j.stage = 3u8
+                return j.stage
+            }
+        }
+        if j.sent >= j.req.len() { j.stage = 1u8 }
+    }
+
+    if j.stage == 1u8 {
+        let left = budget
+        while left > 0u64 {
+            let want = left
+            if want > 32768u64 { want = 32768u64 }
+            let tmp: [u8; 32768] = [0u8; 32768]
+            let n = DashNet.recv_nb(j.fd, mut tmp[0..want])
+            if n > 0 {
+                let nu = n.to_u64()
+                j.raw.push_bytes(tmp[0..nu])
+                j.last_io_ns = now_ns
+                left -= if left > nu { nu } else { left }
+                let st = http_job_feed_check(mut j, false)
+                if st == 1u8 {
+                    close_http_job(mut j)
+                    j.stage = 2u8
+                    return j.stage
+                }
+                if st == 2u8 {
+                    close_http_job(mut j)
+                    j.stage = 3u8
+                    return j.stage
+                }
+                continue
+            }
+            if n == 0 {
+                let st = http_job_feed_check(mut j, true)
+                close_http_job(mut j)
+                j.stage = if st == 1u8 { 2u8 } else { 3u8 }
+                return j.stage
+            }
+            if n == -2 {
+                break
+            }
+            close_http_job(mut j)
+            j.stage = 3u8
+            return j.stage
+        }
+    }
+    j.stage
+}
+
+fn open_http_job(id: u64, ip: u32, port: u16, kind: str, tag: str, move req: std.bytes.Bytes, max_bytes: u64, timeout_ms: u64, now_ns: u64) -> HttpJob needs { DashNet } {
+    let fd = DashNet.connect(ip, port, 1200i32)
+    new_http_job(id, kind, tag, fd, move req, max_bytes, now_ns, timeout_ms)
+}

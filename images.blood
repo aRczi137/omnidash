@@ -1,0 +1,127 @@
+namespace omnidash
+
+// Bounded texture cache: fixed 64 slots so total texture RAM never exceeds
+// 64 * (256*144*4) = 9.4 MB, well under Android's 16 MB budget (image_store.h).
+// Slot replacement releases the previous texture before uploading the new one.
+
+const TEX_SLOTS: u64 = 64u64
+const COVER_W: u64 = 256u64
+const COVER_H: u64 = 144u64
+const ICON_W: u64 = 128u64
+const ICON_H: u64 = 128u64
+
+fn tex_pool_init(mut s: Model) {
+    s.tex_keys.clear()
+    s.tex_ids.clear()
+    s.tex_used.clear()
+    for i in 0..TEX_SLOTS {
+        s.tex_keys.push("")
+        s.tex_ids.push(ui.ImageId.none())
+        s.tex_used.push(0u64)
+    }
+}
+
+// Slot index for key or -1. Read-only: safe to call from draw().
+fn tex_lookup(s: Model, key: str) -> i64 {
+    if s.tex_keys.len() != TEX_SLOTS { return -1i64 }
+    for i in 0..TEX_SLOTS {
+        if s.tex_keys[i] == key && !s.tex_ids[i].is_none() {
+            return i.to_i64()
+        }
+    }
+    -1i64
+}
+
+// Picks slot to (re)use: existing key slot, else free slot, else oldest used.
+fn tex_choose_slot(s: Model, key: str) -> u64 {
+    if s.tex_keys.len() != TEX_SLOTS { return 0u64 }
+    for i in 0..TEX_SLOTS {
+        if s.tex_keys[i] == key { return i }
+    }
+    for i in 0..TEX_SLOTS {
+        if s.tex_keys[i].len() == 0u64 { return i }
+    }
+    let best = 0u64
+    for i in 1..TEX_SLOTS {
+        if s.tex_used[i] < s.tex_used[best] { best = i }
+    }
+    best
+}
+
+fn tex_put(mut surf: ui.android.Surface<Msg>, mut s: Model, host_handle: u64, key: str, rgba: [u8], w: u64, h: u64) needs { ui.WindowHost, DashBridgeUI } {
+    if w == 0u64 || h == 0u64 || host_handle == 0u64 { return }
+    if rgba.len() != w * h * 4u64 {
+        dbg_log("tex_put size mismatch len=${rgba.len()} w=${w} h=${h}")
+        return
+    }
+    let slot = tex_choose_slot(s, key)
+    if slot >= s.tex_ids.len() { return }
+    // Upload-only window wrapper borrowing the Android native host token.
+    let w_shell = ui.Window.headless(.Dark)
+    w_shell.core = ui.engine.ShellCore.adopt_host(host_handle, .Dark)
+    let old = s.tex_ids[slot]
+    if !old.is_none() {
+        w_shell.release_image(old)
+    }
+    let id = w_shell.upload_image(rgba, w, h)
+    if id.is_none() {
+        dbg_log("tex_put upload returned NONE key=${key} host=${host_handle}")
+    }
+    s.tex_ids[slot] = id
+    s.tex_keys[slot] = key.clone()
+    s.tex_clock += 1u64
+    s.tex_used[slot] = s.tex_clock
+}
+
+fn tex_id(s: Model, slot: i64) -> ui.ImageId {
+    if slot < 0i64 || slot.to_u64() >= s.tex_ids.len() { return ui.ImageId.none() }
+    s.tex_ids[slot.to_u64()]
+}
+
+fn cover_key(id: i64) -> str { "c${id}" }
+fn icon_key(idx: i64) -> str { "i${idx}" }
+
+fn cover_in_flight(s: Model, key: str) -> bool {
+    for j in s.cover_reqs {
+        if j.tag == key { return true }
+    }
+    false
+}
+
+fn cover_want(mut s: Model, id: i64) {
+    if id < 0i64 { return }
+    if s.cover_failed.contains(id) { return }
+    let key = cover_key(id)
+    if tex_lookup(s, key) >= 0i64 { return }
+    if cover_in_flight(s, key) { return }
+    if s.cover_wanted.contains(id) { return }
+    if s.cover_wanted.len() >= 120u64 { return }
+    s.cover_wanted.push(id)
+}
+
+fn icon_want(mut s: Model, idx: i64) {
+    if idx < 0i64 { return }
+    if s.icon_failed.contains(idx) { return }
+    let key = icon_key(idx)
+    if tex_lookup(s, key) >= 0i64 { return }
+    if cover_in_flight(s, key) { return }
+    if s.icon_wanted.contains(idx) { return }
+    if s.icon_wanted.len() >= 160u64 { return }
+    s.icon_wanted.push(idx)
+}
+
+fn cover_note_fail(mut s: Model, id: i64) {
+    if id < 0i64 || s.cover_failed.contains(id) { return }
+    if s.cover_failed.len() >= 256u64 {
+        let _ = s.cover_failed.remove(0) ?? -1i64
+    }
+    s.cover_failed.push(id)
+}
+
+fn icon_note_fail(mut s: Model, idx: i64) {
+    if idx < 0i64 || s.icon_failed.contains(idx) { return }
+    if s.icon_failed.len() >= 256u64 {
+        let _ = s.icon_failed.remove(0) ?? -1i64
+    }
+    s.icon_failed.push(idx)
+}

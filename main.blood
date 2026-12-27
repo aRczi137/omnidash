@@ -1,0 +1,1681 @@
+namespace omnidash
+
+const DEFAULT_PORT: u16 = 36061u16
+const MAX_REPLY_BYTES: u64 = 4096u64
+
+// Helper/console state codes kept in the model; labels and colours are derived in draw.
+const H_IDLE: str = "idle"
+const H_CHECKING: str = "checking"
+const H_ONLINE: str = "online"
+const H_OFFLINE: str = "offline"
+const H_UNAUTHORIZED: str = "unauthorized"
+const H_BAD_ADDRESS: str = "bad_address"
+const H_BAD_TOKEN: str = "bad_token"
+const H_BAD_REPLY: str = "bad_reply"
+const H_HTTP_ERROR: str = "http_error"
+
+const C_UNKNOWN: str = "unknown"
+const C_UNPAIRED: str = "unpaired"
+const C_IDLE: str = "idle"
+const C_ONLINE: str = "online"
+
+// Omni360 dashboard palette (GameListUI.cpp) and mobile layout sizes.
+const CLR_PAGE_TOP: u32 = 0x1c1c1cu32
+const CLR_PAGE_BOTTOM: u32 = 0x0e0e0eu32
+const CLR_CARD: u32 = 0x232323u32
+const CLR_ACTIVE: u32 = 0x2f2f2fu32
+const CLR_DIVIDER: u32 = 0x2a2a2au32
+const CLR_TEXT: u32 = 0xffffffu32
+const CLR_TEXT2: u32 = 0xc4c4c4u32
+const CLR_MUTED: u32 = 0x8f8f8fu32
+const CLR_GREEN: u32 = 0x107c10u32
+const CLR_GREEN_TOP: u32 = 0x1fa01fu32
+const CLR_GREEN_TEXT: u32 = 0x74d874u32
+const CLR_ERROR: u32 = 0xff6b61u32
+const CLR_WARN: u32 = 0xf0be12u32
+
+// Omni360 startup animation timing (GameListUI.cpp) and wordmark geometry (Wordmark.h).
+const INTRO_BOUNCE_MS: u64 = 1800u64
+const INTRO_BOUNCE_CYCLE_MS: u64 = 900u64
+const INTRO_RESOLVE_MS: u64 = 1150u64
+const INTRO_HOLD_MS: u64 = 1200u64
+const INTRO_FADE_MS: u64 = 420u64
+
+// Font slots bound in load_fonts (Android supports 0..255 asset-backed faces).
+const F_REG: u8 = 0u8
+const F_MED: u8 = 1u8
+const F_SEMI: u8 = 2u8
+const F_BOLD: u8 = 3u8
+const F_DISPLAY: u8 = 16u8
+const F_DISPLAY_REG: u8 = 17u8
+const F_ICON: u8 = 20u8
+const LOGO_RING_R: f32 = 48.80
+const LOGO_RING_STROKE: f32 = 12.21
+const LOGO_RING_START: f32 = 0.0055
+const LOGO_RING_SWEEP: f32 = 0.7389
+const LOGO_ARC_R: f32 = 48.87
+const LOGO_ARC_STROKE: f32 = 12.21
+const LOGO_ARC_START: f32 = 0.8111
+const LOGO_ARC_SWEEP: f32 = 0.1277
+const LOGO_DOT_R: f32 = 9.67
+const LOGO_CAP_TOP: f32 = -54.77
+const LOGO_CAP_BOTTOM: f32 = 55.23
+const LOGO_LEFT: f32 = -54.91
+const LOGO_RIGHT: f32 = 635.34
+const PI_F32: f32 = 3.1415927
+const TAU_F32: f32 = 6.2831853
+const TOP_ANGLE_F32: f32 = -1.5707964
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Check
+    Tab { ix: u64 }
+    OpenSettings
+    CloseSettings
+    ToggleAutoRefresh
+    SaveConnection
+    StorePlatform { ix: u64 }
+    StoreSortToggle
+    StoreMore
+    StoreRetry
+    KeysOpen
+    KeysSave
+    QueueAdd { id: i64 }
+    QueueRetry { ix: i64 }
+    QueueRemoveAsk { ix: i64 }
+    QueueRefresh
+    GamesRefresh
+    GamesDrive { ix: u64 }
+    GameOpenFolder { ix: u64 }
+    FtpUp
+    FtpRefresh
+    FtpJumpDrive { ix: u64 }
+    FtpOpen { ix: u64 }
+    FtpActions { ix: u64 }
+    FtpOpenSelected
+    FtpNewFolder
+    FtpPickUpload
+    FtpDownloadSel
+    FtpRenameAsk
+    FtpDeleteAsk
+    ModalOk
+    ModalClose
+    CancelXfer
+    SetLang { ix: u64 }
+    OnboardNext
+    OnboardBack
+    OnboardOpenManual
+    QrScanOpen
+    QrImagePick
+    DiscoverStart
+    UpdateCheckNow
+    UpdateDownloadInstall
+    UpdateInstallNow
+    UpdateToggleAuto
+    UpdateDismissBanner
+    UpdateCancelDownload
+    UpdateHelperNow
+}
+
+@derive(Copy, Eq)
+enum CheckOutcome {
+    Ok
+    BadAddress
+    BadToken
+    Offline
+    Unauthorized
+    BadResponse
+    HttpError { code: u16 }
+}
+
+struct CheckResult {
+    outcome: CheckOutcome
+    endpoint: str = ""
+    helper_id: str = ""
+    helper_version: str = ""
+    helper_protocol: u64 = 0u64
+    console_paired: bool = false
+    console_connected: bool = false
+    console_address: str = ""
+    console_version: str = ""
+    console_protocol: u64 = 0u64
+    console_title: str = ""
+    mem_present: bool = false
+    mem_free_mb: i64 = 0i64
+    mem_total_mb: i64 = 0i64
+    temps_present: bool = false
+    temp_cpu: i64 = 0i64
+    temp_gpu: i64 = 0i64
+    temp_mem: i64 = 0i64
+    temp_case: i64 = 0i64
+    queue_total: i64 = 0i64
+    queue_waiting: i64 = 0i64
+    queue_downloading: i64 = 0i64
+    queue_xbox: i64 = 0i64
+    queue_ready: i64 = 0i64
+    queue_missing: i64 = 0i64
+    queue_failed: i64 = 0i64
+    qcur_present: bool = false
+    qcur_name: str = ""
+    qcur_size: i64 = 0i64
+    qcur_have: i64 = 0i64
+    qcur_state: str = ""
+    keys_saved: bool = false
+}
+
+// Response contract from helper GET /api/dash/status?k=<token>.
+@derive(std.Json)
+struct DashHelper {
+    id: str
+    version: str
+    protocol: u64
+}
+
+@derive(std.Json)
+struct DashMemory {
+    free_mb: i64
+    total_mb: i64
+}
+
+@derive(std.Json)
+struct DashTemps {
+    cpu: i64 = 0i64
+    gpu: i64 = 0i64
+    mem: i64 = 0i64
+    case: i64 = 0i64
+}
+
+@derive(std.Json)
+struct DashQueueJob {
+    name: str
+    size: i64 = 0i64
+    have: i64 = 0i64
+    state: str
+}
+
+@derive(std.Json)
+struct DashQueue {
+    total: i64 = 0i64
+    waiting: i64 = 0i64
+    downloading: i64 = 0i64
+    xbox: i64 = 0i64
+    ready: i64 = 0i64
+    missing: i64 = 0i64
+    failed: i64 = 0i64
+    current: Option<DashQueueJob> = .None
+}
+
+@derive(std.Json)
+struct DashConsole {
+    paired: bool
+    connected: bool
+    address: str
+    version: str
+    protocol: u64
+    title: Option<str> = .None
+    memory: Option<DashMemory> = .None
+    temps: Option<DashTemps> = .None
+}
+
+@derive(std.Json)
+struct DashReply {
+    ok: bool
+    helper: DashHelper
+    console: DashConsole
+    queue: Option<DashQueue> = .None
+    keys_saved: bool = false
+}
+
+struct Model {
+    host_ed: ui.android.Editor
+    token_ed: ui.android.Editor
+    helper_state: str = "idle"
+    helper_detail: str = "Scan the QR code from your PC helper to connect automatically, or enter address and token manually."
+    console_state: str = "unknown"
+    console_detail: str = ""
+    helper_id: str = ""
+    helper_version: str = ""
+    helper_protocol: u64 = 0u64
+    console_title: str = ""
+    mem_present: bool = false
+    mem_free_mb: i64 = 0i64
+    mem_total_mb: i64 = 0i64
+    temps_present: bool = false
+    temp_cpu: i64 = 0i64
+    temp_gpu: i64 = 0i64
+    temp_mem: i64 = 0i64
+    temp_case: i64 = 0i64
+    queue_total: i64 = 0i64
+    queue_waiting: i64 = 0i64
+    queue_downloading: i64 = 0i64
+    queue_xbox: i64 = 0i64
+    queue_ready: i64 = 0i64
+    queue_missing: i64 = 0i64
+    queue_failed: i64 = 0i64
+    qcur_present: bool = false
+    qcur_name: str = ""
+    qcur_size: i64 = 0i64
+    qcur_have: i64 = 0i64
+    qcur_state: str = ""
+    check_requested: bool = false
+    http_err_code: i64 = 0i64
+    fonts_loaded: bool = false
+    intro_started: bool = false
+    intro_splash_api: bool = false
+    intro_elapsed_ms: u64 = 0u64
+    intro_last_ns: u64 = 0u64
+    intro_done: bool = false
+    files_dir: str = ""
+    store_q_ed: ui.android.Editor
+    games_q_ed: ui.android.Editor
+    keys_access_ed: ui.android.Editor
+    keys_secret_ed: ui.android.Editor
+    rename_ed: ui.android.Editor
+    mkdir_ed: ui.android.Editor
+    tab: u64 = 0u64
+    settings_open: bool = false
+    auto_refresh: bool = true
+    prefs_loaded: bool = false
+    prefs_dirty: bool = false
+    initial_check_sent: bool = false
+    status_auto_ms: i64 = 0i64
+    toast_text: str = ""
+    toast_ok: bool = true
+    toast_ms: i64 = 0i64
+    store_platform: str = "all"
+    store_sort: str = "name"
+    store_items: Vec<ApiCatalogItem> = []
+    store_total: i64 = 0i64
+    store_c_all: i64 = 0i64
+    store_c_x360: i64 = 0i64
+    store_c_xbox: i64 = 0i64
+    store_c_xbla: i64 = 0i64
+    store_c_xblig: i64 = 0i64
+    store_loading: bool = false
+    store_loaded_once: bool = false
+    store_error: str = ""
+    store_keys_saved: bool = false
+    store_dirty_q: bool = false
+    store_q_ms: i64 = 0i64
+    store_gen: u64 = 1u64
+    queue_jobs: Vec<ApiJob> = []
+    queue_loading: bool = false
+    queue_loaded_once: bool = false
+    queue_error: str = ""
+    queue_auto_ms: i64 = 0i64
+    games_list: Vec<ApiGame> = []
+    games_loading: bool = false
+    games_loaded_once: bool = false
+    games_error_code: str = ""
+    games_error: str = ""
+    games_source: str = ""
+    games_drive: str = "all"
+    ftp_path: str = "/"
+    ftp_entries: Vec<ApiFtpEntry> = []
+    ftp_loading: bool = false
+    ftp_loaded_once: bool = false
+    ftp_error_code: str = ""
+    ftp_error: str = ""
+    ftp_sel_name: str = ""
+    ftp_sel_path: str = ""
+    ftp_sel_dir: bool = false
+    ftp_sel_size: i64 = 0i64
+    ftp_sel_key: str = ""
+    modal: str = ""
+    req_kind: str = ""
+    req_s1: str = ""
+    req_s2: str = ""
+    req_i1: i64 = 0i64
+    req_b1: bool = false
+    pending_remove_item: str = ""
+    pending_remove_file: str = ""
+    xfer_label: str = ""
+    xfer_pct: i64 = 0i64
+    xfer_active: bool = false
+    upload_requested: bool = false
+    upload_picking: bool = false
+    upload_ready: bool = false
+    upload_ready_name: str = ""
+    cancel_xfer_req: bool = false
+    reqs: Vec<HttpJob> = []
+    cover_reqs: Vec<HttpJob> = []
+    next_job_id: u64 = 100u64
+    last_timer_ns: u64 = 0u64
+    tex_keys: Vec<str> = []
+    tex_ids: Vec<ui.ImageId> = []
+    tex_used: Vec<u64> = []
+    tex_clock: u64 = 1u64
+    cover_wanted: Vec<i64> = []
+    icon_wanted: Vec<i64> = []
+    cover_failed: Vec<i64> = []
+    queue_refresh_now: bool = false
+    art_ms: i64 = 0i64
+    icon_failed: Vec<i64> = []
+    lang: str = "en-ca"
+    onboarded: bool = false
+    onboard_step: u64 = 0u64
+    settings_from_wizard: bool = false
+    pair_state: str = ""
+    pair_pending: bool = false
+    pair_save_on_success: bool = true
+    pair_force_new_status: bool = false
+    pair_from_wizard: bool = false
+    pair_back_to_settings: bool = false
+    pair_msg: str = ""
+    pair_err_ms: i64 = -1i64
+    qr_start_req: bool = false
+    qr_pick_req: bool = false
+    discover_ms: i64 = 0i64
+    discover_poll_ms: i64 = 0i64
+    discover_found: bool = false
+    fx_clock_ms: u64 = 0u64
+    conn_fx_ms: i64 = 0i64
+    settings_fx_ms: i64 = -1i64
+    toast_busy: bool = false
+    toast_age_ms: i64 = 0i64
+    toast_total_ms: i64 = 3400i64
+    toast_seq: u64 = 0u64
+    haptic_seq: u64 = 0u64
+    success_ms: i64 = 0i64
+    conn_overridden: bool = false
+    reduce_motion: bool = false
+    console_ip: str = ""
+    console_ver: str = ""
+    console_proto: u64 = 0u64
+    auto_update: bool = true
+    update_available: bool = false
+    update_apk_local: bool = false
+    update_apk_path: str = ""
+    update_phase: str = ""
+    update_latest_code: i64 = 0i64
+    update_latest_name: str = ""
+    update_tag: str = ""
+    update_notes: str = ""
+    update_helper_latest: str = ""
+    update_size: i64 = 0i64
+    update_sha: str = ""
+    update_pct: i64 = 0i64
+    update_err_code: str = ""
+    update_skip_tag: str = ""
+    update_manual: bool = false
+    update_install_after: bool = false
+    update_check_req: bool = false
+    update_fetch_req: bool = false
+    update_install_req: bool = false
+    update_cancel_req: bool = false
+    update_auto_ms: i64 = 0i64
+    update_poll_ms: i64 = 0i64
+    update_poll_fails: i64 = 0i64
+    update_boot_checked: bool = false
+    helper_upd_req: bool = false
+}
+
+struct State {
+    surface: ui.android.Surface<Msg>
+    model: Model
+    dirty: bool
+}
+
+pub fn main() -> i32 {
+    0
+}
+
+// --- endpoint parsing ---
+
+priv fn digit_value(c: u8) -> Option<u64> {
+    if c >= 48u8 && c <= 57u8 { .Some(c.to_u64() - 48u64) } else { .None }
+}
+
+priv fn parse_port(s: str) -> Option<u16> {
+    if s.len() == 0u64 || s.len() > 5u64 { return .None }
+    let v = 0u64
+    for i in 0..s.len() {
+        let d = match digit_value(s.byte(i)) {
+            .Some(d) => d
+            .None => { return .None }
+        }
+        v = v * 10u64 + d
+    }
+    if v == 0u64 || v > 65535u64 { .None } else { .Some(v.to_u16()) }
+}
+
+priv fn parse_ipv4(s: str) -> Option<u32> {
+    if s.len() == 0u64 { return .None }
+    let ip = 0u32
+    let part = 0u32
+    let digits = 0u32
+    let parts = 0u32
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c >= 48u8 && c <= 57u8 {
+            part = part * 10u32 + (c.to_u32() - 48u32)
+            digits += 1u32
+            if part > 255u32 || digits > 3u32 { return .None }
+        } else if c == 46u8 {
+            if digits == 0u32 || parts >= 3u32 { return .None }
+            ip = (ip << 8u32) | part
+            part = 0u32
+            digits = 0u32
+            parts += 1u32
+        } else {
+            return .None
+        }
+    }
+    if parts != 3u32 || digits == 0u32 { return .None }
+    .Some((ip << 8u32) | part)
+}
+
+priv fn parse_host_port(host: str, port: u16) -> Option<(u32, u16)> {
+    let ip = match parse_ipv4(host) {
+        .Some(v) => v
+        .None => { return .None }
+    }
+    .Some((ip, port))
+}
+
+priv fn parse_endpoint(raw: str) -> Option<(u32, u16)> {
+    let s = raw.trim()
+    if s.len() == 0u64 { return .None }
+    if s.starts_with("http://") { return parse_endpoint(s[7..]) }
+    if s.ends_with("/") { return parse_endpoint(s[0..s.len() - 1u64]) }
+
+    let colon = loop (i: u64 = 0u64) {
+        if i >= s.len() { break Option<u64>.None }
+        if s.byte(i) == 58u8 { break Option<u64>.Some(i) }
+        continue(i + 1u64)
+    }
+    match colon {
+        .Some(at) => {
+            if at == 0u64 || at + 1u64 >= s.len() { return .None }
+            let port = match parse_port(s[at + 1u64..]) {
+                .Some(p) => p
+                .None => { return .None }
+            }
+            parse_host_port(s[0..at], port)
+        }
+        .None => parse_host_port(s, DEFAULT_PORT)
+    }
+}
+
+priv fn ip_text(ip: u32) -> str {
+    let a = (ip >> 24u32) & 0xFFu32
+    let b = (ip >> 16u32) & 0xFFu32
+    let c = (ip >> 8u32) & 0xFFu32
+    let d = ip & 0xFFu32
+    "${a}.${b}.${c}.${d}"
+}
+
+priv fn endpoint_text(ip: u32, port: u16) -> str {
+    "${ip_text(ip)}:${port}"
+}
+
+priv fn valid_token(s: str) -> bool {
+    if s.len() == 0u64 || s.len() > 128u64 { return false }
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        let ok = (c >= 48u8 && c <= 57u8)
+            || (c >= 65u8 && c <= 90u8)
+            || (c >= 97u8 && c <= 122u8)
+            || c == 45u8 || c == 95u8
+        if !ok { return false }
+    }
+    true
+}
+
+// --- HTTP reply parsing ---
+
+priv fn first_line_end(b: [u8], n: u64) -> u64 {
+    loop (i: u64 = 0u64) {
+        if i >= n { break n }
+        let c = b[i]
+        if c == 13u8 || c == 10u8 { break i }
+        continue(i + 1u64)
+    }
+}
+
+priv fn body_offset(b: [u8], n: u64) -> u64 {
+    loop (i: u64 = 0u64) {
+        if i + 4u64 > n { break n }
+        if b[i] == 13u8 && b[i + 1u64] == 10u8 && b[i + 2u64] == 13u8 && b[i + 3u64] == 10u8 {
+            break i + 4u64
+        }
+        continue(i + 1u64)
+    }
+}
+
+priv fn ascii_only(b: [u8]) -> str {
+    let out = std.bytes.Bytes.new()
+    for c in b {
+        out.push_byte(if c >= 32u8 && c < 127u8 { c } else { 63u8 })
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn parse_status_code(line: str) -> Option<u16> {
+    let at = 0u64
+    while at < line.len() && line.byte(at) != 32u8 { at += 1u64 }
+    while at < line.len() && line.byte(at) == 32u8 { at += 1u64 }
+    if at + 3u64 > line.len() { return .None }
+    let d0 = match digit_value(line.byte(at)) { .Some(d) => d, .None => { return .None } }
+    let d1 = match digit_value(line.byte(at + 1u64)) { .Some(d) => d, .None => { return .None } }
+    let d2 = match digit_value(line.byte(at + 2u64)) { .Some(d) => d, .None => { return .None } }
+    let code = (d0 * 100u64 + d1 * 10u64 + d2).to_u16()
+    if at + 3u64 < line.len() && line.byte(at + 3u64) != 32u8 { return .None }
+    .Some(code)
+}
+
+priv fn interpret_reply(raw: [u8]) -> CheckResult {
+    if raw.len() == 0u64 { return CheckResult { outcome: .Offline } }
+    let line = ascii_only(raw[0..first_line_end(raw, raw.len())]).trim()
+    let code = match parse_status_code(line) {
+        .Some(c) => c
+        .None => { return CheckResult { outcome: .BadResponse } }
+    }
+    if code == 401u16 { return CheckResult { outcome: .Unauthorized } }
+    if code != 200u16 { return CheckResult { outcome: .HttpError { code } } }
+    let at = body_offset(raw, raw.len())
+    if at >= raw.len() { return CheckResult { outcome: .BadResponse } }
+    let body = std.text.from_utf8_lossy(raw[at..raw.len()])
+    let reply = match try std.json.decode<DashReply>(body) {
+        .Ok(r) => r
+        .Err(_) => { return CheckResult { outcome: .BadResponse } }
+    }
+    if !reply.ok || reply.helper.id.len() == 0u64 || reply.helper.version.len() == 0u64 {
+        return CheckResult { outcome: .BadResponse }
+    }
+    let title = match reply.console.title {
+        .Some(t) => t.clone()
+        .None => ""
+    }
+    let mem_present = false
+    let mem_free_mb = 0i64
+    let mem_total_mb = 0i64
+    match reply.console.memory {
+        .Some(m) => { mem_present = true; mem_free_mb = m.free_mb; mem_total_mb = m.total_mb }
+        .None => {}
+    }
+    let temps_present = false
+    let temp_cpu = 0i64
+    let temp_gpu = 0i64
+    let temp_mem = 0i64
+    let temp_case = 0i64
+    match reply.console.temps {
+        .Some(t) => {
+            temps_present = true
+            temp_cpu = t.cpu
+            temp_gpu = t.gpu
+            temp_mem = t.mem
+            temp_case = t.case
+        }
+        .None => {}
+    }
+    let queue_total = 0i64
+    let queue_waiting = 0i64
+    let queue_downloading = 0i64
+    let queue_xbox = 0i64
+    let queue_ready = 0i64
+    let queue_missing = 0i64
+    let queue_failed = 0i64
+    let qcur_present = false
+    let qcur_name = ""
+    let qcur_size = 0i64
+    let qcur_have = 0i64
+    let qcur_state = ""
+    match reply.queue {
+        .Some(q) => {
+            queue_total = q.total
+            queue_waiting = q.waiting
+            queue_downloading = q.downloading
+            queue_xbox = q.xbox
+            queue_ready = q.ready
+            queue_missing = q.missing
+            queue_failed = q.failed
+            match q.current {
+                .Some(j) => {
+                    qcur_present = true
+                    qcur_name = j.name.clone()
+                    qcur_size = j.size
+                    qcur_have = j.have
+                    qcur_state = j.state.clone()
+                }
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    CheckResult {
+        outcome: .Ok
+        helper_id: reply.helper.id.clone()
+        helper_version: reply.helper.version.clone()
+        helper_protocol: reply.helper.protocol
+        console_paired: reply.console.paired
+        console_connected: reply.console.connected
+        console_address: reply.console.address.clone()
+        console_version: reply.console.version.clone()
+        console_protocol: reply.console.protocol
+        console_title: title
+        mem_present: mem_present
+        mem_free_mb: mem_free_mb
+        mem_total_mb: mem_total_mb
+        temps_present: temps_present
+        temp_cpu: temp_cpu
+        temp_gpu: temp_gpu
+        temp_mem: temp_mem
+        temp_case: temp_case
+        queue_total: queue_total
+        queue_waiting: queue_waiting
+        queue_downloading: queue_downloading
+        queue_xbox: queue_xbox
+        queue_ready: queue_ready
+        queue_missing: queue_missing
+        queue_failed: queue_failed
+        qcur_present: qcur_present
+        qcur_name: qcur_name
+        qcur_size: qcur_size
+        qcur_have: qcur_have
+        qcur_state: qcur_state
+        keys_saved: reply.keys_saved
+    }
+}
+
+// --- helper client over LAN HTTP/1.0 ---
+
+priv fn tcp_get(ip: u32, port: u16, target: str) -> Option<std.bytes.Bytes> needs { std.os.Libc } {
+    let timeout = std.os.Timespec { sec: 2i64, nsec: 0i64 }
+    let fd = match try std.os.tcp_connect(ip, port, .Some(timeout)) {
+        .Ok(fd) => fd
+        .Err(_) => { return .None }
+    }
+    let host = endpoint_text(ip, port)
+    let req = std.bytes.of_str("GET ${target} HTTP/1.0\r\nHost: ${host}\r\nConnection: close\r\n\r\n")
+    let _ = std.os.send_all(fd, req.view_of()) ?? ()
+    let reply = std.bytes.Bytes.new()
+    let total = loop (n: u64 = 0u64) {
+        if n >= MAX_REPLY_BYTES { break n }
+        let ready = std.os.term_poll(fd.borrow().raw_fd(), std.os.POLLIN, 2000i32)
+        if ready <= 0 { break n }
+        let tmp: [u8; 256] = [0u8; 256]
+        let got = std.os.recv(fd, mut tmp) ?? 0u64
+        if got == 0u64 { break n }
+        reply.push_bytes(tmp[0..got])
+        continue(n + got)
+    }
+    std.os.close(move fd) ?? ()
+    if total == 0u64 { .None } else { .Some(move reply) }
+}
+
+priv fn check_helper(host: str, token: str) -> CheckResult needs { std.os.Libc } {
+    let (ip, port) = match parse_endpoint(host) {
+        .Some(v) => v
+        .None => { return CheckResult { outcome: .BadAddress } }
+    }
+    let tok = token.trim()
+    if !valid_token(tok) { return CheckResult { outcome: .BadToken } }
+    let endpoint = endpoint_text(ip, port)
+    let target = "/api/dash/status?k=${tok}"
+    let reply = match tcp_get(ip, port, target) {
+        .Some(b) => b
+        .None => { return CheckResult { outcome: .Offline, endpoint: endpoint } }
+    }
+    let res = interpret_reply(reply.view_of())
+    res.endpoint = move endpoint
+    res
+}
+
+priv fn apply_result(mut s: Model, res: CheckResult) {
+    let prev_hs = s.helper_state.clone()
+    s.helper_id = res.helper_id.clone()
+    s.helper_version = res.helper_version.clone()
+    s.helper_protocol = res.helper_protocol
+    s.console_ip = res.console_address.clone()
+    s.console_ver = res.console_version.clone()
+    s.console_proto = res.console_protocol
+    s.console_title = res.console_title.clone()
+    s.mem_present = res.mem_present
+    s.mem_free_mb = res.mem_free_mb
+    s.mem_total_mb = res.mem_total_mb
+    s.temps_present = res.temps_present
+    s.temp_cpu = res.temp_cpu
+    s.temp_gpu = res.temp_gpu
+    s.temp_mem = res.temp_mem
+    s.temp_case = res.temp_case
+    s.queue_total = res.queue_total
+    s.queue_waiting = res.queue_waiting
+    s.queue_downloading = res.queue_downloading
+    s.queue_xbox = res.queue_xbox
+    s.queue_ready = res.queue_ready
+    s.queue_missing = res.queue_missing
+    s.queue_failed = res.queue_failed
+    s.qcur_present = res.qcur_present
+    s.qcur_name = res.qcur_name.clone()
+    s.qcur_size = res.qcur_size
+    s.qcur_have = res.qcur_have
+    s.qcur_state = res.qcur_state.clone()
+    if res.keys_saved { s.store_keys_saved = true }
+    match res.outcome {
+        .Ok => {
+            s.helper_state = H_ONLINE
+            if res.console_connected {
+                s.console_state = C_ONLINE
+            } else if res.console_paired {
+                s.console_state = C_IDLE
+            } else {
+                s.console_state = C_UNPAIRED
+            }
+        }
+        .BadAddress => {
+            s.helper_state = H_BAD_ADDRESS
+            s.console_state = C_UNKNOWN
+        }
+        .BadToken => {
+            s.helper_state = H_BAD_TOKEN
+            s.console_state = C_UNKNOWN
+        }
+        .Offline => {
+            s.helper_state = H_OFFLINE
+            s.console_state = C_UNKNOWN
+        }
+        .Unauthorized => {
+            s.helper_state = H_UNAUTHORIZED
+            s.console_state = C_UNKNOWN
+        }
+        .BadResponse => {
+            s.helper_state = H_BAD_REPLY
+            s.console_state = C_UNKNOWN
+        }
+        .HttpError { code } => {
+            s.helper_state = H_HTTP_ERROR
+            s.http_err_code = code.to_i64()
+            s.console_state = C_UNKNOWN
+        }
+    }
+    if s.helper_state != prev_hs { s.conn_fx_ms = 0i64 }
+    refresh_helper_detail(mut s)
+    s.console_detail = compute_console_detail(s)
+}
+
+priv fn load_fonts(handle: u64) -> bool needs { ui.WindowHost } {
+    // Binding is idempotent per process (an already-bound slot returns false,
+    // which is fine when an Activity recreates). Never rebind a live slot.
+    let _ = ui.android.font(handle, F_REG, "fonts/Inter.ttf", 430u16, false)
+    let _ = ui.android.font(handle, F_MED, "fonts/Inter.ttf", 560u16, false)
+    let _ = ui.android.font(handle, F_SEMI, "fonts/Inter.ttf", 660u16, false)
+    let _ = ui.android.font(handle, F_BOLD, "fonts/Inter.ttf", 780u16, false)
+    let _ = ui.android.font(handle, F_DISPLAY, "fonts/SpaceGrotesk-Bold.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_DISPLAY_REG, "fonts/SpaceGrotesk-Regular.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_ICON, "fonts/Phosphor.ttf", 0u16, false)
+    true
+}
+
+// Native Android input needs stable field ids; the connection card sits under page/conn_card.
+priv fn host_field_id() -> ui.Id { ed_field_id(ED_HOST) }
+priv fn token_field_id() -> ui.Id { ed_field_id(ED_TOKEN) }
+
+priv fn new_editor(initial: str, placeholder: str) -> ui.android.Editor {
+    ui.android.Editor {
+        value: initial.clone()
+        placeholder: placeholder.clone()
+        keyboard: .Plain
+        action: .Done
+        size: 15.0
+        height: 46.0
+        rgb: 0xffffffffu32
+        hint_rgb: 0x8f8f8fu32
+    }
+}
+
+fn new_typed_editor(initial: str, placeholder: str, kb: ui.android.Keyboard, act: ui.android.ReturnKey) -> ui.android.Editor {
+    ui.android.Editor {
+        value: initial.clone()
+        placeholder: placeholder.clone()
+        keyboard: kb
+        action: act
+        size: 15.0
+        height: 46.0
+        rgb: 0xf5f5f5u32
+        hint_rgb: 0x8e8e8eu32
+        face: F_REG
+    }
+}
+
+fn new_search_editor(placeholder: str) -> ui.android.Editor {
+    new_typed_editor("", placeholder, .Text, .Search)
+}
+
+// --- screen ---
+
+fn helper_label(lang: str, state: str) -> str {
+    if state == H_ONLINE { tr(lang, "hlp_online") }
+    else if state == H_CHECKING { tr(lang, "hlp_checking") }
+    else if state == H_OFFLINE { tr(lang, "hlp_offline") }
+    else if state == H_UNAUTHORIZED { tr(lang, "hlp_unauth") }
+    else if state == H_BAD_ADDRESS { tr(lang, "hlp_bad_addr") }
+    else if state == H_BAD_TOKEN { tr(lang, "hlp_bad_tok") }
+    else if state == H_BAD_REPLY { tr(lang, "hlp_bad_reply") }
+    else if state == H_HTTP_ERROR { tr(lang, "hlp_http_err") }
+    else { tr(lang, "hlp_unchecked") }
+}
+
+priv fn helper_color(state: str) -> u32 {
+    if state == H_ONLINE { CLR_GREEN_TEXT }
+    else if state == H_IDLE || state == H_CHECKING { CLR_MUTED }
+    else { CLR_ERROR }
+}
+
+fn console_label(lang: str, state: str) -> str {
+    if state == C_ONLINE { "Online" }
+    else if state == C_IDLE { tr(lang, "con_idle") }
+    else if state == C_UNPAIRED { tr(lang, "con_unpaired") }
+    else { tr(lang, "con_unknown") }
+}
+
+priv fn console_color(state: str) -> u32 {
+    if state == C_ONLINE { CLR_GREEN_TEXT }
+    else if state == C_IDLE { CLR_WARN }
+    else { CLR_MUTED }
+}
+
+priv fn push_part(out: str, label: str, n: i64) -> str {
+    if n <= 0i64 { return out.clone() }
+    let part = "${label}: ${n}"
+    if out.len() == 0u64 { return part }
+    "${out} · ${part}"
+}
+
+priv fn queue_summary(s: Model) -> str {
+    let out = ""
+    out = push_part(out, tr(s.lang, "sum_downloading"), s.queue_downloading)
+    out = push_part(out, tr(s.lang, "sum_xbox"), s.queue_xbox)
+    out = push_part(out, tr(s.lang, "sum_waiting"), s.queue_waiting)
+    out = push_part(out, tr(s.lang, "tile_ready"), s.queue_ready)
+    out = push_part(out, tr(s.lang, "job_failed"), s.queue_failed)
+    out = push_part(out, tr(s.lang, "sum_missing"), s.queue_missing)
+    out
+}
+
+priv fn queue_pct(size: i64, have: i64) -> i64 {
+    if size <= 0i64 || have <= 0i64 { return 0i64 }
+    let p = have * 100i64 / size
+    if p > 100i64 { 100i64 } else { p }
+}
+
+priv fn fmt_mb(bytes: i64) -> str {
+    if bytes <= 0i64 { return "0 MB" }
+    let mb = (bytes + 1048575i64) / 1048576i64
+    if mb >= 1024i64 {
+        let gb = mb / 1024i64
+        let tenths = (mb % 1024i64) * 10i64 / 1024i64
+        "${gb}.${tenths} GB"
+    } else {
+        "${mb} MB"
+    }
+}
+
+priv fn temp_part(out: str, label: str, c: i64) -> str {
+    if c <= 0i64 { return out.clone() }
+    let part = "${label} ${c}°C"
+    if out.len() == 0u64 { return part }
+    "${out} · ${part}"
+}
+
+// Known sensors in fixed order; unknown ones are skipped.
+priv fn temps_display(s: Model) -> str {
+    let out = ""
+    out = temp_part(out, "CPU", s.temp_cpu)
+    out = temp_part(out, "GPU", s.temp_gpu)
+    out = temp_part(out, tr(s.lang, "temp_mem"), s.temp_mem)
+    out = temp_part(out, tr(s.lang, "temp_case"), s.temp_case)
+    out
+}
+
+priv fn temp_row_st(col: u32, green: ui.StyleId, warn: ui.StyleId, danger: ui.StyleId) -> ui.StyleId {
+    if col == CLR_ERROR { danger } else if col == CLR_WARN { warn } else { green }
+}
+
+priv fn row_temp_color(c: i64) -> u32 {
+    if c >= 85i64 { CLR_ERROR }
+    else if c >= 75i64 { CLR_WARN }
+    else { CLR_GREEN_TEXT }
+}
+
+priv fn max_temp(s: Model) -> i64 {
+    let m = 0i64
+    if s.temp_cpu > m { m = s.temp_cpu }
+    if s.temp_gpu > m { m = s.temp_gpu }
+    if s.temp_mem > m { m = s.temp_mem }
+    if s.temp_case > m { m = s.temp_case }
+    m
+}
+
+priv fn temp_color(s: Model) -> u32 {
+    let hot = max_temp(s)
+    if hot >= 85i64 { CLR_ERROR }
+    else if hot >= 75i64 { CLR_WARN }
+    else { CLR_GREEN_TEXT }
+}
+
+// --- startup animation ---
+
+priv fn intro_seg(p: f32, a: f32, b: f32) -> f32 {
+    ui.clamp01((p - a) / (b - a))
+}
+
+priv fn intro_ease_out(t: f32) -> f32 {
+    let u = 1.0 - t
+    1.0 - u * u * u
+}
+
+priv fn intro_ease_in_out(t: f32) -> f32 {
+    if t < 0.5 {
+        4.0 * t * t * t
+    } else {
+        let u = -2.0 * t + 2.0
+        1.0 - u * u * u * 0.5
+    }
+}
+
+priv fn intro_lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+priv fn intro_elapsed_ms(now_ns: u64, started_ns: u64) -> u64 {
+    if now_ns > started_ns { (now_ns - started_ns) / 1000000u64 } else { 0u64 }
+}
+
+priv fn intro_fade_start_ms() -> u64 {
+    INTRO_BOUNCE_MS + INTRO_RESOLVE_MS + INTRO_HOLD_MS
+}
+
+priv fn intro_total_ms() -> u64 {
+    intro_fade_start_ms() + INTRO_FADE_MS
+}
+
+priv fn intro_fading(elapsed_ms: u64) -> bool {
+    elapsed_ms >= intro_fade_start_ms()
+}
+
+priv fn intro_running(s: Model) -> bool {
+    if s.intro_done { return false }
+    if !s.intro_started && s.intro_splash_api { return false }
+    s.intro_elapsed_ms < intro_total_ms()
+}
+
+priv fn intro_visible(s: Model) -> bool {
+    !s.intro_done
+}
+
+priv fn intro_begin(mut s: Model, now_ns: u64) {
+    if s.intro_done || s.intro_started { return }
+    s.intro_started = true
+    s.intro_elapsed_ms = 0u64
+    s.intro_last_ns = now_ns
+}
+
+// Accumulate clamped frame deltas, not wall-clock deltas, so a slow frame or
+// backgrounding never skips a phase of the animation.
+priv fn intro_advance(mut s: Model, now_ns: u64, is_tick: bool, reduce_motion: bool) {
+    if reduce_motion {
+        s.intro_done = true
+        s.intro_elapsed_ms = intro_total_ms()
+        return
+    }
+    if s.intro_done { return }
+    if !s.intro_started {
+        if s.intro_splash_api || !is_tick { return }
+        intro_begin(mut s, now_ns)
+        return
+    }
+    if !is_tick { return }
+    if s.intro_last_ns == 0u64 || now_ns <= s.intro_last_ns {
+        s.intro_last_ns = now_ns
+        return
+    }
+    let dt_ms = std.num.min<u64>((now_ns - s.intro_last_ns) / 1000000u64, 50u64)
+    s.intro_last_ns = now_ns
+    s.intro_elapsed_ms = s.intro_elapsed_ms + dt_ms
+    if s.intro_elapsed_ms >= intro_total_ms() {
+        s.intro_elapsed_ms = intro_total_ms()
+        s.intro_done = true
+    }
+}
+
+priv fn intro_alpha_ms(elapsed_ms: u64) -> f32 {
+    if elapsed_ms <= intro_fade_start_ms() {
+        return 1.0
+    }
+    if elapsed_ms >= intro_total_ms() {
+        return 0.0
+    }
+    let f = (elapsed_ms - intro_fade_start_ms()).to_f32() / INTRO_FADE_MS.to_f32()
+    1.0 - intro_ease_in_out(ui.clamp01(f))
+}
+
+priv fn intro_bounce_state(ph: f32) -> (f32, f32) {
+    let h = std.f32.sin(ph * PI_F32)
+    let floor_dist = if ph < 0.5 { ph } else { 1.0 - ph }
+    let squash = if floor_dist < 0.08 { 1.0 - (1.0 - floor_dist / 0.08) * 0.35 } else { 1.0 }
+    (h, squash)
+}
+
+priv fn intro_scale(w: f32, h: f32) -> f32 {
+    let kw = w / 760.0
+    let kh = h / 1080.0
+    let k = if kw < kh { kw } else { kh }
+    if k > 0.0 { k } else { 1.0 }
+}
+
+priv fn intro_white() -> ui.Color { ui.Color.from_rgb(0xf4f4f2u32, 1.0) }
+priv fn intro_green() -> ui.Color { ui.Color.from_rgb(0x9bd88fu32, 1.0) }
+
+// Wordmark placement centred on the actual measured text width, with the ring
+// acting as the O, matching Wordmark.h's spacing and vertical metrics.
+@derive(Copy)
+priv struct IntroGeom {
+    k: f32
+    size_pt: f32
+    lcx: f32
+    lcy: f32
+    clip_x: f32
+    text_x: f32
+    text_top: f32
+    text_w: f32
+}
+
+priv fn intro_geom(w: f32, h: f32, text_w: f32, size_pt: f32) -> IntroGeom {
+    let k = size_pt / 118.0
+    let ring_outer = (LOGO_RING_R + LOGO_RING_STROKE * 0.5) * k
+    let gap = 20.76 * k
+    let total_w = ring_outer * 2.0 + gap + text_w
+    // Compensate trailing advance bearing of "h" so visible ink centers on w/2.
+    let optical_nudge = size_pt * 0.036
+    let left = w * 0.5 - total_w * 0.5 + optical_nudge
+    let lcx = left + ring_outer
+    let lcy = h * 0.5 - 12.0
+    let clip_x = lcx + ring_outer
+    let text_x = lcx + ring_outer + gap
+    let text_top = lcy - size_pt * 0.625
+    IntroGeom {
+        k,
+        size_pt,
+        lcx,
+        lcy,
+        clip_x,
+        text_x,
+        text_top,
+        text_w,
+    }
+}
+
+// A rounded capsule from (x, y) with half-extents rx, ry.
+fn intro_capsule(mut c: ui.canvas.Ctx, x: f32, y: f32, rx: f32, ry: f32, ink: ui.Color) {
+    if !(rx > 0.0) || !(ry > 0.0) { return }
+    if rx >= ry {
+        let half = rx - ry
+        let d = if half < 0.01 { 0.01 } else { half }
+        let st = ui.canvas.StrokeStyle { width: ry * 2.0, ink, caps: ui.CAP_ROUND }
+        ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(x - d, y), ui.canvas.Pt.new(x + d, y), st)
+    } else {
+        let half = ry - rx
+        let d = if half < 0.01 { 0.01 } else { half }
+        let st = ui.canvas.StrokeStyle { width: rx * 2.0, ink, caps: ui.CAP_ROUND }
+        ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(x, y - d), ui.canvas.Pt.new(x, y + d), st)
+    }
+}
+
+// Soft elliptical ground shadow: one smooth Gouraud fan, no hard ring edge.
+priv fn draw_soft_shadow(mut c: ui.canvas.Ctx, cx: f32, cy: f32, rx: f32, ry: f32, alpha: f32) {
+    if !(rx > 0.0) || !(ry > 0.0) || !(alpha > 0.0) { return }
+    let segs: u64 = 20u64
+    let inner = ui.Color.from_rgb(0x000000u32, alpha)
+    let outer = ui.Color.from_rgb(0x000000u32, 0.0)
+    let center = ui.canvas.Pt.new(cx, cy)
+    for i in 0..segs {
+        let a0 = (i.to_f32() / segs.to_f32()) * TAU_F32
+        let a1 = ((i + 1u64).to_f32() / segs.to_f32()) * TAU_F32
+        let p0 = ui.canvas.Pt.new(cx + std.f32.cos(a0) * rx, cy + std.f32.sin(a0) * ry)
+        let p1 = ui.canvas.Pt.new(cx + std.f32.cos(a1) * rx, cy + std.f32.sin(a1) * ry)
+        ui.canvas.Ctx.tri(mut c, center, p0, p1, inner, outer, outer, 0u32)
+    }
+}
+
+fn draw_intro_ring(mut c: ui.canvas.Ctx, cx: f32, cy: f32, k: f32, ring: f32, arc: f32) {
+    let center = ui.canvas.Pt.new(cx, cy)
+    if ring > 0.0 {
+        let st = ui.canvas.StrokeStyle { width: LOGO_RING_STROKE * k, ink: intro_white(), caps: ui.CAP_ROUND }
+        let a0 = TOP_ANGLE_F32 + LOGO_RING_START * TAU_F32
+        let a1 = a0 + LOGO_RING_SWEEP * ring * TAU_F32
+        ui.canvas.Ctx.arc(mut c, center, LOGO_RING_R * k, a0, a1, st)
+    }
+    if arc > 0.0 {
+        let st = ui.canvas.StrokeStyle { width: LOGO_ARC_STROKE * k, ink: intro_green(), caps: ui.CAP_ROUND }
+        let a0 = TOP_ANGLE_F32 + (LOGO_ARC_START + LOGO_ARC_SWEEP * (1.0 - arc) * 0.5) * TAU_F32
+        let a1 = a0 + LOGO_ARC_SWEEP * arc * TAU_F32
+        ui.canvas.Ctx.arc(mut c, center, LOGO_ARC_R * k, a0, a1, st)
+    }
+}
+
+// Draws only the mark (ring, arc, dot and ground shadow) on a transparent
+// canvas; background gradient and wordmark are native GPU/text nodes.
+priv fn draw_intro_mark(mut c: ui.canvas.Ctx, w: f32, h: f32, g: IntroGeom, elapsed_ms: u64, alpha: f32) {
+    c.set_alpha(alpha)
+    let k = g.k
+    let scx = w * 0.5
+    let scy = g.lcy
+
+    if elapsed_ms < INTRO_BOUNCE_MS {
+        let ph = (elapsed_ms % INTRO_BOUNCE_CYCLE_MS).to_f32() / INTRO_BOUNCE_CYCLE_MS.to_f32()
+        let (bh, squash) = intro_bounce_state(ph)
+        let r = 22.0 * k
+        let y = scy + 40.0 * k - bh * 110.0 * k
+        draw_soft_shadow(mut c, scx, scy + 62.0 * k, (30.0 - 14.0 * bh) * k, (7.5 - 4.0 * bh) * k, 0.42)
+        intro_capsule(mut c, scx, y, r / squash, r * squash, intro_green())
+        return
+    }
+
+    let since = elapsed_ms - INTRO_BOUNCE_MS
+    if since < INTRO_RESOLVE_MS {
+        let p = since.to_f32() / INTRO_RESOLVE_MS.to_f32()
+        let drop = intro_ease_in_out(intro_seg(p, 0.0, 0.2))
+        let ring = intro_ease_in_out(intro_seg(p, 0.16, 0.62))
+        let arc = intro_ease_out(intro_seg(p, 0.55, 0.75))
+
+        draw_intro_ring(mut c, g.lcx, g.lcy, k, ring, arc)
+
+        // End of bounce at ph=0 is squashed on the floor; relax squash into a
+        // circle smoothly during the first part of the hop so nothing pops.
+        let sq = intro_lerp(0.65, 1.0, intro_ease_out(intro_seg(p, 0.0, 0.15)))
+        let dx = intro_lerp(scx, g.lcx, drop)
+        let dy = intro_lerp(scy + 40.0 * k, g.lcy, drop) - std.f32.sin(drop * PI_F32) * 50.0 * k
+        let dr = intro_lerp(22.0 * k, LOGO_DOT_R * k, drop)
+        intro_capsule(mut c, dx, dy, dr / sq, dr * sq, intro_green())
+        return
+    }
+
+    draw_intro_ring(mut c, g.lcx, g.lcy, k, 1.0, 1.0)
+    intro_capsule(mut c, g.lcx, g.lcy, LOGO_DOT_R * k, LOGO_DOT_R * k, intro_green())
+}
+
+impl ui.App<Msg> for Model {
+    fn draw(s: Model, mut v: ui.View<Msg>) {
+        let vp = v.vp()
+        let intro_vis = intro_visible(s)
+        let intro_ms = s.intro_elapsed_ms
+        let intro_fa = intro_alpha_ms(intro_ms)
+        let intro_size = std.num.min<f32>(vp.w * 0.158, 66.0)
+        let raw_tw = v.measure_text("mniDash", ui.Font.sized(intro_size, F_DISPLAY))
+        let ig = intro_geom(vp.w, vp.h, raw_tw, intro_size)
+        let shell_st = v.style(ui.Style { bg: .Some(tc(TC_BG)) })
+        let clear_st = v.style(ui.Style.plain())
+
+        let intro_bg_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.from_rgb(0x161616u32, intro_fa)) })
+        let intro_clip_st = v.style(ui.Style { overlay: true, blocks_input: false, clip_children: true })
+        let intro_off_st = v.style(ui.Style { overlay: true, blocks_input: false })
+        let intro_word_st = v.style(ui.Style {
+            font: ui.Font { size_pt: ig.size_pt, scale: ig.size_pt / 13.0, face: F_DISPLAY, explicit_face: true }
+            color: .Some(ui.Color.from_rgb(0xf4f4f2u32, 1.0))
+            text_trim: ui.TextTrim.Cap
+            opacity: intro_fa
+        })
+        let intro_mark_st = v.style(ui.Style { overlay: true, blocks_input: false })
+
+        v.stack("root", ui.Box { w: .Fill, h: .Fill, style: shell_st }) { mut v =>
+            v.col("app", ui.Box { w: .Fill, h: .Fill, style: clear_st }) { mut v =>
+                v.col("screen", ui.Box { w: .Fill, h: .Fill, style: clear_st }) { mut v =>
+                    if !s.onboarded {
+                        draw_onboarding(s, mut v)
+                    } else if s.settings_open {
+                        draw_settings_screen(s, mut v)
+                    } else if s.tab == 0u64 {
+                        draw_home_screen(s, mut v)
+                    } else if s.tab == 1u64 {
+                        draw_store_screen(s, mut v)
+                    } else if s.tab == 2u64 {
+                        draw_queue_screen(s, mut v)
+                    } else if s.tab == 3u64 {
+                        draw_games_screen(s, mut v)
+                    } else {
+                        draw_files_screen(s, mut v)
+                    }
+                }
+                if !s.settings_open && s.onboarded {
+                    uc_bottom_nav(s, mut v)
+                }
+            }
+
+            // Modals are mounted directly under root so their field FQNs stay constant.
+            if s.modal == "keys" {
+                draw_keys_modal(s, mut v)
+            } else if s.modal == "mkdir" {
+                draw_mkdir_modal(s, mut v)
+            } else if s.modal == "rename" {
+                draw_rename_modal(s, mut v)
+            } else if s.modal == "file" {
+                draw_file_modal(s, mut v)
+            } else if s.modal == "delete" || s.modal == "job_remove" {
+                draw_confirm_modal(s, mut v)
+            }
+
+            uc_xfer_overlay(s, mut v)
+            uc_toast_overlay(s, mut v)
+            uc_success_overlay(s, mut v)
+
+            if intro_vis {
+                v.rect("intro_bg", ui.Box { w: .Fill, h: .Fill, style: intro_bg_st })
+                let word_p = if intro_ms < INTRO_BOUNCE_MS + INTRO_RESOLVE_MS * 66u64 / 100u64 { 0.0 } else if intro_ms >= INTRO_BOUNCE_MS + INTRO_RESOLVE_MS { 1.0 } else { intro_seg((intro_ms - INTRO_BOUNCE_MS).to_f32() / INTRO_RESOLVE_MS.to_f32(), 0.66, 1.0) }
+                let word_e = intro_ease_out(word_p)
+                if word_e > 0.0 {
+                    let gap = ig.text_x - ig.clip_x
+                    let reveal_w = (gap + ig.text_w + 20.0 * ig.k) * word_e
+                    v.col("intro_word_pos", ui.Box { w: .Fill, h: .Hug, style: intro_off_st, pad: ui.Insets { left: ig.clip_x, top: ig.text_top, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                        v.col("intro_word_clip", ui.Box { w: .Fixed { pt: reveal_w }, h: .Fixed { pt: ig.size_pt * 1.6 }, style: intro_clip_st }) { mut v =>
+                            v.col("intro_word_off", ui.Box { w: .Hug, h: .Hug, style: intro_off_st, pad: ui.Insets { left: gap, top: 0.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                                v.text("intro_word", "mniDash", intro_word_st)
+                            }
+                        }
+                    }
+                }
+                v.canvas_styled("intro", ui.Size { w: vp.w, h: vp.h }, intro_mark_st, |mut c, _| {
+                    draw_intro_mark(mut c, vp.w, vp.h, ig, intro_ms, intro_fa)
+                })
+            }
+        }
+    }
+
+    fn on(mut s: Model, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        let prev_modal = s.modal.clone()
+        let prev_tab = s.tab
+        let prev_set = s.settings_open
+        let prev_step = s.onboard_step
+        let prev_man = s.settings_from_wizard
+        app_on_message(mut s, msg)
+        if s.modal != prev_modal || s.tab != prev_tab || s.settings_open != prev_set || s.onboard_step != prev_step || s.settings_from_wizard != prev_man {
+            cmds.focus(ui.Id.none())
+        }
+    }
+}
+
+priv fn present(mut st: State, handle: u64) -> bool needs { ui.WindowHost } {
+    st.surface.step(st.model, handle)
+    let focused = st.surface.inner.window.focused()
+    let overlaid = ed_overlay_focused(mut st.surface, focused)
+    st.surface.show(handle)
+    overlaid
+}
+
+priv fn receive_editor(mut s: Model, ev: ui.engine.HostEvent, text: [u8]) -> bool {
+    ed_receive_all(mut s, ev, text)
+}
+
+// --- Android host ABI (BloodView / JNI) ---
+
+extern service Bridge {
+    fn register(vm: u64) -> i32 = "blood_android_register_view";
+}
+
+@export("JNI_OnLoad")
+pub fn load(vm: u64, reserved: u64) -> i32 needs { Bridge, DashBridgeUI } {
+    let _ = reserved
+    let _ = DashBridgeUI.init_vm(vm)
+    Bridge.register(vm)
+}
+
+@export("blood_android_open")
+pub fn android_open(_snapshot: [u8]) -> u64 {
+    let surface = ui.android.Surface.new<Msg>(256u64, .Dark)
+    surface.inner.window.prefer(.Instant)
+    let m_init = Model {
+        host_ed: new_editor("", "192.168.1.10:36061")
+        token_ed: new_editor("", "Token from dash_token")
+        store_q_ed: new_search_editor("Search games…")
+        games_q_ed: new_search_editor("Filter games…")
+        keys_access_ed: new_typed_editor("", "Access key", .Plain, .Next)
+        keys_secret_ed: new_typed_editor("", "Secret key", .Password, .Done)
+        rename_ed: new_typed_editor("", "New name", .Plain, .Done)
+        mkdir_ed: new_typed_editor("", "Folder name", .Plain, .Done)
+    }
+    tex_pool_init(mut m_init)
+    let st = State {
+        surface: move surface
+        model: move m_init
+        dirty: false
+    }
+    match std.hot.try_box_new<State>(move st) {
+        .Ok(h) => h
+        .Err(_) => 0u64
+    }
+}
+
+@export("blood_android_close")
+pub fn android_close(handle: u64) -> bool needs { DashNet } {
+    let _ = std.hot.try_with_box_mut<State, u64>(handle, |mut st| {
+        close_all_net(mut st.model)
+        1u64
+    })
+    std.hot.try_box_drop<State>(handle)
+}
+
+@export("blood_android_event")
+pub fn android_event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, reduce_motion: bool, text: [u8]) -> u32 needs { std.os.Libc, ui.WindowHost, DashNet, DashFiles, DashBridgeUI } {
+    let out = std.hot.try_with_box_mut<State, u32>(handle, |mut st| {
+        if !st.model.fonts_loaded {
+            st.model.fonts_loaded = load_fonts(handle)
+        }
+        st.model.reduce_motion = reduce_motion
+
+        if kind == ui.android.EV_EXTERNAL {
+            if a == 3 {
+                st.model.intro_splash_api = text.len() > 0u64 && text[0] != 0u8
+            } else if a == 11 {
+                intro_begin(mut st.model, now_ns)
+                st.surface.inner.window.invalidate()
+            } else if a == 21 {
+                st.model.upload_ready = true
+                st.model.upload_ready_name = std.text.from_utf8_lossy(text)
+                st.model.upload_picking = false
+                st.surface.inner.window.invalidate()
+            } else if a == 22 {
+                st.model.upload_picking = false
+                st.surface.inner.window.invalidate()
+            } else if a == 24 || a == 25 {
+                let raw = std.text.from_utf8_lossy(text)
+                apply_pair_text(mut st.model, raw)
+            } else if a == 26 {
+                let msg = std.text.from_utf8_lossy(text)
+                set_toast(mut st.model, if msg.len() > 0u64 { msg.clone() } else { tr(st.model.lang, "qr_perm_denied") }, false)
+            } else if a == 27 {
+                set_toast(mut st.model, tr(st.model.lang, "qr_no_code_img"), false)
+            } else if a == 28 {
+                set_toast(mut st.model, tr(st.model.lang, "qr_cam_err"), false)
+            } else if a == 29 {
+                let code = std.text.from_utf8_lossy(text)
+                set_toast(mut st.model, if code == "too_large" { tr(st.model.lang, "err_pick_too_large") } else { tr(st.model.lang, "err_picker_open") }, false)
+            } else if a == 32 {
+                apply_update_dl_progress(mut st.model, std.text.from_utf8_lossy(text))
+            } else if a == 33 {
+                let ucode = apply_update_dl_done(mut st.model, std.text.from_utf8_lossy(text))
+                if ucode == 1u8 || ucode == 2u8 {
+                    set_toast(mut st.model, tr1(st.model.lang, "upd_toast_ready", st.model.update_latest_name), true)
+                    if ucode == 1u8 { st.model.update_install_req = true }
+                }
+            } else if a == 34 {
+                let dcode = std.text.from_utf8_lossy(text)
+                if apply_update_dl_error(mut st.model, dcode) {
+                    set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+                }
+            } else if a == 35 {
+                apply_update_replaced(mut st.model)
+                st.model.update_check_req = true
+            }
+        }
+
+        intro_advance(mut st.model, now_ns, kind == ui.engine.EV_TICK, reduce_motion)
+
+        let ext_back = kind == ui.android.EV_EXTERNAL && a == 31
+        let skip_intro = (intro_visible(st.model) && kind == ui.engine.EV_DOWN) || (ext_back && intro_visible(st.model))
+        if skip_intro {
+            st.model.intro_done = true
+            st.model.intro_elapsed_ms = intro_total_ms()
+            st.surface.inner.window.invalidate()
+        }
+
+        let back_nav_done = skip_intro
+        let finish_app = false
+        if ext_back && !skip_intro {
+            if handle_back_nav(mut st.model) {
+                back_nav_done = true
+                // Escape into the scene clears field focus and dismisses IME after layer close.
+                let esc = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 0u32, a: 27i32, b: 0i32, t_ns: now_ns }
+                ui.android.route(mut st.surface.inner.window, mut st.model, esc)
+                st.surface.inner.window.invalidate()
+            } else {
+                finish_app = true
+            }
+        }
+
+        let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+        // Editor.receive must run before routing common events (ui.android contract).
+        let edited = if !skip_intro && !ext_back { receive_editor(mut st.model, ev, text) } else { false }
+        if !skip_intro && !ext_back {
+            ui.android.route(mut st.surface.inner.window, mut st.model, ev)
+        }
+        if edited || !st.model.fonts_loaded || kind == 2u32 || kind == 260u32 || kind == 262u32 || kind == 266u32 || kind == 1u32 {
+            st.surface.inner.window.invalidate()
+        }
+
+        let had_timer = st.model.toast_ms > 0i64 || st.model.store_dirty_q
+        let net_active = app_tick_pump(mut st, handle, now_ns, kind == ui.engine.EV_TICK)
+        let force_frame = net_active || edited || kind == ui.android.EV_EXTERNAL || back_nav_done || skip_intro || had_timer
+        if force_frame || edited {
+            st.surface.inner.window.invalidate()
+        }
+
+        let overlaid = present(mut st, handle)
+        let budget: u32 = if overlaid { 1u32 } else { 0u32 }
+        // In BloodView the host skips presenting inside event() and only paints on a
+        // Choreographer frame when REQ_WANTS_FRAME (bit 0) is set.
+        let r = var_req_base(mut st, budget, force_frame, skip_intro)
+        if finish_app { let _ = DashBridgeUI.finish_activity() }
+        r
+    })
+    out ?? 0u32
+}
+
+fn var_req_base(mut st: State, budget: u32, force_frame: bool, skip_intro: bool) -> u32 needs { ui.WindowHost } {
+    let dirty_flag = st.dirty || force_frame || skip_intro
+    let r0 = st.surface.requests(budget, dirty_flag)
+    st.dirty = false
+    let r = r0
+    if intro_visible(st.model) || force_frame {
+        r = r | 1u32
+    }
+    r
+}
+
+@export("blood_android_editor")
+pub fn android_editor(handle: u64, mut out: [u8]) -> u64 {
+    let res = std.hot.try_with_box_mut<State, Vec<u8>>(handle, |mut st| {
+        let id = st.surface.inner.window.focused()
+        let slot = slot_of_field_id(id)
+        if slot < 0i64 { return Vec.new<u8>() }
+        let probe: [u8; 1] = [0u8; 1]
+        let need = ed_write_slot(mut st.model, st.surface, slot, id, mut probe[0..0u64])
+        if need == 0u64 { return Vec.new<u8>() }
+        let buf = Vec.filled<u8>(need, 0u8)
+        let _ = ed_write_slot(mut st.model, st.surface, slot, id, mut buf.items.slice_mut(0u64, need))
+        buf
+    })
+    let packed = res ?? Vec.new<u8>()
+    ed_receive_write(packed.view_of(), mut out)
+}
+
+@export("blood_android_snapshot")
+pub fn android_snapshot(handle: u64, mut _out: [u8]) -> u64 {
+    let _ = std.hot.try_with_box<State, u64>(handle, |_st| 0u64)
+    0u64
+}
+
+// --- tests ---
+
+test "endpoint parser accepts IPv4 with optional default port and scheme" {
+    assert parse_endpoint("10.0.2.2:36061") == .Some((0x0a00_0202u32, 36061u16))
+    assert parse_endpoint("192.168.1.10") == .Some((0xc0a8_010au32, 36061u16))
+    assert parse_endpoint("  http://192.168.1.10:1234/  ") == .Some((0xc0a8_010au32, 1234u16))
+    assert parse_endpoint("127.0.0.1:1") == .Some((0x7f00_0001u32, 1u16))
+    assert parse_endpoint("") == .None
+    assert parse_endpoint("256.1.1.1:36061") == .None
+    assert parse_endpoint("1.2.3:36061") == .None
+    assert parse_endpoint("1.2.3.4.5:36061") == .None
+    assert parse_endpoint("1.2.3.4:0") == .None
+    assert parse_endpoint("1.2.3.4:70000") == .None
+    assert parse_endpoint("host:36061") == .None
+    assert parse_endpoint("1.2.3.4:abc") == .None
+}
+
+test "token validation allows generated hex and rejects request-breaking text" {
+    assert valid_token("0123456789abcdefABCDEF")
+    assert valid_token("test_token-1")
+    assert !valid_token("")
+    assert !valid_token("bad token")
+    assert !valid_token("bad\r\nInjected: 1")
+    assert !valid_token("bad?x=1")
+}
+
+test "status code is read from HTTP status line" {
+    assert parse_status_code("HTTP/1.0 200 OK") == .Some(200u16)
+    assert parse_status_code("HTTP/1.1 401 Unauthorized") == .Some(401u16)
+    assert parse_status_code("HTTP/1.1 500 Internal Server Error") == .Some(500u16)
+    assert parse_status_code("garbage") == .None
+    assert parse_status_code("HTTP/1.1 20") == .None
+}
+
+test "valid helper JSON becomes online helper and console state" {
+    let raw = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":true,\"address\":\"192.168.1.50\",\"version\":\"0.23.0\",\"protocol\":2}}"
+    let bytes = std.bytes.of_str(raw)
+    let res = interpret_reply(bytes.view_of())
+    assert res.outcome == .Ok
+    assert res.helper_id == "abcd1234" && res.helper_version == "1.2.0" && res.helper_protocol == 2u64
+    assert res.console_paired && res.console_connected
+    assert res.console_address == "192.168.1.50" && res.console_version == "0.23.0" && res.console_protocol == 2u64
+    assert res.console_title == "" && !res.mem_present && !res.temps_present
+    assert res.queue_total == 0i64 && !res.qcur_present
+}
+
+test "dashboard telemetry and queue fields parse when present" {
+    let raw = "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":true,\"address\":\"192.168.1.50\",\"version\":\"0.23.0\",\"protocol\":2,\"title\":\"Halo 3\",\"memory\":{\"free_mb\":310,\"total_mb\":512},\"temps\":{\"cpu\":58,\"gpu\":51,\"mem\":49,\"case\":41}},\"queue\":{\"total\":4,\"waiting\":1,\"downloading\":1,\"xbox\":0,\"ready\":1,\"missing\":0,\"failed\":1,\"current\":{\"name\":\"Castle Crashers\",\"item\":\"cc\",\"file\":\"cc.zip\",\"size\":209715200,\"have\":52428800,\"state\":\"downloading\"}}}"
+    let bytes = std.bytes.of_str(raw)
+    let res = interpret_reply(bytes.view_of())
+    assert res.outcome == .Ok
+    assert res.console_title == "Halo 3"
+    assert res.mem_present && res.mem_free_mb == 310i64 && res.mem_total_mb == 512i64
+    assert res.temps_present && res.temp_cpu == 58i64 && res.temp_gpu == 51i64
+    assert res.temp_mem == 49i64 && res.temp_case == 41i64
+    assert res.queue_total == 4i64 && res.queue_waiting == 1i64 && res.queue_downloading == 1i64
+    assert res.queue_xbox == 0i64 && res.queue_ready == 1i64 && res.queue_missing == 0i64 && res.queue_failed == 1i64
+    assert res.qcur_present && res.qcur_name == "Castle Crashers"
+    assert res.qcur_size == 209715200i64 && res.qcur_have == 52428800i64 && res.qcur_state == "downloading"
+    assert queue_pct(res.qcur_size, res.qcur_have) == 25i64
+    assert queue_pct(100i64, 250i64) == 100i64
+    assert queue_pct(0i64, 10i64) == 0i64
+    assert fmt_mb(209715200i64) == "200 MB"
+    assert fmt_mb(1610612736i64) == "1.5 GB"
+    let m = default_model()
+    m.lang = "pl"
+    m.temp_cpu = 58i64
+    m.temp_gpu = 51i64
+    m.temp_mem = 49i64
+    m.temp_case = 41i64
+    assert temps_display(m) == "CPU 58°C · GPU 51°C · Pamięć 49°C · Obudowa 41°C"
+    assert temp_color(m) == CLR_GREEN_TEXT
+    m.temp_case = 86i64
+    assert temps_display(m) == "CPU 58°C · GPU 51°C · Pamięć 49°C · Obudowa 86°C"
+    assert temp_color(m) == CLR_ERROR
+    m.temp_cpu = 77i64
+    m.temp_case = 0i64
+    assert temp_color(m) == CLR_WARN
+    assert temps_display(m) == "CPU 77°C · GPU 51°C · Pamięć 49°C"
+    m.temp_cpu = 0i64
+    assert temp_color(m) == CLR_GREEN_TEXT
+    assert temps_display(m) == "GPU 51°C · Pamięć 49°C"
+    assert temps_display(default_model()) == ""
+}
+
+test "queue summary and empty labels" {
+    let m = default_model()
+    m.lang = "pl"
+    assert queue_summary(m) == ""
+    m.queue_waiting = 2i64
+    m.queue_failed = 1i64
+    m.queue_downloading = 1i64
+    assert queue_summary(m) == "Pobieranie: 1 · Oczekuje: 2 · Błąd: 1"
+    m.queue_xbox = 3i64
+    m.queue_ready = 4i64
+    m.queue_missing = 5i64
+    assert queue_summary(m) == "Pobieranie: 1 · Na Xbox: 3 · Oczekuje: 2 · Gotowe: 4 · Błąd: 1 · Brak pliku: 5"
+    assert queue_pct(100i64, 50i64) == 50i64
+    assert fmt_mb(1572864i64) == "2 MB"
+    assert fmt_mb(1024i64 * 1024i64 * 1024i64) == "1.0 GB"
+    assert fmt_mb(0i64) == "0 MB"
+}
+
+fn default_model() -> Model {
+    Model {
+        host_ed: new_editor("", ""),
+        token_ed: new_editor("", ""),
+        store_q_ed: new_search_editor("Search"),
+        games_q_ed: new_search_editor("Filter"),
+        keys_access_ed: new_typed_editor("", "Access", .Plain, .Next),
+        keys_secret_ed: new_typed_editor("", "Secret", .Password, .Done),
+        rename_ed: new_typed_editor("", "Name", .Plain, .Done),
+        mkdir_ed: new_typed_editor("", "Folder", .Plain, .Done),
+        onboarded: true,
+    }
+}
+
+test "optional telemetry with zero fields still parses" {
+    let raw = "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":true,\"address\":\"192.168.1.50\",\"version\":\"0.23.0\",\"protocol\":2,\"temps\":{\"cpu\":55}},\"queue\":{\"total\":1,\"ready\":1}}"
+    let bytes = std.bytes.of_str(raw)
+    let res = interpret_reply(bytes.view_of())
+    assert res.outcome == .Ok && res.temps_present && res.temp_cpu == 55i64
+    assert res.temp_gpu == 0i64 && res.temp_mem == 0i64 && res.temp_case == 0i64
+    assert res.queue_total == 1i64 && res.queue_ready == 1i64 && res.queue_downloading == 0i64 && !res.qcur_present
+}
+
+test "HTTP errors and malformed bodies produce distinct outcomes" {
+    let unauth = std.bytes.of_str("HTTP/1.1 401 Unauthorized\r\n\r\nunauthorized")
+    assert interpret_reply(unauth.view_of()).outcome == .Unauthorized
+    let failed = std.bytes.of_str("HTTP/1.1 503 Service Unavailable\r\n\r\nbusy")
+    assert interpret_reply(failed.view_of()).outcome == .HttpError { code: 503u16 }
+    let bad_json = std.bytes.of_str("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nnope")
+    assert interpret_reply(bad_json.view_of()).outcome == .BadResponse
+    let not_ok = std.bytes.of_str("HTTP/1.1 200 OK\r\n\r\n{\"ok\":false,\"helper\":{\"id\":\"a\",\"version\":\"1\",\"protocol\":2},\"console\":{\"paired\":false,\"connected\":false,\"address\":\"\",\"version\":\"\",\"protocol\":0}}")
+    assert interpret_reply(not_ok.view_of()).outcome == .BadResponse
+    let empty: [u8; 1] = [0u8; 1]
+    assert interpret_reply(empty[0..0u64]).outcome == .Offline
+}
+
+test "intro easing, scale and bounce math clamp cleanly" {
+    assert intro_seg(0.5, 0.25, 0.75) == 0.5
+    assert intro_seg(0.1, 0.25, 0.75) == 0.0
+    assert intro_seg(0.9, 0.25, 0.75) == 1.0
+    assert intro_ease_out(0.0) == 0.0 && intro_ease_out(1.0) == 1.0
+    assert (intro_ease_out(0.5) - 0.875).abs() < 1.0e-6
+    assert intro_ease_in_out(0.0) == 0.0 && (intro_ease_in_out(0.5) - 0.5).abs() < 1.0e-6
+    assert intro_ease_in_out(1.0) == 1.0
+    assert (intro_scale(360.0, 800.0) - 360.0 / 760.0).abs() < 1.0e-6
+    assert (intro_scale(1920.0, 1080.0) - 1.0).abs() < 1.0e-6
+    let (h0, s0) = intro_bounce_state(0.0)
+    assert h0 == 0.0 && (s0 - 0.65).abs() < 1.0e-6
+    let (h1, s1) = intro_bounce_state(0.5)
+    assert (h1 - 1.0).abs() < 1.0e-6 && s1 == 1.0
+}
+
+test "intro timeline fades at the tail and stops at total duration" {
+    assert intro_fade_start_ms() == 4150u64 && intro_total_ms() == 4570u64
+    assert intro_alpha_ms(0u64) == 1.0 && intro_alpha_ms(4150u64) == 1.0
+    assert (intro_alpha_ms(4360u64) - 0.5).abs() < 1.0e-6
+    assert intro_alpha_ms(4570u64) == 0.0 && intro_alpha_ms(6000u64) == 0.0
+}
+
+test "intro clock waits for splash exit or tick and clamps frame delta" {
+    let m = default_model()
+    m.intro_splash_api = true
+    assert intro_visible(m) && !intro_running(m)
+    intro_advance(mut m, 500_000_000u64, true, false)
+    assert m.intro_elapsed_ms == 0u64 && !m.intro_started
+    intro_begin(mut m, 1_000_000_000u64)
+    assert intro_running(m) && m.intro_elapsed_ms == 0u64
+    intro_advance(mut m, 1_016_000_000u64, true, false)
+    assert m.intro_elapsed_ms == 16u64
+    // A 2s stall advances by at most 50 ms so motion never jumps.
+    intro_advance(mut m, 3_016_000_000u64, true, false)
+    assert m.intro_elapsed_ms == 66u64
+
+    let reduced = default_model()
+    intro_advance(mut reduced, 1_000_000_000u64, true, true)
+    assert reduced.intro_done && !intro_visible(reduced)
+
+    let legacy = default_model()
+    intro_advance(mut legacy, 1_000_000_000u64, true, false)
+    assert legacy.intro_started && intro_running(legacy)
+}
+

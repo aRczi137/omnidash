@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Omni360 mark: ring, green arc and green dot from Media/Omni360-logo.svg -->
+    <path
+        android:pathData="M54.91,27.9 C68.88,28.39 80.11,40.02 80.11,54 C80.11,68.32 68.32,80.11 53.99,80.11 C40.01,80.11 28.39,68.89 27.9,54.91"
+        android:strokeColor="#F4F4F2"
+        android:strokeWidth="6.53"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M29.78,44.22 C32.44,37.65 37.65,32.44 44.21,29.79"
+        android:strokeColor="#9BD88F"
+        android:strokeWidth="6.53"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,54m-5.17,0a5.17,5.17 0,1 1,10.34,0a5.17,5.17 0,1 1,-10.34,0"
+        android:fillColor="#9BD88F" />
+</vector>

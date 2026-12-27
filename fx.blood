@@ -1,0 +1,238 @@
+namespace omnidash
+
+// Feedback motion system: spring-like pop, damped shake, vector checkmark reveal,
+// staggered error cross, spinner and pulsing status dot. Pure math functions are
+// separated so they run in VM tests; canvas drawing respects reduce_motion.
+
+fn fx_ease_out(t: f32) -> f32 {
+    let c = ui.clamp01(t)
+    let u = 1.0 - c
+    1.0 - u * u * u
+}
+
+fn fx_ease_out_back(t: f32) -> f32 {
+    let c = ui.clamp01(t)
+    let u = c - 1.0
+    let c1 = 1.70158
+    let c3 = c1 + 1.0
+    1.0 + c3 * u * u * u + c1 * u * u
+}
+
+fn fx_lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+// Scale factor for a popping badge: 0.55 -> overshoot ~1.12 -> 1.0 in 380 ms.
+fn fx_pop_scale(age_ms: i64, reduce_motion: bool) -> f32 {
+    if reduce_motion { return 1.0 }
+    if age_ms <= 0i64 { return 0.55 }
+    if age_ms >= 380i64 { return 1.0 }
+    0.55 + 0.45 * fx_ease_out_back(age_ms.to_f32() / 380.0)
+}
+
+// Horizontal shake offset in points; smooth damped sine ending at exactly 0.
+fn fx_shake_px(age_ms: i64, reduce_motion: bool) -> f32 {
+    if reduce_motion || age_ms < 0i64 || age_ms >= 460i64 { return 0.0 }
+    let x = age_ms.to_f32()
+    let decay = 1.0 - x / 460.0
+    12.0 * decay * decay * std.f32.sin(x * 0.062)
+}
+
+// Checkmark polyline reveal progress 0..1 (starts after 90 ms pop, ends by 370 ms).
+fn fx_check_p(age_ms: i64, reduce_motion: bool) -> f32 {
+    if reduce_motion { return 1.0 }
+    if age_ms <= 90i64 { return 0.0 }
+    if age_ms >= 370i64 { return 1.0 }
+    fx_ease_out((age_ms - 90i64).to_f32() / 280.0)
+}
+
+fn fx_disc(mut c: ui.canvas.Ctx, cx: f32, cy: f32, r: f32, col: ui.Color) {
+    if r <= 0.05 { return }
+    let segs: u64 = 20u64
+    let center = ui.canvas.Pt.new(cx, cy)
+    for i in 0..segs {
+        let a0 = (i.to_f32() / segs.to_f32()) * TAU_F32
+        let a1 = ((i + 1u64).to_f32() / segs.to_f32()) * TAU_F32
+        let p0 = ui.canvas.Pt.new(cx + std.f32.cos(a0) * r, cy + std.f32.sin(a0) * r)
+        let p1 = ui.canvas.Pt.new(cx + std.f32.cos(a1) * r, cy + std.f32.sin(a1) * r)
+        ui.canvas.Ctx.tri(mut c, center, p0, p1, col, col, col, 0u32)
+    }
+}
+
+fn fx_quad(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, col: ui.Color) {
+    let a = ui.canvas.Pt.new(x0, y0)
+    let b = ui.canvas.Pt.new(x1, y0)
+    let cc = ui.canvas.Pt.new(x1, y1)
+    let d = ui.canvas.Pt.new(x0, y1)
+    ui.canvas.Ctx.tri_solid(mut c, a, b, cc, col, 0u32)
+    ui.canvas.Ctx.tri_solid(mut c, a, cc, d, col, 0u32)
+}
+
+// Vector badge:
+//   kind 0 = success check draw-in on green disc with expanding halo
+//   kind 1 = error X draw-in on red disc with expanding halo
+//   kind 2 = rotating spinner arc
+fn fx_draw_badge(mut c: ui.canvas.Ctx, cx: f32, cy: f32, r: f32, kind: u8, age_ms: i64, clock_ms: u64, reduce: bool) {
+    if r <= 1.0 { return }
+    if kind == 2u8 {
+        let ring_st = ui.canvas.StrokeStyle { width: r * 0.24, ink: tca(TC_GREEN_TEXT, 0.2), caps: ui.CAP_ROUND }
+        ui.canvas.Ctx.arc(mut c, ui.canvas.Pt.new(cx, cy), r * 0.84, 0.0, TAU_F32, ring_st)
+        let phase = if reduce { 0.0 } else { (clock_ms % 100000u64).to_f32() * 0.0062 }
+        let a0 = phase
+        let a1 = phase + TAU_F32 * 0.30
+        let arc_st = ui.canvas.StrokeStyle { width: r * 0.24, ink: tc(TC_GREEN_TEXT), caps: ui.CAP_ROUND }
+        ui.canvas.Ctx.arc(mut c, ui.canvas.Pt.new(cx, cy), r * 0.84, a0, a1, arc_st)
+        return
+    }
+
+    let col = if kind == 0u8 { TC_GREEN_TEXT } else { TC_ERROR }
+    let bg = if kind == 0u8 { 0x1B4324u32 } else { TINT_RED_BG }
+
+    // Expanding halo during the first 700 ms.
+    if !reduce && age_ms >= 0i64 && age_ms < 700i64 {
+        let ht = age_ms.to_f32() / 700.0
+        let hr = r * (1.0 + ht * 0.65)
+        let hst = ui.canvas.StrokeStyle { width: 2.0 * (1.0 - ht * 0.5), ink: tca(col, (1.0 - ht) * 0.45), caps: ui.CAP_ROUND }
+        ui.canvas.Ctx.arc(mut c, ui.canvas.Pt.new(cx, cy), hr, 0.0, TAU_F32, hst)
+    }
+
+    let ps = fx_pop_scale(age_ms, reduce)
+    let rr = r * ps
+    fx_disc(mut c, cx, cy, rr, tc(bg))
+    let rim = ui.canvas.StrokeStyle { width: r * 0.075, ink: tca(col, 0.42), caps: ui.CAP_ROUND }
+    ui.canvas.Ctx.arc(mut c, ui.canvas.Pt.new(cx, cy), rr, 0.0, TAU_F32, rim)
+
+    let k = rr / 24.0
+    let w_st = ui.canvas.StrokeStyle { width: 3.4 * k, ink: tc(col), caps: ui.CAP_ROUND }
+
+    if kind == 0u8 {
+        let ax = cx - 8.5 * k
+        let ay = cy + 0.6 * k
+        let bx = cx - 2.4 * k
+        let by = cy + 6.6 * k
+        let dx = cx + 8.8 * k
+        let dy = cy - 6.2 * k
+        let l1 = std.f32.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
+        let l2 = std.f32.sqrt((dx - bx) * (dx - bx) + (dy - by) * (dy - by))
+        let p = fx_check_p(age_ms, reduce)
+        let dist = p * (l1 + l2)
+        if dist > 0.01 {
+            let p1 = ui.clamp01(dist / l1)
+            ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(ax, ay), ui.canvas.Pt.new(fx_lerp(ax, bx, p1), fx_lerp(ay, by, p1)), w_st)
+        }
+        if dist > l1 {
+            let p2 = ui.clamp01((dist - l1) / l2)
+            ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(bx, by), ui.canvas.Pt.new(fx_lerp(bx, dx, p2), fx_lerp(by, dy, p2)), w_st)
+        }
+    } else {
+        let t1 = if reduce { 1.0 } else { ui.clamp01((age_ms - 90i64).to_f32() / 210.0) }
+        let t2 = if reduce { 1.0 } else { ui.clamp01((age_ms - 155i64).to_f32() / 210.0) }
+        let p1 = fx_ease_out(t1)
+        let p2 = fx_ease_out(t2)
+        if p1 > 0.0 {
+            let x0 = cx - 7.2 * k
+            let y0 = cy - 7.2 * k
+            ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(fx_lerp(x0, cx + 7.2 * k, p1), fx_lerp(y0, cy + 7.2 * k, p1)), w_st)
+        }
+        if p2 > 0.0 {
+            let x1 = cx + 7.2 * k
+            let y1 = cy - 7.2 * k
+            ui.canvas.Ctx.line(mut c, ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(fx_lerp(x1, cx - 7.2 * k, p2), fx_lerp(y1, cy + 7.2 * k, p2)), w_st)
+        }
+    }
+}
+
+// kind: 0 = breathing status dot (col), 1 = spinner, 2 = animated error badge.
+fn fx_draw_home_indicator(mut c: ui.canvas.Ctx, w: f32, h: f32, kind: u8, col: u32, age_ms: i64, clock_ms: u64, reduce: bool) {
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let m = std.num.min<f32>(w, h)
+    if kind == 1u8 {
+        fx_draw_badge(mut c, cx, cy, m * 0.36, 2u8, age_ms, clock_ms, reduce)
+        return
+    }
+    if kind == 2u8 {
+        fx_draw_badge(mut c, cx, cy, m * 0.36, 1u8, age_ms, clock_ms, reduce)
+        return
+    }
+    let r = m * 0.20
+    let pulse = if reduce { 0.5 } else { 0.5 + 0.5 * std.f32.sin(clock_ms.to_f32() * 0.0036) }
+    fx_disc(mut c, cx, cy, r * (2.5 + 0.9 * pulse), tca(col, 0.07 + 0.06 * pulse))
+    fx_disc(mut c, cx, cy, r * (1.75 + 0.3 * pulse), tca(col, 0.18))
+    fx_disc(mut c, cx, cy, r, tc(col))
+}
+
+fn fx_corner_fan(mut c: ui.canvas.Ctx, cx: f32, cy: f32, r: f32, a0: f32, a1: f32, col: ui.Color) {
+    let center = ui.canvas.Pt.new(cx, cy)
+    let segs: u64 = 5u64
+    for i in 0..segs {
+        let t0 = i.to_f32() / segs.to_f32()
+        let t1 = (i + 1u64).to_f32() / segs.to_f32()
+        let b0 = a0 + (a1 - a0) * t0
+        let b1 = a0 + (a1 - a0) * t1
+        let p0 = ui.canvas.Pt.new(cx + std.f32.cos(b0) * r, cy + std.f32.sin(b0) * r)
+        let p1 = ui.canvas.Pt.new(cx + std.f32.cos(b1) * r, cy + std.f32.sin(b1) * r)
+        ui.canvas.Ctx.tri_solid(mut c, center, p0, p1, col, 0u32)
+    }
+}
+
+// Rounded rectangle with 2 middle quads + 4 five-segment corner fans = 24 triangles total.
+fn fx_round_rect(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, rad: f32, col: ui.Color) {
+    let r0 = std.num.min<f32>(rad, (x1 - x0) * 0.5)
+    let rr = std.num.min<f32>(r0, (y1 - y0) * 0.5)
+    if rr <= 0.1 {
+        fx_quad(mut c, x0, y0, x1, y1, col)
+        return
+    }
+    fx_quad(mut c, x0 + rr, y0, x1 - rr, y1, col)
+    fx_quad(mut c, x0, y0 + rr, x1, y1 - rr, col)
+    // Top-left, top-right, bottom-right, bottom-left (screen coords: +angle clockwise).
+    fx_corner_fan(mut c, x0 + rr, y0 + rr, rr, PI_F32, 1.5 * PI_F32, col)
+    fx_corner_fan(mut c, x1 - rr, y0 + rr, rr, 1.5 * PI_F32, 2.0 * PI_F32, col)
+    fx_corner_fan(mut c, x1 - rr, y1 - rr, rr, 0.0, 0.5 * PI_F32, col)
+    fx_corner_fan(mut c, x0 + rr, y1 - rr, rr, 0.5 * PI_F32, PI_F32, col)
+}
+
+// Decorative QR illustration for the wizard card. Kept well under CTX_TRIS (128)
+// by using compact geometry (about 68 triangles total).
+fn draw_qr_illustration(mut c: ui.canvas.Ctx, w: f32, h: f32) {
+    let s = std.num.min<f32>(w, h)
+    let x0 = (w - s) * 0.5
+    let y0 = (h - s) * 0.5
+    let cell = s / 11.0
+    fx_round_rect(mut c, x0, y0, x0 + s, y0 + s, s * 0.14, tc(0xF4F6F4u32))
+
+    let dark = tc(0x17211Cu32)
+    let green = tc(0x1FA01Fu32)
+    let paper = tc(0xF4F6F4u32)
+
+    // Three finder patterns (6 triangles each = 18).
+    fx_quad(mut c, x0 + cell * 1.0, y0 + cell * 1.0, x0 + cell * 4.0, y0 + cell * 4.0, dark)
+    fx_quad(mut c, x0 + cell * 1.45, y0 + cell * 1.45, x0 + cell * 3.55, y0 + cell * 3.55, paper)
+    fx_quad(mut c, x0 + cell * 1.9, y0 + cell * 1.9, x0 + cell * 3.1, y0 + cell * 3.1, dark)
+
+    fx_quad(mut c, x0 + cell * 7.0, y0 + cell * 1.0, x0 + cell * 10.0, y0 + cell * 4.0, dark)
+    fx_quad(mut c, x0 + cell * 7.45, y0 + cell * 1.45, x0 + cell * 9.55, y0 + cell * 3.55, paper)
+    fx_quad(mut c, x0 + cell * 7.9, y0 + cell * 1.9, x0 + cell * 9.1, y0 + cell * 3.1, dark)
+
+    fx_quad(mut c, x0 + cell * 1.0, y0 + cell * 7.0, x0 + cell * 4.0, y0 + cell * 10.0, dark)
+    fx_quad(mut c, x0 + cell * 1.45, y0 + cell * 7.45, x0 + cell * 3.55, y0 + cell * 9.55, paper)
+    fx_quad(mut c, x0 + cell * 1.9, y0 + cell * 7.9, x0 + cell * 3.1, y0 + cell * 9.1, dark)
+
+    // Fixed minimal data module accents (10 squares = 20 triangles).
+    for gy in 4..6u64 {
+        for gx in 0..3u64 {
+            let px = x0 + (gx.to_f32() * 1.3 + 0.4) * cell
+            let py = y0 + (gy.to_f32() * 1.4) * cell
+            fx_quad(mut c, px, py, px + cell * 0.7, py + cell * 0.7, dark)
+        }
+    }
+    fx_quad(mut c, x0 + cell * 4.8, y0 + cell * 4.8, x0 + cell * 5.8, y0 + cell * 5.8, green)
+    fx_quad(mut c, x0 + cell * 6.2, y0 + cell * 5.2, x0 + cell * 7.0, y0 + cell * 6.0, green)
+    fx_quad(mut c, x0 + cell * 5.0, y0 + cell * 6.2, x0 + cell * 5.8, y0 + cell * 7.0, dark)
+    fx_quad(mut c, x0 + cell * 7.6, y0 + cell * 6.4, x0 + cell * 8.4, y0 + cell * 7.2, dark)
+    fx_quad(mut c, x0 + cell * 8.6, y0 + cell * 7.4, x0 + cell * 9.6, y0 + cell * 8.4, green)
+    fx_quad(mut c, x0 + cell * 7.2, y0 + cell * 8.4, x0 + cell * 8.2, y0 + cell * 9.4, dark)
+    fx_quad(mut c, x0 + cell * 5.4, y0 + cell * 8.0, x0 + cell * 6.2, y0 + cell * 8.8, dark)
+    fx_quad(mut c, x0 + cell * 9.0, y0 + cell * 5.2, x0 + cell * 9.8, y0 + cell * 6.0, dark)
+}

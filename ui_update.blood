@@ -1,0 +1,112 @@
+namespace omnidash
+
+// Update UI: compact banner on Home and full card in Settings.
+// No native Editors inside these cards (keys stay local and stable).
+
+fn update_switch(mut v: ui.View<Msg>, key: str, on: bool) {
+    let track_bg = if on { tc(TC_GREEN_HI) } else { tc(0x3D3D3Du32) }
+    let pad_l = if on { 22.0 } else { 3.0 }
+    v.col(key, ui.Box { w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 28.0 }, justify: .Center, style: v.style(ui.Style { bg: .Some(track_bg), radius: 999.0, pad: ui.Insets { left: pad_l, top: 0.0, right: 0.0, bottom: 0.0, specified: true }, transition: .Curve(spring_std()) }) }) { mut v =>
+        v.rect("kn", ui.Box { w: .Fixed { pt: 22.0 }, h: .Fixed { pt: 22.0 }, style: v.style(ui.Style { bg: .Some(tc(0xFFFFFFu32)), corners: .Circle, animate: true, transition: .Curve(ui.motion.Spring { duration: 0.26, bounce: 0.1 }) }) })
+    }
+}
+
+fn draw_update_card(s: Model, mut v: ui.View<Msg>) {
+    v.col("update_card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(ts_card()) }) { mut v =>
+        v.row("uh", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+            ui_icon(mut v, "ic", IC_CLOUD_DOWN, 15.0, TC_LIME)
+            v.text("t", tr(s.lang, "sec_update"), v.style(ts_eyebrow(TC_MUTED)))
+            v.space()
+            if s.helper_state == H_ONLINE && s.helper_version.len() > 0u64 {
+                ui_pill(mut v, "hpv", "PC ${s.helper_version}", TINT_GREEN_BG, TC_GREEN_TEXT)
+            }
+        }
+
+        v.text_box("cur", tr1(s.lang, "upd_cur_ver", APP_VERSION_NAME), .Fill, .Hug, v.style(ts_text(13.0, F_SEMI, TC_TEXT)))
+
+        let stxt = update_status_line(s)
+        if stxt.len() > 0u64 {
+            let scol = if s.update_phase == "error" { TC_ERROR } else if s.update_phase == "ready" || s.update_phase == "up_to_date" { TC_GREEN_TEXT } else { TC_TEXT2 }
+            v.text_box("st", stxt, .Fill, .Hug, v.style(ts_body_wrap(12.5, scol)))
+        } else {
+            v.text_box("st", tr(s.lang, "upd_auto_s"), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_TEXT2)))
+        }
+
+        if s.update_phase == "phone_downloading" {
+            ui_progress(mut v, "uprog", s.update_pct, TC_GREEN_HI, 6.0)
+        }
+
+        if s.update_available && s.update_notes.len() > 0u64 {
+            v.col("unotes", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: v.style(ts_tile()) }) { mut v =>
+                v.text_box("t", update_notes_preview(s.update_notes), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
+            }
+        }
+
+        // Auto-download toggle row (mirrors the auto-refresh switch in prefs_card).
+        v.row("ar_row", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, style: v.style(ui.Style { hover_bg: .Some(tc(TC_CARD_HI)), pressed_bg: .Some(tc(TC_TILE)), radius: 12.0 }) }) { mut v =>
+            ui_icon(mut v, "ic", IC_BOLT, 20.0, TC_GREEN_TEXT)
+            v.col("c", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                v.text("t", tr(s.lang, "upd_auto_t"), v.style(ts_text(13.0, F_SEMI, TC_TEXT)))
+                v.text_box("s", tr(s.lang, "upd_auto_s"), .Fill, .Hug, v.style(ts_body_wrap(10.5, TC_MUTED)))
+            }
+            update_switch(mut v, "sw", s.auto_update)
+        }
+        v.on_click(.UpdateToggleAuto)
+
+        if s.update_phase == "phone_downloading" {
+            v.button_box("cancel_dl", tr(s.lang, "cancel"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .UpdateCancelDownload)
+        } else if s.update_apk_local && s.update_apk_path.len() > 0u64 {
+            v.button_box("install_now", tr1(s.lang, "upd_install_btn", s.update_latest_name), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .UpdateInstallNow)
+            v.button_box("check_again", tr(s.lang, "upd_check_btn"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .UpdateCheckNow)
+        } else if s.update_available {
+            v.button_box("dl_install", tr1(s.lang, "upd_dl_install_btn", s.update_latest_name), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .UpdateDownloadInstall)
+            v.button_box("check_again2", tr(s.lang, "upd_check_btn"), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .UpdateCheckNow)
+        } else {
+            v.button_box("check_upd", tr(s.lang, "upd_check_btn"), .Fill, .Fixed { pt: 47.0 }, v.style(ts_btn_primary()), .UpdateCheckNow)
+        }
+
+        if helper_update_visible(s) {
+            v.button_box("helper_upd", tr1(s.lang, "upd_helper_btn", s.update_helper_latest), .Fill, .Fixed { pt: 43.0 }, v.style(ts_btn_secondary()), .UpdateHelperNow)
+        }
+
+        v.text_box("sec", tr(s.lang, "upd_secure_sub"), .Fill, .Hug, v.style(ts_body_wrap(10.5, TC_MUTED)))
+    }
+}
+
+fn draw_update_banner(s: Model, mut v: ui.View<Msg>) {
+    let ready_local = s.update_apk_local && s.update_apk_path.len() > 0u64
+    v.col("update_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ui.Style {
+        bg: .Some(tc(if ready_local { TINT_GREEN_BG } else { 0x1E2A1Eu32 }))
+        radius: 18.0
+        border_w: 1.0
+        border: .Some(tca(TC_GREEN_TEXT, 0.3))
+        pad: ui.Insets.xy(14.0, 13.0)
+        fade_enter: true
+    }) }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+            ui_icon(mut v, "ic", if ready_local { IC_CHECK_CIRCLE } else { IC_CLOUD_DOWN }, 22.0, TC_GREEN_TEXT)
+            v.col("tx", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                let lbl = if ready_local {
+                    tr1(s.lang, "upd_banner_ready", s.update_latest_name)
+                } else if s.update_phase == "phone_downloading" {
+                    tr1(s.lang, "upd_phone_dl", "${s.update_pct}")
+                } else if s.update_phase == "pc_downloading" {
+                    tr1(s.lang, "upd_pc_dl", s.update_latest_name)
+                } else {
+                    tr1(s.lang, "upd_banner_avail", s.update_latest_name)
+                }
+                v.text_box("t", lbl, .Fill, .Hug, v.style(ts_text(13.0, F_SEMI, TC_TEXT)))
+            }
+            if s.update_phase != "phone_downloading" && s.update_phase != "pc_downloading" {
+                v.button_box("later", tr(s.lang, "upd_later"), .Fixed { pt: 74.0 }, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .UpdateDismissBanner)
+            }
+        }
+        if s.update_phase == "phone_downloading" {
+            ui_progress(mut v, "bprog", s.update_pct, TC_GREEN_HI, 5.0)
+        } else if ready_local {
+            v.button_box("binstall", tr1(s.lang, "upd_install_btn", s.update_latest_name), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .UpdateInstallNow)
+        } else if s.update_phase != "pc_downloading" {
+            v.button_box("bget", tr(s.lang, "upd_download_short"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_primary()), .UpdateDownloadInstall)
+        }
+    }
+}

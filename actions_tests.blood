@@ -1,0 +1,96 @@
+namespace omnidash
+
+test "ftp paths parent join and safe names reject traversal and CRLF" {
+    assert ftp_parent_path("/Hdd1/Games/Halo") == "/Hdd1/Games"
+    assert ftp_parent_path("/Hdd1") == "/"
+    assert ftp_parent_path("/") == "/"
+    assert ftp_join_name("/Hdd1/Games", "Halo 3") == "/Hdd1/Games/Halo 3"
+    assert ftp_join_name("/", "Halo 3") == "/Halo 3"
+    assert safe_item_name("Halo 3 (PL)") == true
+    assert safe_item_name("..") == false
+    assert safe_item_name("a/b") == false
+    assert safe_item_name("a\r\nDELE x") == false
+    assert safe_item_name("  ") == false
+}
+
+test "platform and drive filters map cleanly" {
+    assert store_platform_at(0u64) == "all"
+    assert store_platform_at(3u64) == "xbla"
+    assert store_platform_index("xblig") == 4u64
+    assert game_drive_prefix_at(1u64) == "/Hdd1/"
+    assert ftp_drive_at(5u64) == "/Game"
+}
+
+test "formatters and error messages cover states and byte sizes" {
+    assert fmt_bytes_pretty(512i64) == "512 B"
+    assert fmt_bytes_pretty(1073741824i64) == "1.0 GB"
+    assert job_state_label("pl", "downloading") == "Pobieranie na PC"
+    assert job_state_label("pl", "missing") == "Brak na PC"
+    assert job_state_label("pl", "failed") == "Błąd"
+    assert friendly_api_error("pl", "queue_rejected", "Save your Internet Archive keys first.").contains("kluczy archive.org")
+    assert friendly_api_error("pl", "queue_rejected", "That game is already in the queue.") == "Ta gra jest już w kolejce."
+    assert ftp_error_text("pl", "ftp_auth", "").contains("xboxftp")
+    assert friendly_api_error("pl", "protected_path", "Drive roots cannot be deleted").contains("Korzenia dysku")
+    assert friendly_api_error("pl", "queue_rejected", "Connection timed out reading archive.org").contains("limit czasu")
+    assert content_kind_label("pl", "000D0000", false) == "Arcade"
+    assert content_kind_label("pl", "00000000", true) == "Folder gry"
+    assert content_kind_label("pl", "00007000", true) == "Xbox 360"
+    assert count_games_text("pl", 1i64) == "1 gra"
+    assert count_games_text("pl", 3i64) == "3 gry"
+    assert count_games_text("pl", 12i64) == "12 gier"
+    assert count_games_text("pl", 6781i64) == "6781 gier"
+}
+
+test "message reducer navigates tabs, modals and builds actions" {
+    let m = default_model()
+    m.store_keys_saved = true
+    app_on_message(mut m, .Tab { ix: 1u64 })
+    assert m.tab == 1u64 && !m.settings_open
+    app_on_message(mut m, .StorePlatform { ix: 3u64 })
+    assert m.store_platform == "xbla" && !m.store_loaded_once && m.store_gen == 2u64
+    app_on_message(mut m, .QueueAdd { id: 42i64 })
+    assert m.req_kind == "queue_add" && m.req_i1 == 42i64
+
+    m.modal = "mkdir"
+    m.ftp_path = "/Hdd1/Games"
+    ed_set_text(mut m.mkdir_ed, "Moje gry")
+    app_on_message(mut m, .ModalOk)
+    assert m.modal == "" && m.req_kind == "ftp_mkdir" && m.req_s1 == "/Hdd1/Games/Moje gry"
+
+    m.ftp_sel_path = "/Hdd1/Games/a.bin"
+    m.ftp_sel_name = "a.bin"
+    m.modal = "rename"
+    ed_set_text(mut m.rename_ed, "zły/plik")
+    app_on_message(mut m, .ModalOk)
+    assert m.modal == "rename" && m.req_kind != "ftp_rename"
+
+    // Drive roots never enter rename/delete modals.
+    m.ftp_sel_path = "/Hdd1"
+    m.ftp_sel_name = "Hdd1"
+    m.modal = "file"
+    app_on_message(mut m, .FtpRenameAsk)
+    assert m.modal == "file"
+    app_on_message(mut m, .FtpDeleteAsk)
+    assert m.modal == "file"
+    assert is_drive_root_path("/Hdd1") && is_drive_root_path("/Game") && !is_drive_root_path("/") && !is_drive_root_path("/Hdd1/Games")
+}
+
+test "handle_back_nav unwinds one layer per call in exact order" {
+    let m = default_model()
+    m.tab = 4u64
+    m.ftp_path = "/Hdd1/Games/Halo 3"
+    m.modal = "mkdir"
+    assert handle_back_nav(mut m)
+    assert m.modal.len() == 0u64 && m.ftp_path == "/Hdd1/Games/Halo 3" && m.tab == 4u64
+    assert handle_back_nav(mut m)
+    assert m.ftp_path == "/Hdd1/Games"
+    assert handle_back_nav(mut m) && m.ftp_path == "/Hdd1"
+    assert handle_back_nav(mut m) && m.ftp_path == "/"
+    assert m.tab == 4u64
+    assert handle_back_nav(mut m) && m.tab == 0u64 && m.ftp_path == "/"
+    assert !handle_back_nav(mut m)
+
+    m.settings_open = true
+    m.tab = 2u64
+    assert handle_back_nav(mut m) && !m.settings_open && m.tab == 2u64
+}

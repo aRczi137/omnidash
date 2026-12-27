@@ -1,0 +1,73 @@
+namespace omnidash
+
+test "catalog json parses full and partial payloads with defaults" {
+    let full = "{\"ok\":true,\"total\":3,\"offset\":0,\"limit\":2,\"keys_saved\":true,\"counts\":{\"all\":3,\"x360\":2},\"items\":[{\"id\":0,\"name\":\"Halo 3\",\"p\":\"x360\",\"size\":100,\"discs\":1,\"tid\":\"4D5307E6\",\"queued\":true},{\"id\":1,\"name\":\"Halo Reach\",\"p\":\"x360\"}]}"
+    match parse_api_catalog(full) {
+        .Some(c) => {
+            assert c.ok && c.keys_saved && c.total == 3i64
+            assert c.items.len() == 2u64
+            assert c.items[1].size == 0i64 && !c.items[1].queued && c.items[1].tid.len() == 0u64
+            match c.counts {
+                .Some(cc) => assert cc.all == 3i64 && cc.xbox == 0i64
+                .None => assert false
+            }
+        }
+        .None => assert false
+    }
+    let partial = "{\"ok\":true,\"total\":0}"
+    match parse_api_catalog(partial) {
+        .Some(c) => assert c.items.len() == 0u64 && c.total == 0i64
+        .None => assert false
+    }
+}
+
+test "queue, ftp and games json parse with missing optional fields" {
+    match parse_api_queue("{\"ok\":true,\"keys_saved\":false,\"jobs\":[{\"name\":\"Halo\",\"item\":\"it\",\"file\":\"f.zip\"}]}") {
+        .Some(q) => assert q.jobs.len() == 1u64 && q.jobs[0].state.len() == 0u64
+        .None => assert false
+    }
+    match parse_api_ftp_list("{\"ok\":true,\"path\":\"/Hdd1\",\"entries\":[{\"name\":\"Games\",\"path\":\"/Hdd1/Games\",\"dir\":true}]}") {
+        .Some(l) => assert l.entries.len() == 1u64 && l.entries[0].dir
+        .None => assert false
+    }
+    match parse_api_games("{\"ok\":true,\"source\":\"library\",\"games\":[{\"idx\":0,\"tid\":\"4D5307E6\",\"name\":\"Halo 3\",\"ctype\":\"000D0000\",\"path\":\"/Hdd1/Games\"}]}") {
+        .Some(g) => assert g.source == "library" && g.games.len() == 1u64 && !g.games[0].folder
+        .None => assert false
+    }
+    assert parse_api_catalog("not json") is .None
+}
+
+test "saved settings round trip preserves host token auto refresh lang and onboarding" {
+    let enc = settings_encode("192.168.1.50:36061", "tok_123-abc", false, "de", true, false, "v0.3.0")
+    match settings_decode(enc) {
+        .Some(s) => {
+            assert s.host == "192.168.1.50:36061" && s.token == "tok_123-abc" && !s.auto_refresh
+            assert s.lang == "de" && s.onboarded && !s.auto_update && s.update_skip_tag == "v0.3.0"
+        }
+        .None => assert false
+    }
+    match settings_decode("{\"host\":\"1.2.3.4:36061\",\"token\":\"abc\",\"auto_refresh\":true}") {
+        .Some(s) => assert s.lang == "en-ca" && !s.onboarded && s.auto_update && s.update_skip_tag == ""
+        .None => assert false
+    }
+    match settings_decode(settings_encode("", "", true, "pl", false, true, "")) {
+        .Some(s) => assert s.host == "" && s.lang == "pl" && !s.onboarded && s.auto_update
+        .None => assert false
+    }
+    assert settings_decode("{broken") is .None
+}
+
+test "json_quote escapes quotes backslashes and control bytes safely" {
+    assert json_quote("Halo 3") == "\"Halo 3\""
+    assert json_quote("a\"b\\c\nd\te") == "\"a\\\"b\\\\c\\nd\\te\""
+    let cb = std.bytes.Bytes.new()
+    cb.push_byte(1u8)
+    let ctrl = std.text.from_utf8_lossy(cb.view_of())
+    assert json_quote(ctrl) == "\"\\u0001\""
+    // Polish UTF-8 bytes pass through unchanged inside JSON quotes.
+    assert json_quote("Pamięć żółć") == "\"Pamięć żółć\""
+    // Quoted fragment is embedded as a valid JSON value without breaking syntax.
+    let val = json_quote("a\"b\nc")
+    let body = "{\"name\":${val}}"
+    assert body == "{\"name\":\"a\\\"b\\nc\"}"
+}

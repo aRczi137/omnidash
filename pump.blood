@@ -1,0 +1,434 @@
+namespace omnidash
+
+// Top-level frame pump: timers, tab auto-loads, socket stepping and result routing.
+
+fn pump_general_jobs(mut st: State, now_ns: u64) -> bool needs { DashNet, DashBridgeUI, DashFiles, ui.WindowHost } {
+    let changed = false
+    let n = st.model.reqs.len()
+    let done = Vec.new<HttpJob>()
+    for i in 0..n {
+        match try st.model.reqs.remove(0) {
+            .Ok(v) => {
+                let stg = net_step_job(mut v, now_ns, 393216u64)
+                if stg < 2u8 {
+                    st.model.reqs.push(move v)
+                } else {
+                    done.push(move v)
+                }
+            }
+            .Err(_) => {}
+        }
+    }
+
+    // Track active file transfer progress for the overlay bar.
+    let xfer_found = false
+    for j in st.model.reqs {
+        if j.kind == "ftp_download" || j.kind == "ftp_upload" {
+            st.model.xfer_pct = http_job_progress_pct(j)
+            st.model.xfer_active = true
+            xfer_found = true
+        }
+    }
+    if !xfer_found && st.model.xfer_active {
+        // Completed transfer clears xfer_active in its own branch below; guard for dropped jobs.
+        if st.model.reqs.len() == 0u64 { st.model.xfer_active = false }
+    }
+
+    let dcount = done.len()
+    for i in 0..dcount {
+        match try done.pop() {
+            .Ok(j) => {
+                changed = true
+                handle_finished_job(mut st, move j)
+            }
+            .Err(_) => {}
+        }
+    }
+    changed
+}
+
+fn handle_finished_job(mut st: State, move j: HttpJob) needs { DashNet, DashBridgeUI, DashFiles, ui.WindowHost } {
+    let kind = j.kind.clone()
+    let stage = j.stage
+    let status = j.status
+    let body = http_job_body_str(j)
+
+    if kind == "status" {
+        clear_busy_toast(mut st.model)
+        if stage == 2u8 {
+            let res = interpret_reply(j.raw.view_of())
+            apply_result(mut st.model, res)
+            st.model.status_auto_ms = 0i64
+        } else {
+            let ep = endpoint_text_or_default(st.model)
+            let r = CheckResult { outcome: .Offline, endpoint: ep }
+            apply_result(mut st.model, r)
+            st.model.helper_detail = tr(st.model.lang, "err_helper_no_reply")
+        }
+        st.model.status_auto_ms = 0i64
+        finish_pair_status(mut st.model)
+        return
+    }
+    if kind == "catalog" {
+        if stage == 2u8 {
+            apply_catalog_json(mut st.model, body, j.tag == "more", j.gen, status)
+        } else if j.gen == st.model.store_gen {
+            st.model.store_loading = false
+            st.model.store_loaded_once = true
+            st.model.store_error = tr(st.model.lang, "err_store_offline")
+        }
+        return
+    }
+    if kind == "queue" {
+        if stage == 2u8 {
+            apply_queue_json(mut st.model, body, status)
+        } else {
+            st.model.queue_loading = false
+            st.model.queue_loaded_once = true
+            st.model.queue_error = tr(st.model.lang, "err_helper_offline_short")
+        }
+        return
+    }
+    if kind == "games" {
+        if stage == 2u8 {
+            apply_games_json(mut st.model, body, status)
+        } else {
+            st.model.games_loading = false
+            st.model.games_loaded_once = true
+            st.model.games_error_code = "ftp_error"
+            st.model.games_error = tr(st.model.lang, "err_helper_offline_short")
+        }
+        return
+    }
+    if kind == "ftp_list" {
+        if stage == 2u8 {
+            apply_ftp_list_json(mut st.model, body, status, j.tag)
+        } else {
+            st.model.ftp_loading = false
+            if j.tag == st.model.ftp_path {
+                st.model.ftp_loaded_once = true
+                st.model.ftp_entries.clear()
+                st.model.ftp_error_code = "ftp_error"
+                st.model.ftp_error = tr(st.model.lang, "err_ftp_helper_offline")
+            }
+        }
+        return
+    }
+    if kind == "ftp_download" {
+        st.model.xfer_active = false
+        if stage == 2u8 && status == 200u16 && j.body_out.len() > 0u64 {
+            let nm = std.bytes.of_str(j.tag)
+            let ok = DashBridgeUI.save_download(nm.view_of(), j.body_out.view_of())
+            if ok != 0 {
+                set_toast(mut st.model, tr1(st.model.lang, "ok_saved_dl", j.tag), true)
+            } else {
+                set_toast(mut st.model, tr(st.model.lang, "err_save_phone"), false)
+            }
+        } else {
+            let hs = "${status}"
+            set_toast(mut st.model, tr1(st.model.lang, "err_dl_http", hs), false)
+        }
+        return
+    }
+    if kind == "ftp_upload" {
+        st.model.xfer_active = false
+        if stage == 2u8 && status == 200u16 {
+            let r = parse_api_simple(body)
+            let ok = match r { .Some(v) => v.ok, .None => true }
+            if ok {
+                set_toast(mut st.model, tr1(st.model.lang, "ok_uploaded", j.tag), true)
+                st.model.ftp_loaded_once = false
+            } else {
+                let r2 = r.unwrap_or(ApiSimple { ok: false })
+                set_toast(mut st.model, ftp_error_text(st.model.lang, r2.code, r2.message), false)
+            }
+        } else {
+            set_toast(mut st.model, tr(st.model.lang, "err_upload"), false)
+        }
+        return
+    }
+    if kind == "update_check" {
+        let tag_copy = j.tag.clone()
+        let manual_flag = tag_copy == "manual" || tag_copy == "fetch"
+        st.model.update_poll_ms = 0i64
+        let ures = apply_update_status(mut st.model, body, status, manual_flag)
+        if ures == 1u8 {
+            if !start_phone_update_download(mut st.model) {
+                let _ = apply_update_dl_error(mut st.model, "io")
+                set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+            }
+        } else if ures == 2u8 {
+            clear_busy_toast(mut st.model)
+            set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+        } else if ures == 3u8 {
+            clear_busy_toast(mut st.model)
+            set_toast(mut st.model, tr(st.model.lang, "upd_up_to_date"), true)
+        }
+        return
+    }
+    if kind == "helper_self_upd" {
+        if stage == 2u8 && status == 200u16 {
+            set_busy_toast(mut st.model, tr(st.model.lang, "upd_helper_started"), 16000i64)
+            st.model.status_auto_ms = 10000i64
+        } else {
+            set_toast(mut st.model, tr(st.model.lang, "upd_err_check"), false)
+        }
+        return
+    }
+    if kind.starts_with("act_") {
+        apply_action_job(mut st.model, kind, j.tag, stage, status, body)
+    }
+}
+
+fn timers_step(mut s: Model, now_ns: u64) -> i64 {
+    if s.last_timer_ns == 0u64 || now_ns <= s.last_timer_ns {
+        s.last_timer_ns = now_ns
+        return 0i64
+    }
+    let raw_ms = (now_ns - s.last_timer_ns) / 1000000u64
+    let dt = if raw_ms > 200u64 { 200i64 } else { raw_ms.to_i64() }
+    s.last_timer_ns = now_ns
+
+    s.fx_clock_ms += dt.to_u64()
+    if s.conn_fx_ms < 10000i64 { s.conn_fx_ms += dt }
+    if s.pair_err_ms >= 0i64 && s.pair_err_ms < 10000i64 { s.pair_err_ms += dt }
+    if s.settings_fx_ms >= 0i64 && s.settings_fx_ms < 10000i64 { s.settings_fx_ms += dt }
+    if s.success_ms > 0i64 {
+        s.success_ms -= dt
+        if s.success_ms < 0i64 { s.success_ms = 0i64 }
+    }
+    if s.discover_ms > 0i64 {
+        s.discover_ms -= dt
+        s.discover_poll_ms += dt
+        if s.discover_ms < 0i64 { s.discover_ms = 0i64 }
+        if s.discover_ms == 0i64 && !s.discover_found {
+            // Timed out without hearing helper broadcast.
+            if s.toast_busy { s.toast_ms = 0i64; s.toast_busy = false }
+            set_toast(mut s, tr(s.lang, "disc_not_found"), false)
+        }
+    }
+    if s.toast_ms > 0i64 {
+        s.toast_age_ms += dt
+        s.toast_ms -= dt
+        if s.toast_ms < 0i64 { s.toast_ms = 0i64 }
+    }
+    if s.store_dirty_q {
+        s.store_q_ms += dt
+    }
+    s.status_auto_ms += dt
+    s.queue_auto_ms += dt
+    s.art_ms += dt
+    if s.update_auto_ms < 100000000i64 { s.update_auto_ms += dt }
+    if s.update_poll_ms < 100000i64 { s.update_poll_ms += dt }
+    dt
+}
+
+// Returns true when background network/cover work still needs vsync ticks.
+fn app_tick_pump(mut st: State, host_handle: u64, now_ns: u64, is_tick: bool) -> bool needs { DashNet, DashFiles, DashBridgeUI, ui.WindowHost } {
+    let dt = timers_step(mut st.model, now_ns)
+    let _ = dt
+
+    prefs_load_once(mut st.model)
+    if st.model.prefs_dirty {
+        if prefs_save_now(mut st.model) { st.model.prefs_dirty = false }
+    }
+
+    // Drop stale in-flight status checks before pairing with fresh credentials.
+    if st.model.pair_force_new_status {
+        close_status_jobs(mut st.model)
+        st.model.pair_force_new_status = false
+    }
+
+    // QR scanner / gallery QR requests.
+    if st.model.qr_start_req {
+        st.model.qr_start_req = false
+        let lbl = qr_labels_text(st.model)
+        let lb = std.bytes.of_str(lbl)
+        let _ = DashBridgeUI.qr_start(lb.view_of())
+    }
+    if st.model.qr_pick_req {
+        st.model.qr_pick_req = false
+        let _ = DashBridgeUI.qr_pick()
+    }
+
+    // UDP LAN broadcast discovery (non-blocking 0ms poll every 800 ms).
+    if st.model.discover_ms > 0i64 && st.model.discover_poll_ms >= 800i64 {
+        st.model.discover_poll_ms = 0i64
+        let ub: [u8; 64] = [0u8; 64]
+        let n = DashNet.udp_discover(mut ub)
+        if n > 0 {
+            let ep = std.text.from_utf8_lossy(ub[0..n.to_u64()])
+            if parse_endpoint(ep) is .Some(_) {
+                ed_set_text(mut st.model.host_ed, ep)
+                st.model.discover_found = true
+                st.model.discover_ms = 0i64
+                st.model.prefs_dirty = true
+                clear_busy_toast(mut st.model)
+                set_toast(mut st.model, tr1(st.model.lang, "disc_found", ep), true)
+            }
+        }
+    }
+
+    // Initial non-blocking status check once preferences are loaded.
+    if st.model.prefs_loaded && !st.model.initial_check_sent && st.model.host_ed.value.trim().len() > 0u64 {
+        st.model.initial_check_sent = true
+        start_status_job(mut st.model, now_ns, false)
+    }
+
+    // Manual refresh button.
+    if st.model.check_requested {
+        st.model.check_requested = false
+        start_status_job(mut st.model, now_ns, true)
+    }
+
+    // Store live-search debounce.
+    if st.model.store_dirty_q && st.model.store_q_ms >= 350i64 {
+        if conn_inputs_ok(st.model) { reset_store_paging(mut st.model) }
+        st.model.store_dirty_q = false
+    }
+
+    // Action requests queued by buttons (retried next tick when pool full).
+    if st.model.req_kind == "games_refresh" {
+        if start_games_job(mut st.model, true, now_ns) { st.model.req_kind = "" }
+    } else if st.model.req_kind.len() > 0u64 {
+        let _ = execute_action_req(mut st.model, now_ns)
+    }
+
+    // Cancel active transfer on request.
+    if st.model.cancel_xfer_req {
+        st.model.cancel_xfer_req = false
+        let had = close_transfer_jobs(mut st.model)
+        st.model.xfer_active = false
+        if had { set_toast(mut st.model, tr(st.model.lang, "ok_cancel_xfer"), false) }
+    }
+
+    // Open system file picker when user asked.
+    if st.model.upload_requested {
+        st.model.upload_requested = false
+        if DashBridgeUI.pick_upload() != 0 {
+            st.model.upload_picking = true
+        } else {
+            set_toast(mut st.model, tr(st.model.lang, "err_picker_open"), false)
+        }
+    }
+    if st.model.upload_ready {
+        start_ftp_upload_job(mut st.model, now_ns)
+    }
+
+    if st.model.queue_refresh_now {
+        st.model.queue_refresh_now = false
+        start_queue_job(mut st.model, now_ns)
+    }
+
+    // App updates (status from PC helper -> phone APK pull -> Android installer).
+    if st.model.helper_upd_req {
+        st.model.helper_upd_req = false
+        if conn_inputs_ok(st.model) { let _ = start_helper_self_update_job(mut st.model, now_ns) }
+    }
+    if st.model.update_cancel_req {
+        st.model.update_cancel_req = false
+        let _ = DashBridgeUI.update_cancel()
+        let _ = apply_update_dl_error(mut st.model, "cancel")
+    }
+    if st.model.update_install_req {
+        st.model.update_install_req = false
+        if st.model.update_apk_local && st.model.update_apk_path.len() > 0u64 {
+            let pb = std.bytes.of_str(st.model.update_apk_path)
+            if DashBridgeUI.update_install(pb.view_of()) == 0 {
+                let _ = apply_update_dl_error(mut st.model, "install")
+                set_toast(mut st.model, tr(st.model.lang, "upd_err_install"), false)
+            }
+        }
+    }
+    if st.model.update_fetch_req {
+        st.model.update_fetch_req = false
+        if conn_inputs_ok(st.model) {
+            if st.model.update_phase != "phone_downloading" { st.model.update_phase = "pc_downloading" }
+            start_update_status_job(mut st.model, "fetch", now_ns)
+        } else {
+            st.model.update_phase = "error"
+            st.model.update_err_code = "offline"
+            st.model.update_install_after = false
+            set_toast(mut st.model, tr(st.model.lang, "upd_err_offline"), false)
+        }
+    } else if st.model.update_check_req {
+        st.model.update_check_req = false
+        if conn_inputs_ok(st.model) {
+            if st.model.update_phase != "phone_downloading" { st.model.update_phase = "checking" }
+            start_update_status_job(mut st.model, "manual", now_ns)
+        } else {
+            st.model.update_phase = "error"
+            st.model.update_err_code = "offline"
+            set_toast(mut st.model, tr(st.model.lang, "upd_err_offline"), false)
+        }
+    }
+    if st.model.prefs_loaded && st.model.onboarded && !st.model.settings_from_wizard && st.model.helper_state == H_ONLINE && conn_inputs_ok(st.model) {
+        if !st.model.update_boot_checked {
+            st.model.update_boot_checked = true
+            st.model.update_auto_ms = 0i64
+            if st.model.update_phase != "phone_downloading" { start_update_status_job(mut st.model, "auto", now_ns) }
+        } else if st.model.auto_update && st.model.update_auto_ms >= 21600000i64 && !update_busy(st.model) {
+            st.model.update_auto_ms = 0i64
+            start_update_status_job(mut st.model, "auto", now_ns)
+        }
+    }
+    if (st.model.update_phase == "checking" || st.model.update_phase == "pc_downloading") && st.model.update_poll_ms >= 1200i64 && !job_kind_running(st.model, "update_check") && !st.model.update_check_req && !st.model.update_fetch_req {
+        st.model.update_poll_ms = 0i64
+        let ptag = if st.model.update_phase == "pc_downloading" { "fetch" } else { "auto" }
+        start_update_status_job(mut st.model, ptag, now_ns)
+    }
+
+    // Auto-load content of visible tab (only with valid host and token).
+    if !st.model.settings_open && conn_inputs_ok(st.model) {
+        if st.model.tab == 1u64 && !st.model.store_loaded_once && !st.model.store_loading {
+            start_catalog_job(mut st.model, false, now_ns)
+        } else if st.model.tab == 2u64 {
+            let stale = st.model.queue_auto_ms >= 2000i64
+            if (!st.model.queue_loaded_once || stale) && !job_kind_running(st.model, "queue") {
+                st.model.queue_auto_ms = 0i64
+                start_queue_job(mut st.model, now_ns)
+            }
+        } else if st.model.tab == 3u64 && !st.model.games_loaded_once && !st.model.games_loading {
+            let _ = start_games_job(mut st.model, false, now_ns)
+        } else if st.model.tab == 4u64 && !st.model.ftp_loaded_once && !st.model.ftp_loading {
+            let p = st.model.ftp_path.clone()
+            start_ftp_list_job(mut st.model, p, now_ns)
+        }
+    }
+
+    // Background status polling (slows down while offline so we don't spam dead hosts).
+    let focused_slot = slot_of_field_id(st.surface.inner.window.focused())
+    let editing_conn = focused_slot == ED_HOST.to_i64() || focused_slot == ED_TOKEN.to_i64()
+    let interval: i64 = if st.model.helper_state == H_ONLINE { 10000i64 } else { 15000i64 }
+    if st.model.auto_refresh && st.model.prefs_loaded && st.model.host_ed.value.trim().len() > 0u64 && st.model.status_auto_ms >= interval && !editing_conn && !job_kind_running(st.model, "status") {
+        start_status_job(mut st.model, now_ns, false)
+    }
+
+    let changed = false
+    changed = pump_general_jobs(mut st, now_ns) || changed
+    changed = pump_cover_jobs(mut st, host_handle, now_ns) || changed
+    start_queued_covers(mut st.model, now_ns)
+    if st.model.art_ms >= 800i64 {
+        st.model.art_ms = 0i64
+        enqueue_visible_art(mut st.model)
+    }
+
+    // Tactile feedback once per new toast.
+    if st.model.toast_seq != st.model.haptic_seq {
+        st.model.haptic_seq = st.model.toast_seq
+        let _ = DashBridgeUI.haptic(if st.model.toast_ok || st.model.toast_busy { 1 } else { 0 })
+    }
+
+    let anim_pending = st.model.toast_ms > 0i64 || st.model.success_ms > 0i64 || st.model.discover_ms > 0i64
+        || st.model.helper_state == H_CHECKING || st.model.conn_fx_ms < 2400i64
+        || (st.model.pair_err_ms >= 0i64 && st.model.pair_err_ms < 800i64)
+        || (st.model.settings_fx_ms >= 0i64 && st.model.settings_fx_ms < 800i64)
+    let timer_pending = st.model.store_dirty_q || anim_pending || update_busy(st.model)
+    let active_bg = st.model.reqs.len() > 0u64 || st.model.cover_reqs.len() > 0u64 || st.model.cover_wanted.len() > 0u64 || st.model.icon_wanted.len() > 0u64 || st.model.req_kind.len() > 0u64 || st.model.upload_ready || timer_pending
+    changed || active_bg
+}
+
+fn close_all_net(mut s: Model) needs { DashNet } {
+    for j in mut s.reqs { close_http_job(mut j) }
+    for j in mut s.cover_reqs { close_http_job(mut j) }
+}

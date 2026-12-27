@@ -1,0 +1,162 @@
+namespace omnidash
+
+// First-run onboarding wizard:
+//   step 0: Welcome (brand mark + what OmniDash does)
+//   step 1: Language (default English, all 11 Omni360 dashboard languages)
+//   step 2: Scan QR from PC (or pick QR image, or manual Settings fallback)
+// Moves to Home only after the helper confirms a live connection.
+
+fn wiz_feat_row(mut v: ui.View<Msg>, key: str, icon_code: u32, text_s: str) {
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center }) { mut v =>
+        v.col("ib", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(TINT_GREEN_BG)), radius: 11.0, border_w: 1.0, border: .Some(tca(TC_GREEN_TEXT, 0.2)) }) }) { mut v =>
+            ui_icon(mut v, "ic", icon_code, 20.0, TC_GREEN_TEXT)
+        }
+        v.text_box("t", text_s, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 19.0, ..ui.Font.sized(13.0, F_MED) }, color: .Some(tc(TC_TEXT)) }))
+    }
+}
+
+fn draw_onboarding(s: Model, mut v: ui.View<Msg>) {
+    let root_st = v.style(ui.Style { bg: .Some(tc(TC_BG)) })
+    v.col("ob_root", ui.Box { w: .Fill, h: .Fill, style: root_st }) { mut v =>
+        // Fixed top brand + progress bar.
+        v.col("ob_top", ui.Box { w: .Fill, h: .Hug, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 12.0, right: 20.0, bottom: 10.0, specified: true } }) }) { mut v =>
+            v.row("ob_brand", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                v.canvas_styled("mini", ui.Size { w: 32.0, h: 32.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                    draw_mini_mark(mut c, 32.0, 32.0)
+                })
+                v.text("bt", "OmniDash", v.style(ts_disp(20.0, TC_TEXT)))
+                v.space()
+                let cnt_txt = "${s.onboard_step + 1u64} / 3"
+                v.text("cnt", cnt_txt, v.style(ts_text(12.0, F_SEMI, TC_MUTED)))
+            }
+            ui_progress(mut v, "ob_prog", (s.onboard_step + 1u64).to_i64() * 100i64 / 3i64, TC_GREEN_HI, 3.0)
+        }
+
+        v.scroll("ob_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            // Indexed root remounts on step change so fade_enter animates each step.
+            v.col_ix(s.onboard_step, ui.Box { w: .Fill, h: .Hug, gap: 15.0, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 10.0, right: 20.0, bottom: 26.0, specified: true }, fade_enter: true, enter_dy: 16.0, transition: .Curve(spring_std()) }) }) { mut v =>
+                if s.onboard_step == 0u64 {
+                    ob_draw_welcome(s, mut v)
+                } else if s.onboard_step == 1u64 {
+                    ob_draw_lang(s, mut v)
+                } else {
+                    ob_draw_qr(s, mut v)
+                }
+            }
+        }
+    }
+}
+
+fn ob_draw_welcome(s: Model, mut v: ui.View<Msg>) {
+    v.col("w_hero", ui.Box { w: .Fill, h: .Hug, gap: 14.0, pad: ui.Insets { left: 6.0, top: 20.0, right: 6.0, bottom: 10.0, specified: true }, align: .Center }) { mut v =>
+        v.canvas_styled("mark", ui.Size { w: 108.0, h: 108.0 }, v.style(ui.Style.plain()), |mut c, _| {
+            draw_mini_mark(mut c, 108.0, 108.0)
+        })
+        v.text_box("t", tr(s.lang, "wiz_welcome_title"), .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(28.0, F_DISPLAY, .Center), color: .Some(tc(TC_TEXT)) }))
+        v.text_box("s", tr(s.lang, "wiz_welcome_sub"), .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 21.0, ..ui.Font.aligned(14.5, F_REG, .Center) }, color: .Some(tc(TC_TEXT2)) }))
+    }
+
+    v.col("w_feats", ui.Box { w: .Fill, h: .Hug, gap: 13.0, style: v.style(ts_card()) }) { mut v =>
+        wiz_feat_row(mut v, "f1", IC_CLOUD_DOWN, tr(s.lang, "wiz_feat1"))
+        wiz_feat_row(mut v, "f2", IC_FOLDER, tr(s.lang, "wiz_feat2"))
+        wiz_feat_row(mut v, "f3", IC_KEY, tr(s.lang, "wiz_feat3"))
+    }
+
+    v.button_box("w_go", tr(s.lang, "wiz_get_started"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+}
+
+fn ob_draw_lang(s: Model, mut v: ui.View<Msg>) {
+    v.row("l_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+        ui_icon_btn(mut v, "l_back", IC_BACK, .OnboardBack)
+        v.text_box("l_title", tr(s.lang, "wiz_lang_title"), .Fill, .Hug, v.style(ts_disp(24.0, TC_TEXT)))
+    }
+    v.text_box("l_sub", tr(s.lang, "wiz_lang_sub"), .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_MUTED)))
+
+    v.col("l_list", ui.Box { w: .Fill, h: .Hug, gap: 7.0, style: v.style(ts_card()) }) { mut v =>
+        for li in 0..lang_count() {
+            let code = lang_code_at(li)
+            let active = canon_lang(s.lang) == code
+            let st = v.style(ui.Style {
+                bg: .Some(tc(if active { TINT_GREEN_BG } else { 0x232323u32 }))
+                hover_bg: .Some(tc(0x2B3A2Du32))
+                pressed_bg: .Some(tc(0x223828u32))
+                color: .Some(tc(if active { TC_GREEN_TEXT } else { TC_TEXT }))
+                border_w: 1.0
+                border: .Some(if active { tca(TC_GREEN_TEXT, 0.5) } else { tca(0xFFFFFFu32, 0.06) })
+                font: ui.Font.aligned(14.0, if active { F_SEMI } else { F_MED }, .Center)
+                radius: 12.0
+                animate: true
+                transition: .Curve(spring_std())
+            })
+            v.button_box("l${li}", lang_native_name_at(li), .Fill, .Fixed { pt: 41.0 }, st, .SetLang { ix: li })
+        }
+    }
+
+    v.button_box("l_go", tr(s.lang, "wiz_continue"), .Fill, .Fixed { pt: 50.0 }, v.style(ts_btn_primary()), .OnboardNext)
+}
+
+fn ob_draw_qr(s: Model, mut v: ui.View<Msg>) {
+    v.row("q_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+        ui_icon_btn(mut v, "q_back", IC_BACK, .OnboardBack)
+        v.text_box("q_title", tr(s.lang, "wiz_qr_title"), .Fill, .Hug, v.style(ts_disp(23.0, TC_TEXT)))
+    }
+    v.text_box("q_sub", tr(s.lang, "wiz_qr_sub"), .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_TEXT2)))
+
+    v.col("q_guide", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center, style: v.style(ts_card()) }) { mut v =>
+        v.canvas_styled("qril", ui.Size { w: 92.0, h: 92.0 }, v.style(ui.Style { radius: 12.0, clip_children: true }), |mut c, _| {
+            draw_qr_illustration(mut c, 92.0, 92.0)
+        })
+        let t1 = tr(s.lang, "wiz_qr_s1")
+        let t2 = tr(s.lang, "wiz_qr_s2")
+        let t3 = tr(s.lang, "wiz_qr_s3")
+        v.text_box("s1", "1. ${t1}", .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_TEXT)))
+        v.text_box("s2", "2. ${t2}", .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_TEXT)))
+        v.text_box("s3", "3. ${t3}", .Fill, .Hug, v.style(ts_body_wrap(12.5, TC_LIME)))
+    }
+
+    // Live connection feedback right on the QR step.
+    if s.pair_state == "connecting" {
+        let ep = endpoint_text_or_default(s)
+        let ctxt = tr1(s.lang, "qr_pair_connecting", ep)
+        let clk = s.fx_clock_ms
+        let red = s.reduce_motion
+        v.row("conn_card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(0x1B2D1Eu32)), radius: 16.0, border_w: 1.0, border: .Some(tca(TC_GREEN_TEXT, 0.32)), pad: ui.Insets.xy(14.0, 13.0), fade_enter: true }) }) { mut v =>
+            v.canvas_styled("spin", ui.Size { w: 38.0, h: 38.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                fx_draw_badge(mut c, 19.0, 19.0, 15.0, 2u8, 1000i64, clk, red)
+            })
+            v.text_box("ct", ctxt, .Fill, .Hug, v.style(ts_text(13.5, F_SEMI, TC_TEXT)))
+        }
+    } else if s.pair_state == "err" && s.pair_msg.len() > 0u64 {
+        let age_e = if s.pair_err_ms < 0i64 { 0i64 } else { s.pair_err_ms }
+        let red = s.reduce_motion
+        ob_error_card(mut v, s.pair_msg, age_e, red)
+    }
+
+    let busy_op = if s.pair_state == "connecting" { 0.55 } else { 1.0 }
+    v.button_box("q_scan", tr(s.lang, "wiz_scan_qr"), .Fill, .Fixed { pt: 50.0 }, v.style(ui.Style { opacity: busy_op, ..ts_btn_primary() }), .QrScanOpen)
+    v.button_box("q_pick", tr(s.lang, "wiz_pick_qr"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_secondary()), .QrImagePick)
+    v.button_box("q_man", tr(s.lang, "wiz_manual_link"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_ghost()), .OnboardOpenManual)
+}
+
+fn ob_error_card(mut v: ui.View<Msg>, msg: str, age_e: i64, red: bool) {
+    let dx = fx_shake_px(age_e, red)
+    let card_st = v.style(ui.Style {
+        bg: .Some(tc(TINT_RED_BG))
+        radius: 16.0
+        border_w: 1.0
+        border: .Some(tca(TC_ERROR, 0.4))
+        pad: ui.Insets.xy(13.0, 12.0)
+    })
+    let wrap_st = v.style(ui.Style {
+        pad: ui.Insets { left: std.num.max<f32>(0.0, dx), top: 0.0, right: std.num.max<f32>(0.0, -dx), bottom: 0.0, specified: true }
+    })
+    let cw = std.num.max<f32>(120.0, v.vp().w - 40.0)
+    v.col("err_shake_wrap", ui.Box { w: .Fill, h: .Hug, style: wrap_st }) { mut v =>
+        v.row("err_card", ui.Box { w: .Fixed { pt: cw }, h: .Hug, gap: 11.0, align: .Center, style: card_st }) { mut v =>
+            v.canvas_styled("xic", ui.Size { w: 38.0, h: 38.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                fx_draw_badge(mut c, 19.0, 19.0, 14.0, 1u8, age_e, 0u64, red)
+            })
+            v.text_box("et", msg, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 18.0, ..ui.Font.sized(12.5, F_MED) }, color: .Some(tc(TC_TEXT)) }))
+        }
+    }
+}

@@ -1,0 +1,799 @@
+namespace omnidash
+
+// Background LAN jobs: non-blocking sockets stepped per frame, pure appliers
+// for model updates and side effects isolated at the edges.
+
+const MAX_GENERAL_POOL: u64 = 6u64
+const MAX_COVER_POOL: u64 = 5u64
+
+// --- Pure state helpers (VM-testable) ---
+
+fn job_kind_running(s: Model, kind: str) -> bool {
+    for j in s.reqs { if j.kind == kind { return true } }
+    false
+}
+
+fn job_tag_running(s: Model, kind: str, tag: str) -> bool {
+    for j in s.reqs { if j.kind == kind && j.tag == tag { return true } }
+    false
+}
+
+fn store_has_item_id(s: Model, id: i64) -> bool {
+    for it in s.store_items { if it.id == id { return true } }
+    false
+}
+
+fn mark_store_item_queued(mut s: Model, id: i64) {
+    for i in 0..s.store_items.len() {
+        if s.store_items[i].id == id {
+            s.store_items[i].queued = true
+            return
+        }
+    }
+}
+
+fn apply_catalog_json(mut s: Model, body: str, append: bool, gen: u64, status: u16) -> bool {
+    if gen != s.store_gen { return false }
+    s.store_loading = false
+    s.store_loaded_once = true
+    if status != 200u16 {
+        let err = parse_api_simple(body)
+        if status == 401u16 {
+            s.store_error = tr(s.lang, "err_401_store")
+        } else {
+            s.store_error = ftp_error_text(s.lang, err_code_of(err), err_msg_of(s.lang, err, status))
+        }
+        return false
+    }
+    match parse_api_catalog(body) {
+        .Some(c) => {
+            if !c.ok {
+                s.store_error = tr(s.lang, "err_store_empty")
+                return false
+            }
+            s.store_error = ""
+            s.store_total = c.total
+            s.store_keys_saved = c.keys_saved
+            match c.counts {
+                .Some(cc) => {
+                    s.store_c_all = cc.all
+                    s.store_c_x360 = cc.x360
+                    s.store_c_xbox = cc.xbox
+                    s.store_c_xbla = cc.xbla
+                    s.store_c_xblig = cc.xblig
+                }
+                .None => {}
+            }
+            let page_items = c.items.clone()
+            if append {
+                for it in page_items {
+                    if !store_has_item_id(s, it.id) {
+                        s.store_items.push(it.clone())
+                    }
+                }
+            } else {
+                s.store_items = page_items
+                s.cover_failed.clear()
+            }
+            // Prioritise covers of the first rows; rest loads lazily via pump.
+            let lim = std.num.min<u64>(s.store_items.len(), 24u64)
+            for i in 0..lim {
+                let id = s.store_items[i].id
+                cover_want(mut s, id)
+            }
+            true
+        }
+        .None => {
+            s.store_error = tr(s.lang, "err_store_bad")
+            false
+        }
+    }
+}
+
+fn err_code_of(r: Option<ApiSimple>) -> str {
+    match r {
+        .Some(v) => v.code.clone()
+        .None => ""
+    }
+}
+
+fn err_msg_of(lang: str, r: Option<ApiSimple>, status: u16) -> str {
+    let ss = "${status}"
+    match r {
+        .Some(v) => {
+            if v.message.len() > 0u64 { v.message.clone() } else { tr1(lang, "api_err_http", ss) }
+        }
+        .None => tr1(lang, "api_err_http", ss)
+    }
+}
+
+fn apply_queue_json(mut s: Model, body: str, status: u16) -> bool {
+    s.queue_loading = false
+    s.queue_loaded_once = true
+    if status != 200u16 {
+        let e = parse_api_simple(body)
+        s.queue_error = friendly_api_error(s.lang, err_code_of(e), err_msg_of(s.lang, e, status))
+        return false
+    }
+    match parse_api_queue(body) {
+        .Some(q) => {
+            s.queue_error = ""
+            s.queue_jobs = q.jobs
+            s.store_keys_saved = q.keys_saved
+            true
+        }
+        .None => {
+            s.queue_error = tr(s.lang, "err_queue_bad")
+            false
+        }
+    }
+}
+
+fn apply_games_json(mut s: Model, body: str, status: u16) -> bool {
+    s.games_loading = false
+    s.games_loaded_once = true
+    if status != 200u16 {
+        let e = parse_api_simple(body)
+        s.games_error_code = err_code_of(e)
+        s.games_error = ftp_error_text(s.lang, err_code_of(e), err_msg_of(s.lang, e, status))
+        s.games_list.clear()
+        return false
+    }
+    match parse_api_games(body) {
+        .Some(g) => {
+            s.games_error = ""
+            s.games_error_code = ""
+            s.games_source = g.source
+            s.games_list = g.games
+            s.icon_failed.clear()
+            let lim = std.num.min<u64>(s.games_list.len(), 60u64)
+            for i in 0..lim {
+                icon_want(mut s, s.games_list[i].idx)
+            }
+            true
+        }
+        .None => {
+            s.games_error = tr(s.lang, "err_games_bad")
+            false
+        }
+    }
+}
+
+fn apply_ftp_list_json(mut s: Model, body: str, status: u16, path: str) -> bool {
+    // Ignore stale responses for a folder the user already left.
+    if path != s.ftp_path { return false }
+    s.ftp_loading = false
+    s.ftp_loaded_once = true
+    if status != 200u16 {
+        let e = parse_api_simple(body)
+        s.ftp_error_code = err_code_of(e)
+        s.ftp_error = ftp_error_text(s.lang, err_code_of(e), err_msg_of(s.lang, e, status))
+        s.ftp_entries.clear()
+        return false
+    }
+    match parse_api_ftp_list(body) {
+        .Some(l) => {
+            s.ftp_error = ""
+            s.ftp_error_code = ""
+            s.ftp_entries = l.entries
+            true
+        }
+        .None => {
+            s.ftp_error = tr(s.lang, "err_ftp_bad")
+            s.ftp_entries.clear()
+            false
+        }
+    }
+}
+
+fn ftp_parent_of_req_ok(s: Model) -> bool {
+    s.ftp_path.len() > 0u64
+}
+
+fn game_matches_filter(g: ApiGame, q_lower: str, drive_prefix: str) -> bool {
+    if drive_prefix.len() > 0u64 && drive_prefix != "all" && !g.path.contains(drive_prefix) { return false }
+    if q_lower.len() > 0u64 {
+        let hay = ascii_lower(g.name)
+        if !hay.contains(q_lower) { return false }
+    }
+    true
+}
+
+fn games_filtered_count(s: Model) -> u64 {
+    let q_lower = ascii_lower(s.games_q_ed.value.trim())
+    let c = 0u64
+    for g in s.games_list {
+        if game_matches_filter(g, q_lower, s.games_drive) { c += 1u64 }
+    }
+    c
+}
+
+fn icon_tid_for(s: Model, idx: i64) -> str {
+    if idx >= 0i64 && idx.to_u64() < s.games_list.len() {
+        return s.games_list[idx.to_u64()].tid.clone()
+    }
+    ""
+}
+
+// --- Persistence (C file bridge, atomic 0600) ---
+
+fn prefs_ensure_dir(mut s: Model) -> bool needs { DashFiles, DashBridgeUI } {
+    if s.files_dir.len() > 0u64 { return true }
+    let buf: [u8; 512] = [0u8; 512]
+    let b = buf
+    let n = DashBridgeUI.files_dir(mut b)
+    if n > 0 {
+        s.files_dir = std.text.from_utf8_lossy(b[0..n.to_u64()])
+    }
+    s.files_dir.len() > 0u64
+}
+
+fn prefs_load_once(mut s: Model) needs { DashFiles, DashBridgeUI } {
+    if s.prefs_loaded { return }
+    if !prefs_ensure_dir(mut s) { return }
+    let sz = DashFiles.file_size(std.bytes.of_str(s.files_dir).view_of(), std.bytes.of_str("omnidash_settings.json").view_of())
+    s.prefs_loaded = true
+    if sz > 0i64 && sz <= 65536i64 {
+        let nn = sz.to_u64()
+        let raw = Vec.filled<u8>(nn, 0u8)
+        let got = DashFiles.read_file(std.bytes.of_str(s.files_dir).view_of(), std.bytes.of_str("omnidash_settings.json").view_of(), mut raw.items.slice_mut(0u64, nn))
+        if got.to_i64() == sz {
+            let txt = std.text.from_utf8_lossy(raw.view_of())
+            match settings_decode(txt) {
+                .Some(sp) => {
+                    if sp.host.len() > 0u64 { ed_set_text(mut s.host_ed, sp.host) }
+                    if sp.token.len() > 0u64 { ed_set_text(mut s.token_ed, sp.token) }
+                    s.auto_refresh = sp.auto_refresh
+                    s.lang = canon_lang(sp.lang)
+                    s.onboarded = sp.onboarded
+                    s.auto_update = sp.auto_update
+                    s.update_skip_tag = sp.update_skip_tag
+                }
+                .None => {}
+            }
+        }
+    }
+    sync_editor_placeholders(mut s)
+    refresh_helper_detail(mut s)
+    s.console_detail = compute_console_detail(s)
+}
+
+fn prefs_save_now(mut s: Model) -> bool needs { DashFiles, DashBridgeUI } {
+    if !prefs_ensure_dir(mut s) { return false }
+    let js = settings_encode(s.host_ed.value, s.token_ed.value, s.auto_refresh, s.lang, s.onboarded, s.auto_update, s.update_skip_tag)
+    let b = std.bytes.of_str(js)
+    let nn = b.len()
+    let wrote = DashFiles.write_file(std.bytes.of_str(s.files_dir).view_of(), std.bytes.of_str("omnidash_settings.json").view_of(), b.view_of())
+    wrote == nn.to_i32()
+}
+
+// --- Job starters (non-blocking connect + socket step later) ---
+
+fn dash_target(s: Model, base: str, extra: str) -> str {
+    let tok = s.token_ed.value.trim()
+    if extra.len() > 0u64 { return "${base}?k=${tok}&${extra}" }
+    "${base}?k=${tok}"
+}
+
+fn push_job(mut s: Model, is_cover: bool, kind: str, tag: str, method: str, target: str, body: [u8], max_bytes: u64, timeout_ms: u64, gen: u64, now_ns: u64) -> bool needs { DashNet } {
+    let ep = parse_endpoint(s.host_ed.value)
+    let pair = match ep {
+        .Some(v) => v
+        .None => { return false }
+    }
+    let tok = s.token_ed.value.trim()
+    if !valid_token(tok) { return false }
+    let (ip0, port0) = pair
+    let host_hdr = endpoint_text(ip0, port0)
+    let req = http_build_request(method, host_hdr, target, body)
+    let id = s.next_job_id
+    s.next_job_id += 1u64
+    let j = open_http_job(id, ip0, port0, kind, tag, move req, max_bytes, timeout_ms, now_ns)
+    job_with_gen_into_pool(mut s, is_cover, move j, gen)
+}
+
+fn job_with_gen_into_pool(mut s: Model, is_cover: bool, move j: HttpJob, gen: u64) -> bool {
+    j.gen = gen
+    if is_cover {
+        if s.cover_reqs.len() >= MAX_COVER_POOL { return false }
+        s.cover_reqs.push(move j)
+    } else {
+        if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+        s.reqs.push(move j)
+    }
+    true
+}
+
+fn start_status_job(mut s: Model, now_ns: u64, manual: bool) needs { DashNet, DashFiles, DashBridgeUI } {
+    if parse_endpoint(s.host_ed.value) is .None {
+        s.helper_state = H_BAD_ADDRESS
+        s.conn_fx_ms = 0i64
+        refresh_helper_detail(mut s)
+        s.settings_fx_ms = 0i64
+        if manual {
+            s.pair_pending = true
+            finish_pair_status(mut s)
+        }
+        return
+    }
+    if !valid_token(s.token_ed.value.trim()) {
+        s.helper_state = H_BAD_TOKEN
+        s.conn_fx_ms = 0i64
+        refresh_helper_detail(mut s)
+        s.settings_fx_ms = 0i64
+        if manual {
+            s.pair_pending = true
+            finish_pair_status(mut s)
+        }
+        return
+    }
+    if manual {
+        s.pair_pending = true
+        if s.pair_state != "connecting" {
+            set_busy_toast(mut s, tr(s.lang, "checking_conn"), 12000i64)
+        }
+    }
+    if job_kind_running(s, "status") { return }
+    if !s.initial_check_sent || s.helper_state != H_ONLINE {
+        s.helper_state = H_CHECKING
+        s.conn_fx_ms = 0i64
+        refresh_helper_detail(mut s)
+    }
+    let target = dash_target(s, "/api/dash/status", "")
+    if push_job(mut s, false, "status", "", "GET", target, std.bytes.of_str("").view_of(), 2u64 * 1024u64 * 1024u64, 15000u64, 0u64, now_ns) {
+        s.status_auto_ms = 0i64
+        s.initial_check_sent = true
+    } else {
+        s.helper_state = H_BAD_ADDRESS
+        s.helper_detail = tr(s.lang, "err_bad_inputs_short")
+        if manual {
+            s.pair_pending = false
+            s.pair_state = "err"
+            s.pair_msg = s.helper_detail.clone()
+            s.pair_err_ms = 0i64
+            set_toast(mut s, s.helper_detail.clone(), false)
+        }
+    }
+}
+
+// Pure pairing result transition (no disk/JNI effects):
+//   0 = nothing pending, 1 = success (wizard celebration), 2 = success (toast),
+//   3 = error on wizard (inline card), 4 = error elsewhere (toast).
+fn pair_result_transition(mut s: Model) -> u8 {
+    if !s.pair_pending { return 0u8 }
+    s.pair_pending = false
+    if s.helper_state == H_ONLINE {
+        s.pair_state = ""
+        s.pair_msg = ""
+        s.pair_err_ms = -1i64
+        s.onboarded = true
+        s.settings_open = false
+        s.settings_from_wizard = false
+        s.modal = ""
+        s.prefs_dirty = false
+        let from_wiz = s.pair_from_wizard
+        s.pair_from_wizard = false
+        s.pair_back_to_settings = false
+        s.pair_save_on_success = true
+        if from_wiz {
+            s.success_ms = 1650i64
+            return 1u8
+        }
+        return 2u8
+    }
+    s.pair_state = "err"
+    s.pair_msg = s.helper_detail.clone()
+    s.pair_err_ms = 0i64
+    let from_wiz = s.pair_from_wizard
+    let back_set = s.pair_back_to_settings
+    s.pair_from_wizard = false
+    s.pair_back_to_settings = false
+    s.settings_fx_ms = 0i64
+    if back_set { s.settings_open = true }
+    if from_wiz { return 3u8 }
+    4u8
+}
+
+// Handles the result of a user-initiated connection check (pairing, save, manual test).
+fn finish_pair_status(mut s: Model) needs { DashFiles, DashBridgeUI } {
+    let should_persist = s.pair_save_on_success
+    let code = pair_result_transition(mut s)
+    if code == 0u8 { return }
+    s.pair_save_on_success = true
+    if code == 1u8 {
+        if should_persist { let _ = prefs_save_now(mut s) }
+        let _ = DashBridgeUI.haptic(1)
+    } else if code == 2u8 {
+        if should_persist { let _ = prefs_save_now(mut s) }
+        set_toast(mut s, tr(s.lang, "ok_connected"), true)
+    } else if code == 3u8 {
+        let _ = DashBridgeUI.haptic(0)
+    } else {
+        set_toast(mut s, s.helper_detail.clone(), false)
+    }
+}
+
+fn close_status_jobs(mut s: Model) needs { DashNet } {
+    let count = s.reqs.len()
+    for i in 0..count {
+        match try s.reqs.remove(0) {
+            .Ok(j) => {
+                if j.kind == "status" {
+                    close_and_drop_job(move j)
+                } else {
+                    s.reqs.push(move j)
+                }
+            }
+            .Err(_) => {}
+        }
+    }
+}
+
+fn start_catalog_job(mut s: Model, append: bool, now_ns: u64) needs { DashNet } {
+    if s.reqs.len() >= MAX_GENERAL_POOL { return }
+    let off = if append { s.store_items.len().to_i64() } else { 0i64 }
+    if !append { s.store_gen += 1u64 }
+    let gen = s.store_gen
+    let q = s.store_q_ed.value.trim()
+    let extra = "p=${url_encode(s.store_platform)}&q=${url_encode(q)}&sort=${url_encode(s.store_sort)}&off=${off}&limit=36"
+    let target = dash_target(s, "/api/dash/catalog", extra)
+    s.store_loading = true
+    s.store_error = ""
+    let tag = if append { "more" } else { "reset" }
+    let ok = push_job(mut s, false, "catalog", tag, "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 20000u64, gen, now_ns)
+    if !ok { s.store_loading = false }
+}
+
+fn start_queue_job(mut s: Model, now_ns: u64) needs { DashNet } {
+    if job_kind_running(s, "queue") { return }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return }
+    s.queue_loading = true
+    let target = dash_target(s, "/api/dash/queue", "")
+    let ok = push_job(mut s, false, "queue", "", "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 20000u64, 0u64, now_ns)
+    if !ok { s.queue_loading = false }
+}
+
+fn start_games_job(mut s: Model, force: bool, now_ns: u64) -> bool needs { DashNet } {
+    if job_kind_running(s, "games") { return true }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    s.games_loading = true
+    s.games_error = ""
+    let extra = if force { "refresh=1" } else { "" }
+    let target = dash_target(s, "/api/dash/games", extra)
+    let ok = push_job(mut s, false, "games", "", "GET", target, std.bytes.of_str("").view_of(), 16u64 * 1024u64 * 1024u64, 40000u64, 0u64, now_ns)
+    if !ok { s.games_loading = false }
+    ok
+}
+
+fn start_ftp_list_job(mut s: Model, path: str, now_ns: u64) needs { DashNet } {
+    if job_tag_running(s, "ftp_list", path) { return }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return }
+    s.ftp_loading = true
+    let target = dash_target(s, "/api/dash/ftp/list", "path=${url_encode(path)}")
+    let ok = push_job(mut s, false, "ftp_list", path, "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 25000u64, 0u64, now_ns)
+    if !ok { s.ftp_loading = false }
+}
+
+fn start_ftp_download_job(mut s: Model, path: str, name: str, now_ns: u64) needs { DashNet } {
+    if job_kind_running(s, "ftp_download") || job_kind_running(s, "ftp_upload") { return }
+    s.xfer_active = true
+    s.xfer_label = name.clone()
+    s.xfer_pct = 0i64
+    let target = dash_target(s, "/api/dash/ftp/download", "path=${url_encode(path)}")
+    let ok = push_job(mut s, false, "ftp_download", name, "GET", target, std.bytes.of_str("").view_of(), 72u64 * 1024u64 * 1024u64, 150000u64, 0u64, now_ns)
+    if !ok {
+        s.xfer_active = false
+        set_toast(mut s, tr(s.lang, "err_dl_start"), false)
+    }
+}
+
+fn start_ftp_upload_job(mut s: Model, now_ns: u64) needs { DashNet, DashFiles } {
+    s.upload_ready = false
+    if job_kind_running(s, "ftp_upload") || job_kind_running(s, "ftp_download") { return }
+    let name = s.upload_ready_name.trim()
+    if !safe_item_name(name) {
+        set_toast(mut s, tr(s.lang, "err_bad_upload_name"), false)
+        return
+    }
+    if s.files_dir.len() == 0u64 { return }
+    let sz = DashFiles.file_size(std.bytes.of_str(s.files_dir).view_of(), std.bytes.of_str("incoming_upload.bin").view_of())
+    if sz < 0i64 || sz > 96i64 * 1024i64 * 1024i64 {
+        set_toast(mut s, tr(s.lang, "err_pick_read"), false)
+        return
+    }
+    let n = sz.to_u64()
+    let raw = Vec.filled<u8>(n, 0u8)
+    let got = DashFiles.read_file(std.bytes.of_str(s.files_dir).view_of(), std.bytes.of_str("incoming_upload.bin").view_of(), mut raw.items.slice_mut(0u64, n))
+    if got < 0i32 {
+        set_toast(mut s, tr(s.lang, "err_buf_read"), false)
+        return
+    }
+    let target_path = ftp_join_name(s.ftp_path, name)
+    let target = dash_target(s, "/api/dash/ftp/upload", "path=${url_encode(target_path)}")
+    // Build body buffer for request without losing raw slice view ownership.
+    let req_bytes = http_build_request("POST", endpoint_text_or_default(s), target, raw.view_of())
+    let id = s.next_job_id
+    s.next_job_id += 1u64
+    let ep = parse_endpoint(s.host_ed.value)
+    let pair = match ep {
+        .Some(v) => v
+        .None => { return }
+    }
+    s.xfer_active = true
+    s.xfer_label = name.clone()
+    s.xfer_pct = 0i64
+    let (uip, uport) = pair
+    let j = open_http_job(id, uip, uport, "ftp_upload", name, move req_bytes, 8u64 * 1024u64 * 1024u64, 180000u64, now_ns)
+    if !job_with_gen_into_pool(mut s, false, move j, 0u64) {
+        s.xfer_active = false
+        set_toast(mut s, tr(s.lang, "err_pool_busy"), false)
+    }
+}
+
+fn endpoint_text_or_default(s: Model) -> str {
+    match parse_endpoint(s.host_ed.value) {
+        .Some((ip0, port0)) => endpoint_text(ip0, port0)
+        .None => ""
+    }
+}
+
+// Enqueue JSON action requests from Model.req_*. Keeps req_kind set when pool full.
+fn execute_action_req(mut s: Model, now_ns: u64) -> bool needs { DashNet, DashFiles, DashBridgeUI } {
+    let k = s.req_kind.clone()
+    if k.len() == 0u64 { return false }
+    if k == "save_conn" {
+        s.req_kind = ""
+        if !conn_inputs_ok(s) {
+            s.settings_fx_ms = 0i64
+            s.settings_open = true
+            set_toast(mut s, tr(s.lang, "err_bad_inputs_short"), false)
+            return true
+        }
+        s.conn_overridden = true
+        let ok = true
+        s.pair_save_on_success = true
+        s.store_loaded_once = false
+        s.queue_loaded_once = false
+        s.games_loaded_once = false
+        s.ftp_loaded_once = false
+        s.pair_from_wizard = s.settings_from_wizard && !s.onboarded
+        s.pair_back_to_settings = true
+        s.pair_state = ""
+        s.pair_msg = ""
+        s.pair_err_ms = -1i64
+        s.pair_force_new_status = true
+        if !s.pair_from_wizard { s.settings_open = false }
+        s.check_requested = true
+        if !ok { set_toast(mut s, tr(s.lang, "ok_saving_conn"), true) }
+        return true
+    }
+    if k == "store_more" {
+        s.req_kind = ""
+        start_catalog_job(mut s, true, now_ns)
+        return true
+    }
+    if k == "ftp_download" {
+        let p = s.req_s1.clone()
+        let nm = s.req_s2.clone()
+        s.req_kind = ""
+        start_ftp_download_job(mut s, p, nm, now_ns)
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+
+    let method = "POST"
+    let base = ""
+    let body_s = ""
+    let push_kind = k.clone()
+
+    if k == "queue_add" {
+        base = "/api/dash/queue/add"
+        body_s = "{\"id\":${s.req_i1}}"
+        push_kind = "act_queue_add"
+    } else if k == "queue_retry" {
+        base = "/api/dash/queue/retry"
+        body_s = "{\"item\":${json_quote(s.req_s1)},\"file\":${json_quote(s.req_s2)}}"
+        push_kind = "act_queue_retry"
+    } else if k == "queue_remove" {
+        base = "/api/dash/queue/remove"
+        body_s = "{\"item\":${json_quote(s.req_s1)},\"file\":${json_quote(s.req_s2)}}"
+        push_kind = "act_queue_remove"
+    } else if k == "keys_save" {
+        base = "/api/dash/keys"
+        body_s = "{\"access\":${json_quote(s.req_s1)},\"secret\":${json_quote(s.req_s2)}}"
+        push_kind = "act_keys_save"
+    } else if k == "ftp_mkdir" {
+        base = "/api/dash/ftp/mkdir"
+        body_s = "{\"path\":${json_quote(s.req_s1)}}"
+        push_kind = "act_ftp_mkdir"
+    } else if k == "ftp_rename" {
+        base = "/api/dash/ftp/rename"
+        body_s = "{\"from\":${json_quote(s.req_s1)},\"to\":${json_quote(s.req_s2)}}"
+        push_kind = "act_ftp_rename"
+    } else if k == "ftp_delete" {
+        base = "/api/dash/ftp/delete"
+        body_s = "{\"path\":${json_quote(s.req_s1)},\"dir\":${s.req_b1}}"
+        push_kind = "act_ftp_delete"
+    } else {
+        s.req_kind = ""
+        return false
+    }
+
+    let b = std.bytes.of_str(body_s)
+    let target = dash_target(s, base, "")
+    let job_tag = if k == "queue_add" { "${s.req_i1}" } else { s.req_s1.clone() }
+    let ok = push_job(mut s, false, push_kind, job_tag, method, target, b.view_of(), 4u64 * 1024u64 * 1024u64, 45000u64, 0u64, now_ns)
+    if ok { s.req_kind = "" }
+    ok
+}
+
+// Pure application of finished JSON action jobs to Model (flags queue refreshes).
+fn apply_action_job(mut s: Model, kind: str, tag: str, stage: u8, status: u16, body: str) {
+    if stage != 2u8 {
+        set_toast(mut s, tr(s.lang, "err_no_reply_action"), false)
+        if kind == "act_queue_add" || kind == "act_queue_retry" || kind == "act_queue_remove" { s.queue_refresh_now = true }
+        if kind == "act_ftp_mkdir" || kind == "act_ftp_rename" || kind == "act_ftp_delete" { s.ftp_loaded_once = false }
+        return
+    }
+    let parsed = parse_api_simple(body)
+    let ok = status == 200u16 && match parsed { .Some(r) => r.ok, .None => false }
+    if ok {
+        match kind {
+            "act_queue_add" => {
+                let id = std.num.parse_i64(tag) ?? -1i64
+                mark_store_item_queued(mut s, id)
+                set_toast(mut s, tr(s.lang, "ok_added_q"), true)
+                s.queue_refresh_now = true
+            }
+            "act_queue_retry" => {
+                set_toast(mut s, tr(s.lang, "ok_retried"), true)
+                s.queue_refresh_now = true
+            }
+            "act_queue_remove" => {
+                set_toast(mut s, tr(s.lang, "ok_removed_q"), true)
+                s.queue_refresh_now = true
+            }
+            "act_keys_save" => {
+                s.store_keys_saved = true
+                set_toast(mut s, tr(s.lang, "ok_keys_saved"), true)
+                s.queue_refresh_now = true
+            }
+            "act_ftp_mkdir" => {
+                set_toast(mut s, tr(s.lang, "ok_mkdir"), true)
+                s.ftp_loaded_once = false
+            }
+            "act_ftp_rename" => {
+                set_toast(mut s, tr(s.lang, "ok_renamed"), true)
+                s.ftp_loaded_once = false
+            }
+            "act_ftp_delete" => {
+                set_toast(mut s, tr(s.lang, "ok_deleted"), true)
+                s.ftp_loaded_once = false
+            }
+            _ => {}
+        }
+        return
+    }
+
+    let r = parsed.unwrap_or(ApiSimple { ok: false })
+    let msg = friendly_api_error(s.lang, r.code, r.message)
+    set_toast(mut s, msg, false)
+    if kind == "act_queue_add" && (r.code == "queue_rejected") && ascii_lower(r.message).contains("keys") {
+        s.modal = "keys"
+    }
+    if kind == "act_queue_add" || kind == "act_queue_retry" || kind == "act_queue_remove" { s.queue_refresh_now = true }
+}
+
+fn close_transfer_jobs(mut s: Model) -> bool needs { DashNet } {
+    let n = s.reqs.len()
+    let had = false
+    for i in 0..n {
+        match try s.reqs.remove(0) {
+            .Ok(j) => {
+                if j.kind == "ftp_download" || j.kind == "ftp_upload" {
+                    // fd closes when dropping via helper below.
+                    close_and_drop_job(move j)
+                    had = true
+                } else {
+                    s.reqs.push(move j)
+                }
+            }
+            .Err(_) => {}
+        }
+    }
+    had
+}
+
+fn close_and_drop_job(move j: HttpJob) needs { DashNet } {
+    close_http_job(mut j)
+}
+
+// Steps and completes cover/icon jobs, uploading RGBA into texture pool.
+fn pump_cover_jobs(mut st: State, host_handle: u64, now_ns: u64) -> bool needs { DashNet, ui.WindowHost, DashBridgeUI } {
+    let changed = false
+    let n = st.model.cover_reqs.len()
+    for i in 0..n {
+        match try st.model.cover_reqs.remove(0) {
+            .Ok(v) => {
+                let stg = net_step_job(mut v, now_ns, 262144u64)
+                if stg < 2u8 {
+                    st.model.cover_reqs.push(move v)
+                    changed = true
+                } else {
+                    if stg == 2u8 && v.status == 200u16 {
+                        if v.kind == "cover" && v.body_out.len() == COVER_W * COVER_H * 4u64 {
+                            tex_put(mut st.surface, mut st.model, host_handle, v.tag, v.body_out.view_of(), COVER_W, COVER_H)
+                            changed = true
+                        } else if v.kind == "icon" && v.body_out.len() == ICON_W * ICON_H * 4u64 {
+                            tex_put(mut st.surface, mut st.model, host_handle, v.tag, v.body_out.view_of(), ICON_W, ICON_H)
+                            changed = true
+                        }
+                    } else {
+                        dbg_log("cover/icon fail kind=${v.kind} tag=${v.tag} stg=${stg} http=${v.status} blen=${v.body_out.len()}")
+                    }
+                    if v.kind == "cover" {
+                        let id = std.num.parse_i64(v.tag[1..]) ?? -1i64
+                        if stg != 2u8 || v.status != 200u16 || v.body_out.len() != COVER_W * COVER_H * 4u64 {
+                            cover_note_fail(mut st.model, id)
+                        }
+                    } else if v.kind == "icon" {
+                        let idx = std.num.parse_i64(v.tag[1..]) ?? -1i64
+                        if stg != 2u8 || v.status != 200u16 || v.body_out.len() != ICON_W * ICON_H * 4u64 {
+                            icon_note_fail(mut st.model, idx)
+                        }
+                    }
+                }
+            }
+            .Err(_) => {}
+        }
+    }
+    changed
+}
+
+fn start_queued_covers(mut s: Model, now_ns: u64) needs { DashNet } {
+    if s.cover_reqs.len() >= MAX_COVER_POOL { return }
+    // Drain icon and cover queues up to available parallel slots.
+    let budget_slots = MAX_COVER_POOL - s.cover_reqs.len()
+    while budget_slots > 0u64 && s.icon_wanted.len() > 0u64 && s.cover_reqs.len() < MAX_COVER_POOL {
+        let idx = s.icon_wanted.remove(0) ?? -1i64
+        if idx < 0i64 { continue }
+        let key = icon_key(idx)
+        if tex_lookup(s, key) >= 0i64 || cover_in_flight(s, key) { continue }
+        let tid = icon_tid_for(s, idx)
+        let extra = if tid.len() > 0u64 { "idx=${idx}&tid=${url_encode(tid)}" } else { "idx=${idx}" }
+        let target = dash_target(s, "/api/dash/game_icon", extra)
+        let _ = push_job(mut s, true, "icon", key, "GET", target, std.bytes.of_str("").view_of(), 256u64 * 1024u64, 25000u64, 0u64, now_ns)
+        budget_slots -= 1u64
+    }
+    while budget_slots > 0u64 && s.cover_wanted.len() > 0u64 && s.cover_reqs.len() < MAX_COVER_POOL {
+        let id = s.cover_wanted.remove(0) ?? -1i64
+        if id < 0i64 { continue }
+        let key = cover_key(id)
+        if tex_lookup(s, key) >= 0i64 || cover_in_flight(s, key) { continue }
+        let target = dash_target(s, "/api/dash/cover", "id=${id}")
+        let _ = push_job(mut s, true, "cover", key, "GET", target, std.bytes.of_str("").view_of(), 512u64 * 1024u64, 25000u64, 0u64, now_ns)
+        budget_slots -= 1u64
+    }
+}
+
+// Periodically enqueue covers/icons for items near the start of current lists.
+fn enqueue_visible_art(mut s: Model) {
+    if s.tab == 1u64 && !s.settings_open {
+        let lim = std.num.min<u64>(s.store_items.len(), 36u64)
+        for i in 0..lim {
+            let id = s.store_items[i].id
+            cover_want(mut s, id)
+        }
+    }
+    if s.tab == 3u64 && !s.settings_open {
+        let q_lower = ascii_lower(s.games_q_ed.value.trim())
+        let cnt = 0u64
+        for gi in 0..s.games_list.len() {
+            if cnt >= 48u64 { break }
+            if !game_matches_filter(s.games_list[gi], q_lower, s.games_drive) { continue }
+            icon_want(mut s, s.games_list[gi].idx)
+            cnt += 1u64
+        }
+    }
+}
+

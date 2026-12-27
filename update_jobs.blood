@@ -1,0 +1,317 @@
+namespace omnidash
+
+// Auto-update model logic. Pure transitions here never touch sockets or JNI:
+// app_tick_pump and handle_finished_job execute returned action codes.
+
+// Update phases in Model.update_phase:
+//   ""               no result shown yet
+//   "checking"       asking helper / helper checking GitHub metadata
+//   "pc_downloading" helper fetching newer APK from GitHub into dash_updates
+//   "phone_downloading" phone pulling verified APK from helper over LAN
+//   "ready"          APK downloaded and SHA-256 verified on phone; ready to install
+//   "avail"          newer version known, not downloading yet (auto_update off)
+//   "up_to_date"     checked, phone already at newest versionCode
+//   "error"          last attempt failed (details in update_err_code)
+
+fn update_busy(s: Model) -> bool {
+    s.update_phase == "checking" || s.update_phase == "pc_downloading" || s.update_phase == "phone_downloading"
+}
+
+fn update_error_text(lang: str, code: str) -> str {
+    if code == "no_assets" { return tr(lang, "upd_no_pc_assets") }
+    if code == "pc_dl" { return tr(lang, "upd_err_dl_pc") }
+    if code == "phone_dl" { return tr(lang, "upd_err_dl_phone") }
+    if code == "install" { return tr(lang, "upd_err_install") }
+    if code == "offline" { return tr(lang, "upd_err_offline") }
+    return tr(lang, "upd_err_check")
+}
+
+fn update_status_line(s: Model) -> str {
+    if s.update_phase == "checking" { return tr(s.lang, "upd_checking") }
+    if s.update_phase == "pc_downloading" { return tr1(s.lang, "upd_pc_dl", s.update_latest_name) }
+    if s.update_phase == "phone_downloading" { return tr1(s.lang, "upd_phone_dl", "${s.update_pct}") }
+    if s.update_phase == "ready" && s.update_apk_local { return tr1(s.lang, "upd_ready_t", s.update_latest_name) }
+    if s.update_phase == "error" { return update_error_text(s.lang, s.update_err_code) }
+    if s.update_phase == "up_to_date" { return tr(s.lang, "upd_up_to_date") }
+    if s.update_available { return tr1(s.lang, "upd_avail", s.update_latest_name) }
+    ""
+}
+
+// Short, UTF-8-boundary-safe excerpt of release notes (at most 3 lines / 280 bytes).
+fn update_notes_preview(notes: str) -> str {
+    let n = notes.len()
+    if n == 0u64 { return "" }
+    let limit = std.num.min<u64>(n, 280u64)
+    let cut = limit
+    let lines = 0u64
+    let last_ws = 0u64
+    let i = 0u64
+    while i < limit {
+        let b = notes.byte(i)
+        if b == 10u8 {
+            lines += 1u64
+            if lines >= 3u64 {
+                cut = i
+                break
+            }
+        }
+        if b == 32u8 || b == 10u8 { last_ws = i }
+        i += 1u64
+    }
+    if i >= limit && cut == limit && last_ws > 60u64 { cut = last_ws }
+    if cut == 0u64 { return "" }
+    let bts = std.bytes.Bytes.new()
+    bts.push_bytes(notes[0..cut])
+    if cut < n { bts.push_str("…") }
+    std.text.from_utf8_lossy(bts.view_of())
+}
+
+fn update_banner_visible(s: Model) -> bool {
+    if !s.update_available || s.update_latest_code <= APP_VERSION_CODE { return false }
+    if s.update_phase == "phone_downloading" || s.update_phase == "pc_downloading" { return true }
+    if s.update_tag.len() > 0u64 && s.update_skip_tag == s.update_tag { return false }
+    s.update_phase != "error"
+}
+
+// Applies GET /api/dash/update JSON to Model.
+// Returns action for caller:
+//   0 = none, 1 = start phone APK download from helper now,
+//   2 = show error toast (update_error_text(s.lang, s.update_err_code)), 3 = show up-to-date toast.
+fn apply_update_status(mut s: Model, body: str, status: u16, manual: bool) -> u8 {
+    let want_manual = manual || s.update_manual
+    if status != 200u16 {
+        s.update_poll_fails += 1i64
+        if !want_manual && s.update_poll_fails < 3i64 { return 0u8 }
+        s.update_phase = "error"
+        s.update_err_code = "check"
+        s.update_install_after = false
+        s.update_manual = false
+        return if want_manual { 2u8 } else { 0u8 }
+    }
+
+    let parsed = parse_api_update(body)
+    if parsed is .None {
+        s.update_poll_fails += 1i64
+        if !want_manual && s.update_poll_fails < 3i64 { return 0u8 }
+        s.update_phase = "error"
+        s.update_err_code = "check"
+        s.update_install_after = false
+        s.update_manual = false
+        return if want_manual { 2u8 } else { 0u8 }
+    }
+    let r = parsed.unwrap_or(ApiUpdate { ok: false })
+    if !r.ok {
+        s.update_err_code = "check"
+        s.update_phase = "error"
+        s.update_install_after = false
+        s.update_manual = false
+        return if want_manual { 2u8 } else { 0u8 }
+    }
+
+    s.update_poll_fails = 0i64
+    if r.helper_latest.len() > 0u64 { s.update_helper_latest = r.helper_latest }
+
+    // Metadata still unknown (no release manifest fetched yet and no cached APK).
+    if r.version_code <= 0i64 || r.version_name.len() == 0u64 {
+        if r.checking_meta || r.apk_downloading {
+            if s.update_phase != "phone_downloading" { s.update_phase = "checking" }
+            return 0u8
+        }
+        if r.meta_error_code.len() > 0u64 || !r.apk_ready {
+            s.update_err_code = if r.meta_error_code == "no_assets" || r.meta_error_code == "bad_manifest" { "no_assets" } else { "check" }
+            s.update_phase = "error"
+            s.update_install_after = false
+            s.update_manual = false
+            return if want_manual { 2u8 } else { 0u8 }
+        }
+        if s.update_phase != "phone_downloading" { s.update_phase = "checking" }
+        return 0u8
+    }
+
+    s.update_latest_code = r.version_code
+    s.update_latest_name = r.version_name
+    s.update_tag = r.tag
+    s.update_notes = r.notes
+    s.update_size = r.size
+    s.update_sha = r.sha256.clone()
+    s.update_poll_ms = 0i64
+
+    let newer = r.version_code > APP_VERSION_CODE
+    s.update_available = newer
+
+    if !newer {
+        s.update_apk_local = false
+        s.update_apk_path = ""
+        s.update_install_after = false
+        s.update_manual = false
+        s.update_phase = "up_to_date"
+        return if want_manual { 3u8 } else { 0u8 }
+    }
+
+    if s.update_phase == "phone_downloading" {
+        // Already pulling APK to phone: never restart it from a status refresh.
+        s.update_manual = false
+        return 0u8
+    }
+
+    if s.update_apk_local && s.update_apk_path.len() > 0u64 {
+        s.update_phase = "ready"
+        s.update_manual = false
+        return 0u8
+    }
+
+    let want_dl = s.auto_update || want_manual
+    if !want_dl {
+        s.update_phase = "avail"
+        s.update_manual = false
+        return 0u8
+    }
+
+    if r.apk_ready && r.size > 0i64 && r.sha256.len() == 64u64 {
+        s.update_phase = "phone_downloading"
+        s.update_pct = 0i64
+        s.update_err_code = ""
+        s.update_manual = false
+        return 1u8
+    }
+
+    if r.apk_error_code.len() > 0u64 && !r.apk_downloading && !r.checking_meta {
+        s.update_err_code = if r.apk_error_code == "no_assets" || r.apk_error_code == "bad_manifest" { "no_assets" } else { "pc_dl" }
+        s.update_phase = "error"
+        s.update_install_after = false
+        s.update_manual = false
+        return if want_manual { 2u8 } else { 0u8 }
+    }
+
+    s.update_phase = "pc_downloading"
+    return 0u8
+}
+
+fn apply_update_dl_progress(mut s: Model, text: str) {
+    if s.update_phase != "phone_downloading" { return }
+    let pct = std.num.parse_i64(text.trim()) ?? -1i64
+    if pct < 0i64 || pct > 100i64 { return }
+    s.update_pct = pct
+}
+
+// 0 = ignored, 1 = caller sets update_install_req, 2 = caller shows ready toast only.
+fn apply_update_dl_done(mut s: Model, path: str) -> u8 {
+    if path.len() == 0u64 { return 0u8 }
+    if s.update_phase != "phone_downloading" { return 0u8 }
+    s.update_apk_local = true
+    s.update_apk_path = path.clone()
+    s.update_pct = 100i64
+    s.update_phase = "ready"
+    s.update_err_code = ""
+    s.update_manual = false
+    let install_now = s.update_install_after
+    s.update_install_after = false
+    // Un-hide banner for this ready version in case it was dismissed before download.
+    s.update_skip_tag = ""
+    s.prefs_dirty = true
+    if install_now { 1u8 } else { 2u8 }
+}
+
+// Returns true when caller should show an error toast.
+fn apply_update_dl_error(mut s: Model, code: str) -> bool {
+    s.update_install_after = false
+    s.update_manual = false
+    if code == "cancel" {
+        if s.update_phase == "phone_downloading" {
+            s.update_phase = if s.update_available { "avail" } else { "" }
+        }
+        s.update_pct = 0i64
+        return false
+    }
+    if code == "install" {
+        s.update_err_code = "install"
+        if !s.update_apk_local { s.update_phase = "error" }
+        return true
+    }
+    s.update_apk_local = false
+    s.update_apk_path = ""
+    s.update_pct = 0i64
+    s.update_phase = "error"
+    s.update_err_code = "phone_dl"
+    true
+}
+
+fn apply_update_replaced(mut s: Model) {
+    s.update_apk_local = false
+    s.update_apk_path = ""
+    s.update_available = false
+    s.update_phase = ""
+    s.update_install_after = false
+    s.update_manual = false
+    s.update_skip_tag = ""
+    s.prefs_dirty = true
+}
+
+// MAJOR.MINOR.PATCH numeric comparison like Go's newerVersion in update.go.
+fn ver_part_at(parts: Vec<str>, i: u64) -> i64 {
+    if i >= parts.len() { return 0i64 }
+    std.num.parse_i64(parts[i].trim()) ?? 0i64
+}
+
+fn version_is_newer(latest: str, cur: str) -> bool {
+    let l = latest.trim()
+    let c = cur.trim()
+    if l.len() == 0u64 || c.len() == 0u64 { return false }
+    let lp = l.split(".")
+    let cp = c.split(".")
+    let n = std.num.max<u64>(lp.len(), cp.len())
+    let i = 0u64
+    while i < n {
+        let a = ver_part_at(lp, i)
+        let b = ver_part_at(cp, i)
+        if a != b { return a > b }
+        i += 1u64
+    }
+    false
+}
+
+fn helper_update_visible(s: Model) -> bool {
+    s.helper_state == H_ONLINE && helper_update_known(s)
+}
+
+fn helper_update_known(s: Model) -> bool {
+    s.helper_version.len() > 0u64 && version_is_newer(s.update_helper_latest, s.helper_version)
+}
+
+// --- Pump-side starters (network / JNI at edges) ---
+
+fn start_helper_self_update_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    if !conn_inputs_ok(s) { return false }
+    if job_kind_running(s, "helper_self_upd") { return false }
+    let target = dash_target(s, "/api/dash/update/helper", "")
+    push_job(mut s, false, "helper_self_upd", "", "POST", target, std.bytes.of_str("{}").view_of(), 2u64 * 1024u64 * 1024u64, 20000u64, 0u64, now_ns)
+}
+
+// mode tag: "manual" (force GitHub check + fetch), "fetch" (fetch from known meta),
+// "auto" (cached meta; fetch only when auto_update on), "poll" (keep fetch intent alive).
+fn start_update_status_job(mut s: Model, tag: str, now_ns: u64) needs { DashNet } {
+    if !conn_inputs_ok(s) { return }
+    if job_kind_running(s, "update_check") { return }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return }
+
+    let check_s = if tag == "manual" { "1" } else { "0" }
+    let fetch_s = if tag == "auto" && !s.auto_update && !s.update_install_after && !s.update_manual { "0" } else { "1" }
+    let extra = "vc=${APP_VERSION_CODE}&check=${check_s}&fetch=${fetch_s}"
+    let target = dash_target(s, "/api/dash/update", extra)
+    let ok = push_job(mut s, false, "update_check", tag, "GET", target, std.bytes.of_str("").view_of(), 2u64 * 1024u64 * 1024u64, 20000u64, 0u64, now_ns)
+    if ok {
+        s.update_poll_ms = 0i64
+    }
+}
+
+fn update_apk_lan_url(s: Model) -> str {
+    "http://${endpoint_text_or_default(s)}${dash_target(s, "/api/dash/update/apk", "")}"
+}
+
+fn start_phone_update_download(mut s: Model) -> bool needs { DashBridgeUI } {
+    let url = update_apk_lan_url(s)
+    if url.len() > 200u64 || s.update_sha.len() != 64u64 { return false }
+    let ub = std.bytes.of_str(url)
+    let sb = std.bytes.of_str(s.update_sha)
+    DashBridgeUI.update_start(ub.view_of(), sb.view_of()) != 0
+}

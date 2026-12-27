@@ -1,0 +1,213 @@
+namespace omnidash
+
+// OmniDash premium design system: Omni360 dark palette, elevated squircle surfaces
+// with hairline rims, pre-mixed semantic tints, spring motion, Space Grotesk display,
+// Inter UI text and Phosphor vector icons.
+
+const TC_BG: u32 = 0x161616u32
+const TC_CARD: u32 = 0x1E1E1Eu32
+const TC_CARD_HI: u32 = 0x262626u32
+const TC_TILE: u32 = 0x252525u32
+const TC_BORDER: u32 = 0x2E2E2Eu32
+const TC_TEXT: u32 = 0xF5F5F5u32
+const TC_TEXT2: u32 = 0xC9C9C9u32
+const TC_MUTED: u32 = 0x939393u32
+const TC_DIM: u32 = 0x6C6C6Cu32
+const TC_GREEN: u32 = 0x107C10u32
+const TC_GREEN_HI: u32 = 0x1FA01Fu32
+const TC_GREEN_TEXT: u32 = 0x74D874u32
+const TC_LIME: u32 = 0x9BD88Fu32
+const TC_ERROR: u32 = 0xFF7066u32
+const TC_WARN: u32 = 0xF0BE12u32
+
+// Opaque pre-mixed pill/banner backgrounds (no alpha compositing banding).
+const TINT_GREEN_BG: u32 = 0x1B3620u32
+const TINT_AMBER_BG: u32 = 0x2D2512u32
+const TINT_RED_BG: u32 = 0x331B1Au32
+const TINT_NEUTRAL_BG: u32 = 0x2A2A2Au32
+const TC_AMBER_TXT: u32 = 0xF5C842u32
+
+fn tc(c: u32) -> ui.Color { ui.Color.from_rgb(c, 1.0) }
+fn tca(c: u32, a: f32) -> ui.Color { ui.Color.from_rgb(c, a) }
+
+fn tf_reg(sz: f32) -> ui.Font { ui.Font.sized(sz, F_REG) }
+fn tf_med(sz: f32) -> ui.Font { ui.Font.sized(sz, F_MED) }
+fn tf_semi(sz: f32) -> ui.Font { ui.Font.sized(sz, F_SEMI) }
+fn tf_bold(sz: f32) -> ui.Font { ui.Font.sized(sz, F_BOLD) }
+fn tf_disp(sz: f32) -> ui.Font { ui.Font.sized(sz, F_DISPLAY) }
+
+// Standard non-bouncy spring for UI property transitions.
+fn spring_std() -> ui.motion.Spring { ui.motion.Spring { duration: 0.3, bounce: 0.0 } }
+
+fn ts_text(sz: f32, face: u8, c: u32) -> ui.Style {
+    ui.Style { font: ui.Font.sized(sz, face), color: .Some(tc(c)) }
+}
+
+fn ts_disp(sz: f32, c: u32) -> ui.Style {
+    ui.Style { font: ui.Font { letter_spacing: -0.3, ..ui.Font.sized(sz, F_DISPLAY) }, color: .Some(tc(c)) }
+}
+
+fn ts_eyebrow(c: u32) -> ui.Style {
+    ui.Style { font: ui.Font { letter_spacing: 1.0, ..ui.Font.sized(11.0, F_SEMI) }, color: .Some(tc(c)) }
+}
+
+fn ts_body_wrap(sz: f32, c: u32) -> ui.Style {
+    ui.Style { font: ui.Font { line_height: sz * 1.42, ..ui.Font.sized(sz, F_REG) }, color: .Some(tc(c)) }
+}
+
+fn ts_card() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(TC_CARD))
+        radius: 20.0
+        squircle: true
+        clip_children: true
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.055))
+        pad: ui.Insets.xy(16.0, 16.0)
+        shadow_blur: 16.0
+        shadow_dy: 5.0
+        shadow_alpha: 0.22
+    }
+}
+
+fn ts_tile() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(TC_TILE))
+        radius: 14.0
+        squircle: true
+        clip_children: true
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.035))
+        pad: ui.Insets.xy(13.0, 12.0)
+    }
+}
+
+fn ts_btn_primary() -> ui.Style {
+    ui.Style {
+        gradient: .Some(ui.Gradient { from: tc(0x24A924u32), to: tc(0x107C10u32), vertical: true })
+        hover_bg: .Some(tc(0x1CA01Cu32))
+        pressed_bg: .Some(tc(0x0D5F0Du32))
+        color: .Some(tc(0xFFFFFFu32))
+        font: ui.Font.aligned(14.0, F_SEMI, .Center)
+        radius: 13.0
+        pad: ui.Insets.xy(15.0, 10.0)
+        shadow_blur: 10.0
+        shadow_dy: 3.0
+        shadow_alpha: 0.25
+    }
+}
+
+fn ts_btn_secondary() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(0x272727u32))
+        hover_bg: .Some(tc(0x313131u32))
+        pressed_bg: .Some(tc(0x3A3A3Au32))
+        color: .Some(tc(TC_TEXT))
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.07))
+        font: ui.Font.aligned(13.5, F_SEMI, .Center)
+        radius: 13.0
+        pad: ui.Insets.xy(14.0, 9.0)
+    }
+}
+
+fn ts_btn_ghost() -> ui.Style {
+    ui.Style {
+        bg: .Some(tca(0xFFFFFFu32, 0.04))
+        hover_bg: .Some(tca(0xFFFFFFu32, 0.08))
+        pressed_bg: .Some(tca(0xFFFFFFu32, 0.13))
+        color: .Some(tc(TC_TEXT2))
+        font: ui.Font.aligned(12.5, F_MED, .Center)
+        radius: 11.0
+        pad: ui.Insets.xy(12.0, 8.0)
+    }
+}
+
+fn ts_field() -> ui.Style {
+    ui.Style {
+        pad: ui.Insets.xy(14.0, 11.0)
+        radius: 14.0
+        bg: .Some(tc(0x121212u32))
+        color: .Some(tc(TC_TEXT))
+        caret_ink: .Some(tc(TC_LIME))
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.08))
+        hover_border: .Some(tca(TC_GREEN_TEXT, 0.4))
+    }
+}
+
+fn ts_icon_btn() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(0x242424u32))
+        hover_bg: .Some(tc(0x303030u32))
+        pressed_bg: .Some(tc(0x3B3B3Bu32))
+        color: .Some(tc(TC_TEXT))
+        font: ui.Font.aligned(19.0, F_ICON, .Center)
+        radius: 12.0
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.065))
+    }
+}
+
+// Width in pt for a pill chip label (F_SEMI 12.5pt), never narrower than text.
+fn chip_width_pt(label: str) -> f32 {
+    let n = label.len().to_f32()
+    let w = n * 7.8 + 32.0
+    if w < 72.0 { 72.0 } else { w }
+}
+
+fn ui_icon(mut v: ui.View<Msg>, key: str, code: u32, pt: f32, c: u32) {
+    let st = v.style(ui.Style { font: ui.Font.sized(pt, F_ICON), color: .Some(tc(c)) })
+    v.text(key, icon_char(code), st)
+}
+
+fn ui_icon_btn(mut v: ui.View<Msg>, key: str, code: u32, msg: Msg) {
+    v.button_box(key, icon_char(code), .Fixed { pt: 42.0 }, .Fixed { pt: 42.0 }, v.style(ts_icon_btn()), msg)
+}
+
+// Consistent capsule status pill with opaque pre-mixed fill and hairline rim.
+fn ui_pill(mut v: ui.View<Msg>, key: str, label: str, bg_c: u32, fg_c: u32) {
+    let st = v.style(ui.Style { bg: .Some(tc(bg_c)), border_w: 1.0, border: .Some(tca(fg_c, 0.2)), radius: 999.0, pad: ui.Insets.xy(10.0, 0.0), clip_children: true })
+    let tst = v.style(ui.Style { font: ui.Font.sized(11.0, F_SEMI), color: .Some(tc(fg_c)), text_trim: .Cap })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.text("t", label, tst)
+    }
+}
+
+fn ui_progress(mut v: ui.View<Msg>, key: str, pct: i64, fill: u32, h: f32) {
+    let p = if pct < 0i64 { 0i64 } else if pct > 100i64 { 100i64 } else { pct }
+    let rest = 100i64 - p
+    let cols: [ui.GridTrack] = if p <= 0i64 {
+        [.Fr { n: 0.0 }, .Fr { n: 1.0 }]
+    } else if p >= 100i64 {
+        [.Fr { n: 1.0 }, .Fr { n: 0.0 }]
+    } else {
+        [.Fr { n: p.to_f32() }, .Fr { n: rest.to_f32() }]
+    }
+    let track = v.style(ui.Style { bg: .Some(tc(0x111111u32)), radius: h * 0.5, clip_children: true })
+    let fill_st = v.style(ui.Style { bg: .Some(tc(fill)), radius: h * 0.5 })
+    v.grid(key, ui.Box { w: .Fill, h: .Fixed { pt: h }, style: track }, cols) { mut v =>
+        v.rect("fill", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: fill_st })
+        v.rect("rest", ui.Box { w: .Fill, h: .Fixed { pt: h } })
+    }
+}
+
+fn ui_divider(mut v: ui.View<Msg>, key: str) {
+    let st = v.style(ui.Style.plain().with_bg(tca(0xFFFFFFu32, 0.065)))
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
+}
+
+// Small brand mark (O ring, green arc and dot) drawn on canvas; size in pt.
+fn draw_mini_mark(mut c: ui.canvas.Ctx, w: f32, h: f32) {
+    let k = w / 120.0
+    let cx = w * 0.5
+    let cy = h * 0.5
+    draw_intro_ring(mut c, cx, cy, k, 1.0, 1.0)
+    intro_capsule(mut c, cx, cy, LOGO_DOT_R * k, LOGO_DOT_R * k, intro_green())
+}
+
+fn temp_bar_frac(c: i64) -> f32 {
+    if c <= 0i64 { return 0.0 }
+    let f = c.to_f32() / 105.0
+    if f > 1.0 { 1.0 } else { f }
+}

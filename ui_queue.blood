@@ -1,0 +1,103 @@
+namespace omnidash
+
+fn qc_count_state(s: Model, state: str, fallback: i64) -> i64 {
+    if !s.queue_loaded_once { return fallback }
+    let c = 0i64
+    for j in s.queue_jobs {
+        if j.state == state { c += 1i64 }
+    }
+    c
+}
+
+fn draw_queue_screen(s: Model, mut v: ui.View<Msg>) {
+    v.col("queue_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
+        v.col("queue_hdr", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("title", tr(s.lang, "nav_queue"), v.style(ts_disp(26.0, TC_TEXT)))
+                v.space()
+                v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    ui_icon_btn(mut v, "refresh", IC_REFRESH, .QueueRefresh)
+                    ui_icon_btn(mut v, "settings", IC_GEAR, .OpenSettings)
+                }
+            }
+            v.row("stats", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                uc_stat_tile(mut v, "s1", "${qc_count_state(s, "downloading", s.queue_downloading)}", tr(s.lang, "st_downloading"), TC_GREEN_TEXT)
+                uc_stat_tile(mut v, "s2", "${qc_count_state(s, "xbox", s.queue_xbox)}", "Xbox", TC_LIME)
+                uc_stat_tile(mut v, "s3", "${qc_count_state(s, "waiting", s.queue_waiting)}", tr(s.lang, "st_waiting_short"), TC_AMBER_TXT)
+                uc_stat_tile(mut v, "s4", "${qc_count_state(s, "ready", s.queue_ready)}", tr(s.lang, "tile_ready"), TC_GREEN_TEXT)
+            }
+        }
+
+        v.scroll("queue_list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("qitems", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if !s.store_keys_saved && s.queue_loaded_once {
+                    v.row("kb", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(TINT_AMBER_BG)), radius: 15.0, border_w: 1.0, border: .Some(tca(TC_WARN, 0.22)), pad: ui.Insets.xy(14.0, 11.0) }) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_KEY, 18.0, TC_AMBER_TXT)
+                        v.text_box("t", tr(s.lang, "q_keys_need"), .Fill, .Hug, v.style(ts_text(12.0, F_MED, TC_TEXT)))
+                        v.button_box("b", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: 34.0 }, v.style(ts_btn_secondary()), .KeysOpen)
+                    }
+                }
+
+                if s.queue_error.len() > 0u64 {
+                    v.col("qerr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(ts_card()) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_WARN_CIRCLE, 24.0, TC_ERROR)
+                        v.text_box("et", s.queue_error, .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_TEXT2)))
+                        v.button_box("er", tr(s.lang, "q_refresh"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .QueueRefresh)
+                    }
+                } else if s.queue_jobs.len() == 0u64 {
+                    if s.queue_loading {
+                        uc_empty_card(mut v, "ld", IC_CLOCK, tr(s.lang, "q_loading_t"), tr(s.lang, "q_loading_b"))
+                    } else if !s.queue_loaded_once {
+                        uc_empty_card(mut v, "init", IC_QUEUE, tr(s.lang, "q_init_t"), tr(s.lang, "q_init_b"))
+                    } else {
+                        uc_empty_card(mut v, "empty", IC_CHECK_CIRCLE, tr(s.lang, "q_empty_t"), tr(s.lang, "q_empty_b"))
+                    }
+                }
+
+                for i in 0..s.queue_jobs.len() {
+                    qc_job_card(s, mut v, i)
+                }
+
+                v.text_box("hint", tr(s.lang, "q_hint"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_MUTED)))
+            }
+        }
+    }
+}
+
+fn qc_job_card(s: Model, mut v: ui.View<Msg>, i: u64) {
+    let j = s.queue_jobs[i]
+    let st_c = job_state_color(j.state)
+    let pct = queue_pct(j.size, j.have)
+    let card_st = v.style(ui.Style {
+        animate: true
+        transition: .Curve(spring_std())
+        ..ts_card()
+    })
+    v.col_ix(i, ui.Box { w: .Fill, h: .Hug, style: card_st }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+            ui_pill(mut v, "st", job_state_label(s.lang, j.state), job_state_bg(j.state), st_c)
+            v.space()
+            v.text("sz", "${fmt_mb(j.have)} / ${fmt_mb(j.size)}", v.style(ts_text(11.5, F_SEMI, TC_MUTED)))
+        }
+        v.text_box("name", j.name, .Fill, .Hug, v.style(ts_text(15.5, F_SEMI, TC_TEXT)))
+        if j.state == "waiting" && j.have == 0i64 {
+            v.text("wait_l", tr(s.lang, "q_wait_slot"), v.style(ts_text(12.0, F_MED, TC_MUTED)))
+        } else if j.size > 0i64 && j.state != "failed" && j.state != "missing" {
+            v.row("pr", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("stline", if pct >= 100i64 { tr(s.lang, "q_done") } else { tr(s.lang, "q_progress") }, v.style(ts_text(12.0, F_MED, st_c)))
+                v.space()
+                v.text("ppct", "${pct}%", v.style(ts_text(12.0, F_SEMI, st_c)))
+            }
+            ui_progress(mut v, "bar", pct, st_c, 6.0)
+        }
+        if j.error.len() > 0u64 {
+            v.text_box("err", friendly_api_error(s.lang, "queue_rejected", j.error), .Fill, .Hug, v.style(ts_body_wrap(12.0, TC_ERROR)))
+        }
+        v.row("actions", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+            if j.state == "failed" || j.state == "missing" {
+                v.button_box("retry", tr(s.lang, "q_retry"), .Fill, .Fixed { pt: 38.0 }, v.style(ts_btn_primary()), .QueueRetry { ix: i.to_i64() })
+            }
+            v.button_box("rem", tr(s.lang, "q_remove"), .Hug, .Fixed { pt: 38.0 }, v.style(ts_btn_secondary()), .QueueRemoveAsk { ix: i.to_i64() })
+        }
+    }
+}

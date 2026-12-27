@@ -1,0 +1,148 @@
+namespace omnidash
+
+fn draw_store_screen(s: Model, mut v: ui.View<Msg>) {
+    v.col("store_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
+        // Fixed header with search, platform filters and count row.
+        v.col("store_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                v.text("title", tr(s.lang, "nav_store"), v.style(ts_disp(26.0, TC_TEXT)))
+                v.space()
+                let kb_bg = if s.store_keys_saved { TINT_GREEN_BG } else { TINT_AMBER_BG }
+                let kb_fg = if s.store_keys_saved { TC_GREEN_TEXT } else { TC_AMBER_TXT }
+                let kst = v.style(ui.Style {
+                    bg: .Some(tc(kb_bg))
+                    hover_bg: .Some(tc(TC_CARD_HI))
+                    pressed_bg: .Some(tc(TC_TILE))
+                    radius: 999.0
+                    pad: ui.Insets.xy(11.0, 0.0)
+                    border_w: 1.0
+                    border: .Some(tca(kb_fg, 0.25))
+                })
+                v.row("keys_wrap", ui.Box { w: .Hug, h: .Fixed { pt: 34.0 }, style: kst }) { mut v =>
+                    v.row("ki", ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+                        ui_icon(mut v, "ic", IC_KEY, 14.0, kb_fg)
+                        v.text("kt", if s.store_keys_saved { tr(s.lang, "keys_ok") } else { tr(s.lang, "keys_btn") }, v.style(ts_text(11.5, F_SEMI, kb_fg)))
+                    }
+                }
+                v.on_click(.KeysOpen)
+                ui_icon_btn(mut v, "settings", IC_GEAR, .OpenSettings)
+            }
+
+            // FQN: root.app.screen.store_root.store_hdr.search_row.store_q (do not nest further).
+            v.row("search_row", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                s.store_q_ed.declare(mut v, "store_q", tr(s.lang, "ph_search_games"), ts_field())
+            }
+
+            v.scroll("plat_scroll", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 } }) { mut v =>
+                v.row("plat_row", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    uc_chip(mut v, "p0", tr(s.lang, "all"), s.store_platform == "all", .StorePlatform { ix: 0u64 })
+                    uc_chip(mut v, "p1", "Xbox 360", s.store_platform == "x360", .StorePlatform { ix: 1u64 })
+                    uc_chip(mut v, "p2", "Xbox Classic", s.store_platform == "xbox", .StorePlatform { ix: 2u64 })
+                    uc_chip(mut v, "p3", "Arcade", s.store_platform == "xbla", .StorePlatform { ix: 3u64 })
+                    uc_chip(mut v, "p4", "Indie", s.store_platform == "xblig", .StorePlatform { ix: 4u64 })
+                }
+            }
+
+            v.row("meta_row", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                let cnt_str = if s.store_loading && s.store_items.len() == 0u64 {
+                    tr(s.lang, "store_searching")
+                } else {
+                    count_games_text(s.lang, s.store_total)
+                }
+                v.text("cnt", cnt_str, v.style(ts_text(12.0, F_MED, TC_MUTED)))
+                v.space()
+                v.button_box("sort", if s.store_sort == "name" { tr(s.lang, "sort_name") } else { tr(s.lang, "sort_size") }, .Hug, .Fixed { pt: 30.0 }, v.style(ts_btn_ghost()), .StoreSortToggle)
+            }
+
+            if !s.store_keys_saved && s.store_loaded_once {
+                v.row("key_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(TINT_AMBER_BG)), radius: 14.0, border_w: 1.0, border: .Some(tca(TC_WARN, 0.25)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
+                    ui_icon(mut v, "ic", IC_KEY, 18.0, TC_AMBER_TXT)
+                    v.text_box("kt", tr(s.lang, "store_keys_banner"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_TEXT)))
+                    v.button_box("kbtn", tr(s.lang, "keys_enter_btn"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_secondary()), .KeysOpen)
+                }
+            }
+        }
+
+        // Scrollable catalog.
+        let scroll_st = v.style(ui.Style.plain())
+        v.scroll("store_list", ui.Box { w: .Fill, h: .Fill, style: scroll_st }) { mut v =>
+            v.col("items", ui.Box { w: .Fill, h: .Hug, gap: 11.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if s.store_error.len() > 0u64 && s.store_items.len() == 0u64 {
+                    v.col("err", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(ts_card()) }) { mut v =>
+                        uc_empty_card_inner(mut v, IC_WARN_CIRCLE, tr(s.lang, "store_unavail"), s.store_error)
+                        v.button_box("retry", tr(s.lang, "retry"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .StoreRetry)
+                        v.button_box("set", tr(s.lang, "conn_settings"), .Fill, .Fixed { pt: 42.0 }, v.style(ts_btn_secondary()), .OpenSettings)
+                    }
+                } else if s.store_items.len() == 0u64 && !s.store_loading {
+                    uc_empty_card(mut v, "empty", IC_SEARCH, tr(s.lang, "store_empty_t"), tr(s.lang, "store_empty_b"))
+                }
+
+                for i in 0..s.store_items.len() {
+                    sc_game_card(s, mut v, i)
+                }
+
+                if s.store_loading && s.store_items.len() > 0u64 {
+                    v.text_box("loading_more", tr(s.lang, "store_loading_more"), .Fill, .Fixed { pt: 32.0 }, v.style(ts_text(12.0, F_MED, TC_MUTED)))
+                } else if s.store_items.len().to_i64() < s.store_total && s.store_items.len() > 0u64 {
+                    v.button_box("more", tr2(s.lang, "store_more", "${s.store_items.len()}", "${s.store_total}"), .Fill, .Fixed { pt: 46.0 }, v.style(ts_btn_secondary()), .StoreMore)
+                }
+
+                v.text_box("foot", tr(s.lang, "store_foot"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_MUTED)))
+            }
+        }
+    }
+}
+
+fn uc_empty_card_inner(mut v: ui.View<Msg>, icon_code: u32, title: str, body: str) {
+    ui_icon(mut v, "ic", icon_code, 28.0, TC_WARN)
+    v.text_box("t", title, .Fill, .Hug, v.style(ts_text(17.0, F_SEMI, TC_TEXT)))
+    v.text_box("b", body, .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_MUTED)))
+}
+
+fn sc_cover_placeholder(mut v: ui.View<Msg>, key: str, w: f32, h: f32) {
+    let st = v.style(ui.Style { bg: .Some(tc(0x232B24u32)), radius: 11.0, clip_children: true })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, align: .Center, justify: .Center, style: st }) { mut v =>
+        ui_icon(mut v, "ic", IC_PAD, 25.0, TC_LIME)
+    }
+}
+
+fn sc_game_card(s: Model, mut v: ui.View<Msg>, i: u64) {
+    let it = s.store_items[i]
+    let card_st = v.style(ui.Style { fade_enter: true, ..ts_card() })
+    v.col_ix(i, ui.Box { w: .Fill, h: .Hug, style: card_st }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Hug, gap: 13.0, align: .Center }) { mut v =>
+            let key = cover_key(it.id)
+            let slot = tex_lookup(s, key)
+            if slot >= 0i64 {
+                let img_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), radius: 11.0, clip_children: true, border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.07)) })
+                v.image_styled("cover", ui.Size { w: 120.0, h: 67.5 }, tex_id(s, slot), img_st)
+            } else {
+                sc_cover_placeholder(mut v, "ph", 120.0, 67.5)
+            }
+            v.col("info", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }) { mut v =>
+                v.text_box("name", it.name, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 19.0, ..tf_semi(14.5) }, color: .Some(tc(TC_TEXT)) }))
+                v.row("meta", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                    ui_pill(mut v, "pp", platform_label(s.lang, it.p), TINT_NEUTRAL_BG, TC_TEXT2)
+                    v.text("sz", fmt_bytes_pretty(it.size), v.style(ts_text(11.0, F_MED, TC_MUTED)))
+                }
+            }
+        }
+        v.row("bottom", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 12.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+            if it.queued {
+                ui_pill(mut v, "qp", tr(s.lang, "in_queue_pc"), TINT_GREEN_BG, TC_GREEN_TEXT)
+            } else if it.discs > 1i64 {
+                v.text("discs", tr1(s.lang, "discs_count", "${it.discs}"), v.style(ts_text(11.5, F_MED, TC_TEXT2)))
+            } else if it.tid.len() > 0u64 {
+                v.text("tid", "ID ${it.tid}", v.style(ts_text(10.5, F_MED, TC_DIM)))
+            } else {
+                v.text("p2", "archive.org", v.style(ts_text(10.5, F_MED, TC_DIM)))
+            }
+            v.space()
+            if it.queued {
+                v.button_box("qbtn", tr(s.lang, "see_queue"), .Hug, .Fixed { pt: 38.0 }, v.style(ts_btn_secondary()), .Tab { ix: 2u64 })
+            } else {
+                v.button_box("add", if it.discs > 1i64 { tr1(s.lang, "dl_discs_btn", "${it.discs}") } else { tr(s.lang, "dl_btn") }, .Hug, .Fixed { pt: 38.0 }, v.style(ts_btn_primary()), .QueueAdd { id: it.id })
+            }
+        }
+    }
+}

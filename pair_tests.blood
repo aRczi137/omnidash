@@ -1,0 +1,113 @@
+namespace omnidash
+
+test "url decode and query params handle percent encoding plus and fragments" {
+    assert url_decode("a+b%2Fc%3D") == "a b/c="
+    assert url_decode("100%zz") == "100%zz"
+    assert query_param("h=a%3Ab%3A36061&k=tok#frag", "h") == "a:b:36061"
+    assert query_param("h=a%3Ab%3A36061&k=tok", "k") == "tok"
+    assert query_param("h=1&k=tok", "missing") == ""
+}
+
+test "pair QR and deep link payloads parse and validate strictly" {
+    match parse_pair_payload("omnidash://pair?h=192.168.100.15%3A36061&k=abcDEF_123-") {
+        .Some(c) => {
+            assert c.host == "192.168.100.15:36061"
+            assert c.token == "abcDEF_123-"
+        }
+        .None => assert false
+    }
+    // Plain colon unencoded, default port when only IP given, explicit p= port.
+    match parse_pair_payload("OMNIDASH://pair?h=192.168.1.20&k=tok1&p=12345") {
+        .Some(c) => assert c.host == "192.168.1.20:12345" && c.token == "tok1"
+        .None => assert false
+    }
+    match parse_pair_payload("omnidash://pair?h=10.0.2.2&k=tok2") {
+        .Some(c) => assert c.host == "10.0.2.2:36061"
+        .None => assert false
+    }
+    // JSON pairing payloads (host/token or h/k).
+    match parse_pair_payload("{\"host\":\"192.168.5.7:36061\",\"token\":\"tok_json\"}") {
+        .Some(c) => assert c.host == "192.168.5.7:36061" && c.token == "tok_json"
+        .None => assert false
+    }
+    // Rejects non-OmniDash QRs, invalid ports, spaces in tokens, non-IPv4 hosts.
+    assert parse_pair_payload("https://example.com/?k=x") is .None
+    assert parse_pair_payload("omnidash://pair?h=192.168.1.5&k=bad%20tok") is .None
+    assert parse_pair_payload("omnidash://pair?h=999.1.1.1%3A36061&k=good") is .None
+    assert parse_pair_payload("omnidash://pair?h=myhost%3A36061&k=good") is .None
+    assert parse_pair_payload("") is .None
+}
+
+test "helper UDP announcement parser validates protocol tag and port" {
+    assert parse_announce_endpoint("OMNI360-HELPER 2 36061 abcd1234 LivingRoomPC", "192.168.100.15") == "192.168.100.15:36061"
+    assert parse_announce_endpoint("OTHER 2 36061 abcd", "192.168.100.15") == ""
+    assert parse_announce_endpoint("OMNI360-HELPER 2 99999 abcd", "192.168.100.15") == ""
+    assert parse_announce_endpoint("OMNI360-HELPER 2", "192.168.100.15") == ""
+}
+
+test "feedback animation math settles cleanly and respects reduce_motion" {
+    assert fx_shake_px(-5i64, false) == 0.0
+    assert fx_shake_px(500i64, false) == 0.0
+    assert fx_shake_px(40i64, false) != 0.0
+    assert fx_shake_px(40i64, true) == 0.0
+
+    assert fx_check_p(0i64, false) == 0.0
+    assert fx_check_p(1000i64, false) == 1.0
+    assert fx_check_p(10i64, true) == 1.0
+
+    assert fx_pop_scale(0i64, false) < 0.6
+    assert (fx_pop_scale(5000i64, false) - 1.0).abs() < 1.0e-5
+    assert fx_ease_out_back(0.5) > 1.0
+}
+
+test "wizard navigation pair apply and pairing result machine behave end to end" {
+    let m = default_model()
+    m.onboarded = false
+    m.lang = "en-ca"
+    assert m.lang == "en-ca" && !m.onboarded && m.onboard_step == 0u64
+
+    app_on_message(mut m, .OnboardNext)
+    assert m.onboard_step == 1u64
+    app_on_message(mut m, .SetLang { ix: 1u64 })
+    assert m.lang == "pl" && m.prefs_dirty
+    app_on_message(mut m, .OnboardNext)
+    assert m.onboard_step == 2u64
+
+    // Valid QR payload fills fields, requests pairing and keeps wizard visible.
+    let ok = apply_pair_text(mut m, "omnidash://pair?h=10.0.2.2%3A36061&k=pairtok99")
+    assert ok
+    assert m.host_ed.value == "10.0.2.2:36061" && m.token_ed.value == "pairtok99"
+    assert m.pair_state == "connecting" && m.check_requested && m.pair_save_on_success
+    assert m.onboard_step == 2u64 && !m.onboarded
+
+    // Back while connecting cancels pairing wait without leaving the QR step.
+    assert handle_back_nav(mut m)
+    assert !m.pair_pending && m.pair_state == "" && m.onboard_step == 2u64
+    assert handle_back_nav(mut m) && m.onboard_step == 1u64
+    assert handle_back_nav(mut m) && m.onboard_step == 0u64
+    assert !handle_back_nav(mut m)
+
+    // Failed connection on wizard keeps user on QR step with localized error and shake timer.
+    m.onboard_step = 2u64
+    let ok2 = apply_pair_text(mut m, "omnidash://pair?h=10.0.2.2%3A36061&k=wrongtok")
+    assert ok2
+    m.pair_pending = true
+    m.helper_state = H_UNAUTHORIZED
+    m.helper_detail = tr(m.lang, "det_unauth")
+    let c_fail = pair_result_transition(mut m)
+    assert c_fail == 3u8
+    assert m.pair_state == "err" && !m.onboarded && m.onboard_step == 2u64 && m.pair_err_ms == 0i64
+
+    // Success from wizard marks onboarded, closes settings and triggers celebration overlay.
+    m.helper_state = H_ONLINE
+    m.pair_from_wizard = true
+    m.pair_pending = true
+    let c_ok = pair_result_transition(mut m)
+    assert c_ok == 1u8
+    assert m.onboarded && m.pair_state == "" && m.success_ms > 0i64 && !m.settings_open
+
+    // Bad QR text does not overwrite saved host/token and raises an error toast.
+    let prev_host = "${m.host_ed.value}"
+    assert !apply_pair_text(mut m, "not a pairing code")
+    assert m.host_ed.value == prev_host && m.toast_ms > 0i64 && !m.toast_ok
+}

@@ -1,0 +1,93 @@
+namespace omnidash
+
+fn ftp_drive_label(ix: u64) -> str {
+    if ix == 1u64 { return "HddX" }
+    if ix == 2u64 { return "USB0" }
+    if ix == 3u64 { return "USB1" }
+    if ix == 4u64 { return "USB2" }
+    if ix == 5u64 { return "Game" }
+    "Hdd1"
+}
+
+fn draw_files_screen(s: Model, mut v: ui.View<Msg>) {
+    v.col("ftp_root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { fade_enter: true }) }) { mut v =>
+        v.col("ftp_hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_header_style()) }) { mut v =>
+            v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("title", tr(s.lang, "nav_files"), v.style(ts_disp(26.0, TC_TEXT)))
+                v.space()
+                v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    ui_icon_btn(mut v, "mkdir", IC_PLUS, .FtpNewFolder)
+                    ui_icon_btn(mut v, "upfile", IC_FILE_UP, .FtpPickUpload)
+                    ui_icon_btn(mut v, "refresh", IC_REFRESH, .FtpRefresh)
+                    ui_icon_btn(mut v, "settings", IC_GEAR, .OpenSettings)
+                }
+            }
+
+            v.row("pathbar", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(TC_TILE)), radius: 14.0, pad: ui.Insets.xy(11.0, 10.0), border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.04)) }) }) { mut v =>
+                v.button_box("up", icon_char(IC_ARROW_UP), .Fixed { pt: 34.0 }, .Fixed { pt: 34.0 }, v.style(ts_icon_btn()), .FtpUp)
+                v.text_box("path", s.ftp_path, .Fill, .Hug, v.style(ts_text(12.5, F_SEMI, TC_TEXT)))
+            }
+
+            v.scroll("drive_chips", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 } }) { mut v =>
+                v.row("drow", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                    for ix in 0..6u64 {
+                        let dp = ftp_drive_at(ix)
+                        let act = s.ftp_path == dp || s.ftp_path.starts_with("${dp}/")
+                        uc_chip(mut v, "c${ix}", ftp_drive_label(ix), act, .FtpJumpDrive { ix: ix })
+                    }
+                }
+            }
+        }
+
+        v.scroll("ftp_list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("fitems", ui.Box { w: .Fill, h: .Hug, gap: 9.0, style: v.style(uc_list_pad_style()) }) { mut v =>
+                if s.ftp_loading && s.ftp_entries.len() == 0u64 {
+                    uc_empty_card(mut v, "ld", IC_CLOCK, tr(s.lang, "ftp_reading_t"), tr(s.lang, "ftp_reading_b"))
+                } else if s.ftp_error.len() > 0u64 {
+                    v.col("ferr", ui.Box { w: .Fill, h: .Hug, gap: 11.0, style: v.style(ts_card()) }) { mut v =>
+                        ui_icon(mut v, "ic", IC_WARN_CIRCLE, 26.0, TC_AMBER_TXT)
+                        v.text("ft", tr(s.lang, "ftp_unavail"), v.style(ts_text(17.0, F_SEMI, TC_TEXT)))
+                        v.text_box("fm", s.ftp_error, .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_TEXT2)))
+                        v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_tile()) }) { mut v =>
+                            v.text_box("s1", tr(s.lang, "ftp_info_off"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
+                            v.text_box("s2", tr(s.lang, "ftp_on_xbox"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_TEXT2)))
+                            v.text_box("s3", tr(s.lang, "ftp_login_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, TC_TEXT2)))
+                        }
+                        v.button_box("retry", tr(s.lang, "refresh"), .Fill, .Fixed { pt: 44.0 }, v.style(ts_btn_primary()), .FtpRefresh)
+                    }
+                } else if s.ftp_entries.len() == 0u64 && s.ftp_loaded_once {
+                    uc_empty_card(mut v, "empty", IC_FOLDER_OPEN, tr(s.lang, "ftp_empty_t"), tr(s.lang, "ftp_empty_b"))
+                }
+
+                for i in 0..s.ftp_entries.len() {
+                    fc_row(s, mut v, i)
+                }
+
+                if s.ftp_loaded_once && !s.ftp_loading && s.ftp_error.len() == 0u64 && s.ftp_entries.len() > 0u64 {
+                    v.text_box("ftp_hint", tr(s.lang, "ftp_hint"), .Fill, .Hug, v.style(ts_body_wrap(11.5, TC_MUTED)))
+                }
+            }
+        }
+    }
+}
+
+fn fc_row(s: Model, mut v: ui.View<Msg>, i: u64) {
+    let e = s.ftp_entries[i]
+    v.col_ix(i, ui.Box { w: .Fill, h: .Hug, style: v.style(uc_card_style_click()) }) { mut v =>
+        v.row("r", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center }) { mut v =>
+            v.col("ib", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 42.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(0x2B2B2Bu32)), radius: 12.0 }) }) { mut v =>
+                ui_icon(mut v, "ic", if e.dir { IC_FOLDER } else { IC_FILE }, 22.0, if e.dir { TC_AMBER_TXT } else { TC_LIME })
+            }
+            v.col("txt", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                v.text("nm", e.name, v.style(ts_text(13.5, if e.dir { F_SEMI } else { F_MED }, TC_TEXT)))
+                let sub = if e.dir { tr(s.lang, "ftp_folder_sub") } else { fmt_bytes_pretty(e.size) }
+                v.text("sz", sub, v.style(ts_text(10.5, F_REG, TC_MUTED)))
+            }
+            if e.dir {
+                ui_icon(mut v, "ch", IC_CHEV_R, 16.0, TC_DIM)
+            }
+            v.button_box("acts", icon_char(IC_DOTS), .Fixed { pt: 36.0 }, .Fixed { pt: 36.0 }, v.style(ui.Style { bg: .Some(tca(0xFFFFFFu32, 0.0)), hover_bg: .Some(tc(TC_CARD_HI)), pressed_bg: .Some(tc(TC_TILE)), font: ui.Font.aligned(19.0, F_ICON, .Center), color: .Some(tc(TC_MUTED)), radius: 10.0 }), .FtpActions { ix: i })
+        }
+    }
+    v.on_click(.FtpOpen { ix: i })
+}

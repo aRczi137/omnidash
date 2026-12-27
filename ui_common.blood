@@ -1,0 +1,291 @@
+namespace omnidash
+
+fn uc_pad_style(l: f32, t: f32, r: f32, b: f32) -> ui.Style {
+    ui.Style { pad: ui.Insets { left: l, top: t, right: r, bottom: b, specified: true } }
+}
+
+fn uc_header_style() -> ui.Style {
+    ui.Style { pad: ui.Insets { left: 16.0, top: 14.0, right: 16.0, bottom: 8.0, specified: true } }
+}
+
+fn uc_list_pad_style() -> ui.Style {
+    ui.Style { pad: ui.Insets { left: 16.0, top: 4.0, right: 16.0, bottom: 20.0, specified: true } }
+}
+
+fn uc_chip_style(active: bool) -> ui.Style {
+    if active {
+        ui.Style {
+            gradient: .Some(ui.Gradient { from: tc(0x22A822u32), to: tc(0x107C10u32), vertical: true })
+            color: .Some(tc(0xFFFFFFu32))
+            font: ui.Font.aligned(12.5, F_SEMI, .Center)
+            radius: 999.0
+            pad: ui.Insets.xy(14.0, 7.0)
+        }
+    } else {
+        ui.Style {
+            bg: .Some(tc(0x222222u32))
+            hover_bg: .Some(tc(0x2D2D2Du32))
+            pressed_bg: .Some(tc(0x373737u32))
+            color: .Some(tc(TC_TEXT2))
+            border_w: 1.0
+            border: .Some(tca(0xFFFFFFu32, 0.07))
+            font: ui.Font.aligned(12.5, F_MED, .Center)
+            radius: 999.0
+            pad: ui.Insets.xy(14.0, 7.0)
+        }
+    }
+}
+
+fn uc_chip(mut v: ui.View<Msg>, key: str, label: str, active: bool, msg: Msg) {
+    v.button_box(key, label, .Fixed { pt: chip_width_pt(label) }, .Fixed { pt: 35.0 }, v.style(uc_chip_style(active)), msg)
+}
+
+fn uc_card_style_click() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(TC_CARD))
+        hover_bg: .Some(tc(0x252525u32))
+        pressed_bg: .Some(tc(0x2D2D2Du32))
+        radius: 18.0
+        squircle: true
+        clip_children: true
+        pad: ui.Insets.xy(14.0, 14.0)
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.055))
+    }
+}
+
+fn uc_stat_tile(mut v: ui.View<Msg>, key: str, value: str, label: str, accent: u32) {
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 66.0 }, gap: 3.0, justify: .Center, style: v.style(ts_tile()) }) { mut v =>
+        v.text("val", value, v.style(ui.Style { font: ui.Font.sized(19.0, F_DISPLAY), color: .Some(tc(accent)) }))
+        v.text_box("lbl", label, .Fill, .Hug, v.style(ui.Style { font: ui.Font.sized(10.0, F_MED), color: .Some(tc(TC_MUTED)) }))
+    }
+}
+
+fn uc_empty_card(mut v: ui.View<Msg>, key: str, icon_code: u32, title: str, body: str) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0, pad: ui.Insets.xy(22.0, 26.0), align: .Center, style: v.style(ui.Style { fade_enter: true, ..ts_card() }) }) { mut v =>
+        v.col("icbg", ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 54.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(0x282828u32)), corners: .Circle, border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.05)) }) }) { mut v =>
+            ui_icon(mut v, "ic", icon_code, 26.0, TC_LIME)
+        }
+        v.text_box("t", title, .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(16.5, F_SEMI, .Center), color: .Some(tc(TC_TEXT)) }))
+        if body.len() > 0u64 {
+            v.text_box("b", body, .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 20.0, ..ui.Font.aligned(13.0, F_REG, .Center) }, color: .Some(tc(TC_MUTED)) }))
+        }
+    }
+}
+
+fn uc_modal_back_style() -> ui.Style {
+    ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(tca(0x000000u32, 0.72))
+        pad: ui.Insets { left: 22.0, top: 16.0, right: 22.0, bottom: 16.0, specified: true }
+    }
+}
+
+fn uc_dialog_card_style() -> ui.Style {
+    ui.Style {
+        bg: .Some(tc(0x1F1F1Fu32))
+        radius: 24.0
+        squircle: true
+        border_w: 1.0
+        border: .Some(tca(0xFFFFFFu32, 0.08))
+        pad: ui.Insets.xy(20.0, 20.0)
+        clip_children: true
+        shadow_blur: 34.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.5
+        fade_enter: true
+        enter_dy: 12.0
+        transition: .Curve(spring_std())
+    }
+}
+
+fn uc_field_style() -> ui.Style {
+    ts_field()
+}
+
+fn ts_field_err(bad: bool) -> ui.Style {
+    if !bad { return ts_field() }
+    let base = ts_field()
+    ui.Style { border_w: 1.3, border: .Some(tca(TC_ERROR, 0.65)), ..base }
+}
+
+fn uc_bottom_nav(s: Model, mut v: ui.View<Msg>) {
+    let wrap_st = v.style(ui.Style { bg: .Some(tc(0x1A1A1Au32)), border_w: 1.0, border: .Some(tca(0xFFFFFFu32, 0.05)) })
+    v.col("bottom_nav_wrap", ui.Box { w: .Fill, h: .Hug, style: wrap_st }) { mut v =>
+        let row_st = v.style(ui.Style { pad: ui.Insets { left: 7.0, top: 6.0, right: 7.0, bottom: 8.0, specified: true } })
+        v.row("bottom_nav", ui.Box { w: .Fill, h: .Fixed { pt: 68.0 }, gap: 3.0, style: row_st }) { mut v =>
+            uc_nav_tab(mut v, "t0", 0u64, s.tab == 0u64 && !s.settings_open, IC_HOUSE, tr(s.lang, "nav_start"), false)
+            uc_nav_tab(mut v, "t1", 1u64, s.tab == 1u64 && !s.settings_open, IC_STORE, tr(s.lang, "nav_store"), false)
+            uc_nav_tab(mut v, "t2", 2u64, s.tab == 2u64 && !s.settings_open, IC_QUEUE, tr(s.lang, "nav_queue"), s.queue_downloading + s.queue_xbox > 0i64)
+            uc_nav_tab(mut v, "t3", 3u64, s.tab == 3u64 && !s.settings_open, IC_PAD, tr(s.lang, "nav_games"), false)
+            uc_nav_tab(mut v, "t4", 4u64, s.tab == 4u64 && !s.settings_open, IC_FOLDER, tr(s.lang, "nav_files"), false)
+        }
+    }
+}
+
+fn uc_nav_tab(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_code: u32, label: str, dot: bool) {
+    let outer_st = v.style(ui.Style { pad: ui.Insets { left: 1.0, top: 0.0, right: 1.0, bottom: 0.0, specified: true } })
+    let bg = if active { tc(0x1C2E1Du32) } else { tca(0xFFFFFFu32, 0.0) }
+    let hover = if active { tc(0x234023u32) } else { tc(0x232323u32) }
+    let st = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: .Some(hover)
+        pressed_bg: .Some(tc(0x284028u32))
+        radius: 14.0
+        squircle: true
+        transition: .Curve(spring_std())
+        animate: true
+    })
+    let col = if active { TC_GREEN_TEXT } else { TC_MUTED }
+    v.col(key, ui.Box { w: .Fill, h: .Fill, style: outer_st }) { mut v =>
+        v.col("in", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 4.0, style: st }) { mut v =>
+            v.row("ic_row", ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+                ui_icon(mut v, "ic", icon_code, 21.0, col)
+                if dot {
+                    v.rect("d", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fixed { pt: 5.0 }, style: v.style(ui.Style { bg: .Some(tc(TC_GREEN_TEXT)), corners: .Circle }) })
+                }
+            }
+            v.text("lbl", label, v.style(ui.Style { font: ui.Font.aligned(9.8, if active { F_SEMI } else { F_MED }, .Center), color: .Some(tc(col)) }))
+        }
+    }
+    v.on_click(.Tab { ix: ix })
+}
+
+// Animated feedback toast: vector check / cross / spinner, spring pop, damped error
+// shake, slide+fade entry and exit, text width measured with the actual font.
+fn uc_toast_overlay(s: Model, mut v: ui.View<Msg>) {
+    if s.toast_ms <= 0i64 { return }
+    let age = s.toast_age_ms
+    let left_ms = s.toast_ms
+    let red = s.reduce_motion
+
+    let fin = if red || age >= 160i64 { 1.0 } else { fx_ease_out(age.to_f32() / 160.0) }
+    let fout = if left_ms >= 260i64 { 1.0 } else { left_ms.to_f32() / 260.0 }
+    let alpha = fin * fout
+
+    let dy_in = if red || age >= 240i64 { 0.0 } else { (1.0 - fx_ease_out(age.to_f32() / 240.0)) * 16.0 }
+    let dy_out = if fout >= 1.0 { 0.0 } else { (1.0 - fout) * 10.0 }
+    let dy = dy_in + dy_out
+    let dx = if !s.toast_ok && !s.toast_busy { fx_shake_px(age, red) } else { 0.0 }
+
+    let bgc = if s.toast_busy { tc(0x1B2D1Eu32) } else if s.toast_ok { tc(TINT_GREEN_BG) } else { tc(TINT_RED_BG) }
+    let border_a = if s.toast_busy { 0.35 } else if s.toast_ok { 0.34 } else { 0.42 }
+    let brd = if s.toast_busy { tca(TC_LIME, border_a) } else if s.toast_ok { tca(TC_GREEN_TEXT, border_a) } else { tca(TC_ERROR, border_a) }
+
+    let bot_pad = if s.settings_open || !s.onboarded { 28.0 + dy } else { 92.0 + dy }
+    let back_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: std.num.max<f32>(4.0, 16.0 + dx), top: 0.0, right: std.num.max<f32>(4.0, 16.0 - dx), bottom: bot_pad, specified: true }
+        opacity: alpha
+    })
+
+    let vp = v.vp()
+    let max_txt_w = std.num.min<f32>(270.0, vp.w - 110.0)
+    let measured = v.measure_text(s.toast_text, ui.Font.sized(12.5, F_MED))
+    let tw = std.num.max<f32>(48.0, std.num.min<f32>(max_txt_w, measured + 8.0))
+
+    let card_st = v.style(ui.Style {
+        bg: .Some(bgc)
+        radius: 16.0
+        squircle: true
+        border_w: 1.0
+        border: .Some(brd)
+        pad: ui.Insets.xy(12.0, 11.0)
+        shadow_blur: 24.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.45
+    })
+
+    let kind_c: u8 = if s.toast_busy { 2u8 } else if s.toast_ok { 0u8 } else { 1u8 }
+    let age_c = age
+    let clk_c = s.fx_clock_ms
+    let red_c = red
+    let alpha_tc = alpha
+
+    v.col("toast_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: back_st }) { mut v =>
+        v.row("toast", ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center, style: card_st }) { mut v =>
+            v.canvas_styled("fxic", ui.Size { w: 34.0, h: 34.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                c.set_alpha(alpha_tc)
+                fx_draw_badge(mut c, 17.0, 17.0, 10.4, kind_c, age_c, clk_c, red_c)
+            })
+            v.text_box("txt", s.toast_text, .Fixed { pt: tw }, .Hug, v.style(ts_text(12.5, F_MED, TC_TEXT)))
+        }
+    }
+}
+
+// Full-center celebratory confirmation shown once first-run pairing succeeds,
+// while the Home dashboard is already revealed underneath.
+fn uc_success_overlay(s: Model, mut v: ui.View<Msg>) {
+    if s.success_ms <= 0i64 { return }
+    let red = s.reduce_motion
+    let total_ms = 1650i64
+    let age = total_ms - s.success_ms
+    let a_in = if red || age >= 150i64 { 1.0 } else { age.to_f32() / 150.0 }
+    let a_out = if s.success_ms >= 380i64 { 1.0 } else { s.success_ms.to_f32() / 380.0 }
+    let alpha = a_in * a_out
+    let vp = v.vp()
+    let cw = std.num.min<f32>(332.0, vp.w - 72.0)
+
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: false, bg: .Some(tca(0x000000u32, 0.80 * alpha)) })
+    let pop_s = if red { 1.0 } else { 0.86 + 0.14 * fx_ease_out_back(age.to_f32() / 340.0) }
+    let card_st = v.style(ui.Style {
+        bg: .Some(tc(0x1B2C20u32))
+        radius: 26.0
+        squircle: true
+        border_w: 1.4
+        border: .Some(tca(TC_GREEN_TEXT, 0.55))
+        pad: ui.Insets.xy(26.0, 28.0)
+        shadow_blur: 36.0
+        shadow_dy: 14.0
+        shadow_alpha: 0.5
+        scale: pop_s
+        opacity: alpha
+    })
+    let age_c = age
+    let clk_c = s.fx_clock_ms
+    let red_c = red
+    let alpha_c = alpha
+
+    v.col("success_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: scrim_st }) { mut v =>
+        v.col("success_card", ui.Box { w: .Fixed { pt: cw }, h: .Hug, gap: 12.0, align: .Center, style: card_st }) { mut v =>
+            v.canvas_styled("okbadge", ui.Size { w: 124.0, h: 124.0 }, v.style(ui.Style.plain()), |mut c, _| {
+                c.set_alpha(alpha_c)
+                fx_draw_badge(mut c, 62.0, 62.0, 34.0, 0u8, age_c, clk_c, red_c)
+            })
+            v.text_box("t", tr(s.lang, "qr_pair_ok_title"), .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(24.0, F_DISPLAY, .Center), color: .Some(tc(TC_TEXT)) }))
+            v.text_box("s", tr(s.lang, "qr_pair_ok_sub"), .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 20.0, ..ui.Font.aligned(13.5, F_REG, .Center) }, color: .Some(tc(TC_TEXT2)) }))
+        }
+    }
+}
+
+fn uc_xfer_overlay(s: Model, mut v: ui.View<Msg>) {
+    if !s.xfer_active { return }
+    let back_st = v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 16.0, top: 0.0, right: 16.0, bottom: 94.0, specified: true } })
+    let card_st = v.style(ui.Style {
+        bg: .Some(tc(0x232323u32))
+        radius: 18.0
+        squircle: true
+        border_w: 1.0
+        border: .Some(tca(TC_GREEN_TEXT, 0.24))
+        pad: ui.Insets.xy(15.0, 13.0)
+        shadow_blur: 24.0
+        shadow_alpha: 0.45
+        fade_enter: true
+    })
+    v.col("xfer_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: back_st }) { mut v =>
+        v.col("xfer_card", ui.Box { w: .Fill, h: .Hug, gap: 9.0, style: card_st }) { mut v =>
+            v.row("r1", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 9.0 }) { mut v =>
+                ui_icon(mut v, "ic", if s.xfer_label.len() > 0u64 { IC_DOWNLOAD } else { IC_REFRESH }, 18.0, TC_GREEN_TEXT)
+                v.text_box("name", s.xfer_label, .Fill, .Hug, v.style(ts_text(13.5, F_SEMI, TC_TEXT)))
+            }
+            ui_progress(mut v, "bar", s.xfer_pct, TC_GREEN_TEXT, 5.0)
+            v.row("r2", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.text("pct", "${s.xfer_pct}%", v.style(ts_text(12.5, F_SEMI, TC_GREEN_TEXT)))
+                v.space()
+                v.button_box("cancel", tr(s.lang, "cancel"), .Hug, .Fixed { pt: 32.0 }, v.style(ts_btn_ghost()), .CancelXfer)
+            }
+        }
+    }
+}
