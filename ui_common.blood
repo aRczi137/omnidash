@@ -291,17 +291,20 @@ fn uc_bottom_nav_dev(s: Model, mut v: ui.View<Msg>) {
                 v.rect("pill", ui.Box { w: .Fixed { pt: w_act }, h: .Fill, style: pill_st })
             }
             v.row("tabs", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(4.0, 0.0) }) }) { mut v =>
-                uc_nav_tab_dev(mut v, "t0", 0u64, active_ix == 0u64, IC_HOUSE, l0, if active_ix == 0u64 { w_act } else { w_oth }, false)
-                uc_nav_tab_dev(mut v, "t1", 1u64, active_ix == 1u64, IC_STORE, l1, if active_ix == 1u64 { w_act } else { w_oth }, false)
-                uc_nav_tab_dev(mut v, "t2", 2u64, active_ix == 2u64, IC_QUEUE, l2, if active_ix == 2u64 { w_act } else { w_oth }, s.queue_downloading + s.queue_xbox > 0i64)
-                uc_nav_tab_dev(mut v, "t3", 3u64, active_ix == 3u64, IC_PAD, l3, if active_ix == 3u64 { w_act } else { w_oth }, false)
-                uc_nav_tab_dev(mut v, "t4", 4u64, active_ix == 4u64, IC_FOLDER, l4, if active_ix == 4u64 { w_act } else { w_oth }, false)
+                uc_nav_tab_dev(mut v, "t0", 0u64, active_ix == 0u64, IC_HOUSE, l0, if active_ix == 0u64 { w_act } else { w_oth }, false, s.reduce_motion)
+                uc_nav_tab_dev(mut v, "t1", 1u64, active_ix == 1u64, IC_STORE, l1, if active_ix == 1u64 { w_act } else { w_oth }, false, s.reduce_motion)
+                uc_nav_tab_dev(mut v, "t2", 2u64, active_ix == 2u64, IC_QUEUE, l2, if active_ix == 2u64 { w_act } else { w_oth }, s.queue_downloading + s.queue_xbox > 0i64, s.reduce_motion)
+                uc_nav_tab_dev(mut v, "t3", 3u64, active_ix == 3u64, IC_PAD, l3, if active_ix == 3u64 { w_act } else { w_oth }, false, s.reduce_motion)
+                uc_nav_tab_dev(mut v, "t4", 4u64, active_ix == 4u64, IC_FOLDER, l4, if active_ix == 4u64 { w_act } else { w_oth }, false, s.reduce_motion)
             }
         }
     }
 }
 
-fn uc_nav_tab_dev(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_code: u32, label: str, tab_w: f32, dot: bool) {
+fn uc_nav_tab_dev(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_code: u32, label: str, tab_w: f32, dot: bool, reduce: bool) {
+    // Spring-pop the active dock icon; static when reduced motion is requested.
+    let pop = if reduce { if active { 1.0 } else { 0.0 } } else { v.spring("nav_pop_${key}", if active { 1.0 } else { 0.0 }, dev_bump_token()) }
+    let icon_scale = if active { 0.84 + 0.16 * pop } else { 1.0 }
     let st = v.style(ui.Style {
         bg: .Some(tca(DC_TEXT, 0.0))
         pressed_bg: .Some(tca(DC_TEXT, 0.0))
@@ -312,7 +315,8 @@ fn uc_nav_tab_dev(mut v: ui.View<Msg>, key: str, ix: u64, active: bool, icon_cod
     })
     let col = if active { DC_INK } else { DC_TEXT2 }
     v.row(key, ui.Box { w: .Fixed { pt: tab_w }, h: .Fill, gap: if active { 5.0 } else { 0.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
-        ui_icon(mut v, "ic", icon_code, 21.0, col)
+        v.text("ic", icon_char(icon_code), v.style(ui.Style { font: ui.Font.sized(21.0, F_ICON), color: .Some(tc(col)), scale: icon_scale }))
+        v.decorative()
         if dot {
             v.rect("d", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fixed { pt: 5.0 }, style: v.style(ui.Style { bg: .Some(tc(if active { DC_INK } else { DC_GREEN_HI })), corners: .Circle }) })
         }
