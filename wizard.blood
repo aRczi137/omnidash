@@ -104,8 +104,8 @@ fn ob_draw_qr(s: Model, mut v: ui.View<Msg>) {
     v.text_box("q_sub", tr(s.lang, "wiz_qr_sub"), .Fill, .Hug, v.style(ts_body_wrap(13.0, TC_TEXT2)))
 
     v.col("q_guide", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center, style: v.style(ts_card()) }) { mut v =>
-        v.col("qril", ui.Box { w: .Fixed { pt: 92.0 }, h: .Fixed { pt: 92.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(tc(TINT_GREEN_BG)), radius: 26.0, border_w: 1.0, border: .Some(tca(TC_GREEN_TEXT, 0.28)) }) }) { mut v =>
-            ui_icon(mut v, "qr", IC_QR, 48.0, TC_GREEN_TEXT)
+        v.row("qril", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .Center }) { mut v =>
+            ui_icon(mut v, "qr", IC_QR, 86.0, TC_GREEN_TEXT)
         }
         let t1 = tr(s.lang, "wiz_qr_s1")
         let t2 = tr(s.lang, "wiz_qr_s2")

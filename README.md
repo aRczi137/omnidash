@@ -4,7 +4,7 @@ Aplikacja na Androida w języku Blood (0.0.23) do zarządzania konsolą Xbox 360
 
 ## Gotowy pakiet do uruchomienia
 
-W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z wersji parowania/QR, a `09`–`13` z finalnych testów aktualizacji na GitHubie):
+W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z wersji parowania/QR, `09`–`13` z finalnych testów aktualizacji na GitHubie, a `14`–`15` z poprawionego UI w `0.2.3`):
 
 - `01_wizard_welcome.png` — ekran powitalny kreatora (angielski domyślny);
 - `02_languages_en_default.png` — wybór języka z 11 pozycjami i zaznaczonym `English (Canada)`;
@@ -18,11 +18,13 @@ W katalogu `screenshots/` są zrzuty zrobione na emulatorze API 34 (część z w
 - `10_home_update_banner_pl.png` — banner na Home `Aktualizacja 0.2.2 gotowa do instalacji` po automatycznym pobraniu z helpera;
 - `11_install_dialog_android.png` — systemowy dialog Androida `Do you want to update this app?` otwarty przez aplikację;
 - `12_playprotect_install_without_scanning.png` — ekran Google Play Protect z rozwiniętym linkiem `Install without scanning`;
-- `13_update_offline_error_pl.png` — czerwony komunikat błędu ręcznego sprawdzania przy wyłączonym helperze.
+- `13_update_offline_error_pl.png` — czerwony komunikat błędu ręcznego sprawdzania przy wyłączonym helperze;
+- `14_languages_pl.png` — polski wybór języka w `0.2.3` z nazwami dokładnie na środku przycisków;
+- `15_qr_pair_pl.png` — polski krok QR w `0.2.3` z nową ikoną Phosphor w zielonym kafelku.
 
-Katalog `dist/` zawiera komplet do uruchomienia (aktualnie wersja **0.2.2**, `versionCode=4`, helper **1.3.1**, protokół 2):
+Katalog `dist/` zawiera komplet do uruchomienia (aktualnie wersja **0.2.3**, `versionCode=5`, helper **1.3.1**, protokół 2):
 
-- `OmniDash.apk` — pakiet aplikacji **podpisany stałym kluczem wydawcy (release)** (w środku m.in. ZXing core 3.5.3 i licencja Apache-2.0 w `assets/licenses/zxing.txt`). Bajt w bajt zgodny z plikiem w GitHub Release `v0.2.2`.
+- `OmniDash.apk` — pakiet aplikacji **podpisany stałym kluczem wydawcy (release)** (w środku m.in. ZXing core 3.5.3 i licencja Apache-2.0 w `assets/licenses/zxing.txt`). Bajt w bajt zgodny z plikiem w GitHub Release `v0.2.3`.
 - `Omni360Helper.exe` — rozszerzony helper na Windows (`1.3.1`) z trasami `/api/dash/*` (w tym aktualizacji), stroną kodu QR na loopbacku, współdzieleniem kluczy archive.org i updaterem przekierowanym na `aRczi137/omnidash`. Stockowy helper z wydań JustGillin nie ma tych rozszerzeń — uruchom ten plik zamiast stockowego.
 - `START-TUTAJ.txt` — instrukcja krok po kroku po polsku (UTF-8 z BOM i CRLF, pełne diakrytyki, czytelna w Notatniku Windows).
 
@@ -88,7 +90,7 @@ W trakcie testów E2E wyszło na jaw istniejące wcześniej ograniczenie pętli 
 
 ### Skrypty wydawcze i klucze (poza repozytoriami)
 
-Repozytorium `aRczi137/omnidash` zawiera źródła aplikacji Blood/Android i skrypty z tego katalogu (`work/blood-omnidash`). Kod helpera Go jest budowany z lokalnego drzewa roboczego rozszerzenia Omni360 (`tmp-issue157/repo/helper` — ścieżka domyślna w `release_dash.py`, można nadpisać zmienną środowiskową `OMNIDASH_HELPER_DIR`); lokalne drzewo `tmp-issue157` pozostaje bez commitów. Tagi wydań `v0.2.0`–`v0.2.2` wskazują commity kodu, z których zbudowano załączone paczki, a kolejne commity poprawiające samą dokumentację trafiają na `main` bez ruszania tagów i plików Release.
+Repozytorium `aRczi137/omnidash` zawiera źródła aplikacji Blood/Android i skrypty z tego katalogu (`work/blood-omnidash`). Kod helpera Go jest budowany z lokalnego drzewa roboczego rozszerzenia Omni360 (`tmp-issue157/repo/helper` — ścieżka domyślna w `release_dash.py`, można nadpisać zmienną środowiskową `OMNIDASH_HELPER_DIR`); lokalne drzewo `tmp-issue157` pozostaje bez commitów. Tagi wydań `v0.2.0`–`v0.2.3` wskazują commity kodu, z których zbudowano załączone paczki, a kolejne commity poprawiające samą dokumentację trafiają na `main` bez ruszania tagów i plików Release.
 
 - **Klucze i hasła nie leżą w repozytorium:** `scripts/release_keys.py` tworzy (raz, idempotentnie) w `%LOCALAPPDATA%\OmniDashRelease\`:
   - `release-signing-key.pem` — prywatny klucz ECDSA P-256 do `.sig`,
@@ -315,6 +317,12 @@ Wydania testowe zostały opublikowane naprawdę na `https://github.com/aRczi137/
   - ręczne **Sprawdź aktualizacje** przy zatrzymanym helperze pokazało czerwony komunikat `Nie udało się sprawdzić aktualizacji przez helpera na PC.` (`13_update_offline_error_pl.png`, >600 czerwonych pikseli, brak komunikatu o aktualności), a po ponownym uruchomieniu helpera telefon sam odzyskał połączenie (`PC 1.3.1`); po kolejnym ręcznym sprawdzeniu karta znowu wróciła do zielonego stanu;
   - zewnętrzny `adb shell content read --uri content://org.omnidash.app.apkprovider/anything.apk` został odrzucony przez Androida wyjątkiem `SecurityException` (provider `exported="false"`);
   - w finalnych przebiegach **0 wpisów FATAL EXCEPTION / SIGSEGV / Blood frame failed** w logcat; skale animacji systemowych pozostały `1.0`.
+
+### Poprawki UI w `0.2.3` (`versionCode=5`)
+
+- **Wyśrodkowanie nazw języków:** przyciski wyboru języka w kreatorze i siatce Ustawień dostały symetryczny padding pionowy i wysokość `.Hug` zamiast stałej wysokości z tekstem u góry. Sprawdzone na emulatorze (1080×2412): na kroku `2 / 3` wszystkie 11 pozycji ma tekst na środku, a w Ustawieniach siatka 2-kolumnowa również trzyma równy odstęp góra/dół.
+- **Nowa ikona QR:** zamiast ręcznie rysowanego schematu QR (`draw_qr_illustration`, usunięty z `fx.blood`) krok `3 / 3` używa ikony Phosphor `qr-code` (`IC_QR = 0xe3e6`, sprawdzona w `phosphor_selection.json` i wbudowanym `Phosphor.ttf`) o rozmiarze 48 pt w zielonym kafelku 92×92 z zaokrągleniem 26 i delikatną ramką. Wygląd sprawdzony po polsku i angielsku.
+- **Wydanie:** `v0.2.3` opublikowane na `aRczi137/omnidash` (helper pozostał `1.3.1` — bez potrzeby restartu na PC), `dist/OmniDash.apk` jest bajt w bajt zgodny z plikiem wydania; Blood `41/41`, `go vet`, `go test` i weryfikacja certyfikatu release przeszły. Test na emulatorze: instalacja `adb install -r` nad `0.2.2` przeszła bez odinstalowania (ten sam klucz release), a po wyczyszczeniu danych kreator i oba poprawione ekrany działają bez błędów w logcat.
 
 Nie sprawdzone (do Twoich testów na sprzęcie):
 
