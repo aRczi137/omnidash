@@ -7,3 +7,6 @@
 *.o
 *.obj
 /app
+
+__pycache__/
+*.pyc
