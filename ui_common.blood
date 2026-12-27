@@ -29,7 +29,7 @@ fn uc_chip_style(active: bool) -> ui.Style {
                 border: .Some(tca(DC_CREAM, 0.0))
                 color: .Some(tc(DC_INK))
                 font: ui.Font.aligned(12.5, F_SEMI, .Center)
-                radius: 10.0
+                radius: 999.0
                 pad: ui.Insets.xy(10.0, 7.0)
                 animate: true
                 transition: .Curve(dev_spring_press())
@@ -44,7 +44,7 @@ fn uc_chip_style(active: bool) -> ui.Style {
             border_w: 1.0
             border: .Some(tc(DC_LINE))
             font: ui.Font.aligned(12.5, F_MED, .Center)
-            radius: 10.0
+            radius: 999.0
             pad: ui.Insets.xy(10.0, 7.0)
             animate: true
             transition: .Curve(dev_spring_press())
@@ -80,7 +80,7 @@ fn uc_chip(mut v: ui.View<Msg>, key: str, label: str, active: bool, msg: Msg) {
         let measured = v.measure_text(label, face)
         let cw = std.num.max<f32>(60.0, measured + 22.0)
         let txt = if active { ts_text(12.5, F_SEMI, DC_INK) } else { ts_text(12.5, F_MED, DC_TEXT2) }
-        dev_center_btn(mut v, key, label, cw, 48.0, uc_chip_style(active), txt, msg)
+        dev_center_btn(mut v, key, label, cw, 40.0, uc_chip_style(active), txt, msg)
         return
     }
     v.button_box(key, label, .Fixed { pt: chip_width_pt(label) }, .Fixed { pt: 35.0 }, v.style(uc_chip_style(active)), msg)

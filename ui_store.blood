@@ -133,7 +133,7 @@ fn draw_store_dev(s: Model, mut v: ui.View<Msg>) {
                 v.row("key_banner", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 14.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.3)), pad: ui.Insets.xy(13.0, 10.0) }) }) { mut v =>
                     ui_icon(mut v, "ic", IC_KEY, 18.0, DC_WARN)
                     v.text_box("kt", tr(s.lang, "store_keys_banner"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT)))
-                    dev_btn_secondary(mut v, "kbtn", tr(s.lang, "keys_enter_btn"), .Hug, dev_min48(32.0), .KeysOpen)
+                    dev_btn_secondary(mut v, "kbtn", tr(s.lang, "keys_enter_btn"), .Hug, 40.0, .KeysOpen)
                 }
             }
         }

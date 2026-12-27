@@ -220,7 +220,7 @@ fn ts_btn_primary() -> ui.Style {
         border: .Some(tca(DC_INK, 0.0))
         color: .Some(tc(DC_INK))
         font: ui.Font.aligned(14.0, F_SEMI, .Center)
-        radius: 12.0
+        radius: 999.0
         pad: ui.Insets.xy(14.0, 10.0)
         animate: true
         transition: .Curve(dev_spring_press())
@@ -238,7 +238,7 @@ fn ts_btn_primary_sm() -> ui.Style {
         border: .Some(tca(DC_INK, 0.0))
         color: .Some(tc(DC_INK))
         font: ui.Font.aligned(12.5, F_SEMI, .Center)
-        radius: 10.0
+        radius: 999.0
         pad: ui.Insets.xy(12.0, 8.0)
         animate: true
         transition: .Curve(dev_spring_press())
@@ -255,7 +255,7 @@ fn ts_btn_secondary() -> ui.Style {
         border_w: 1.0
         border: .Some(tc(DC_LINE))
         font: ui.Font.aligned(13.5, F_SEMI, .Center)
-        radius: 12.0
+        radius: 999.0
         pad: ui.Insets.xy(14.0, 9.0)
         animate: true
         transition: .Curve(dev_spring_press())
@@ -272,7 +272,7 @@ fn ts_btn_ghost() -> ui.Style {
         border: .Some(tca(DC_TEXT, 0.0))
         color: .Some(tc(DC_TEXT2))
         font: ui.Font.aligned(12.5, F_MED, .Center)
-        radius: 10.0
+        radius: 999.0
         pad: ui.Insets.xy(10.0, 7.0)
         animate: true
         transition: .Curve(dev_spring_press())
@@ -282,7 +282,7 @@ fn ts_btn_ghost() -> ui.Style {
 fn ts_field() -> ui.Style {
     ui.Style {
         pad: ui.Insets.xy(14.0, 11.0)
-        radius: 12.0
+        radius: 999.0
         bg: .Some(tc(0x121312u32))
         color: .Some(tc(DC_TEXT))
         caret_ink: .Some(tc(DC_GREEN_HI))

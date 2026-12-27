@@ -39,7 +39,7 @@ fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
                 v.describe_heading()
                 v.space()
                 v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
-                    dev_btn_ghost(mut v, "refresh", tr(s.lang, "refresh"), .Hug, 48.0, .GamesRefresh)
+                    dev_btn_ghost(mut v, "refresh", tr(s.lang, "refresh"), .Hug, 40.0, .GamesRefresh)
                     dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
                 }
             }

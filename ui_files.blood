@@ -48,7 +48,7 @@ fn draw_files_dev(s: Model, mut v: ui.View<Msg>) {
                     v.describe_heading()
                     v.space()
                     v.row("hacts", ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
-                        dev_btn_primary_sm(mut v, "add", tr(s.lang, "add_btn"), .Hug, dev_min48(36.0), .FtpAddMenu)
+                        dev_btn_primary_sm(mut v, "add", tr(s.lang, "add_btn"), .Hug, 40.0, .FtpAddMenu)
                         dev_icon_btn(mut v, "settings", IC_GEAR, tr(s.lang, "settings"), .OpenSettings)
                     }
                 }

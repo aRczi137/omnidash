@@ -288,7 +288,7 @@ def main() -> None:
     verify_apk(apk_path, version_code, version_name, keys["cert_sha256"])
 
     exe_path = out_dir / "Omni360Helper.exe"
-    run([str(GO), "build", "-o", str(exe_path), "."], cwd=HELPER_DIR)
+    run([str(GO), "build", "-ldflags", "-H=windowsgui", "-o", str(exe_path), "."], cwd=HELPER_DIR)
     vout = subprocess.run([str(exe_path), "-version"], capture_output=True)
     vtext = (vout.stdout or b"").decode("utf-8", errors="replace").strip()
     print("Helper -version:", vtext)
