@@ -10,6 +10,7 @@ fn settings_lang_btn_st(active: bool) -> ui.Style {
         border: .Some(if active { tca(TC_GREEN_TEXT, 0.48) } else { tca(0xFFFFFFu32, 0.06) })
         font: ui.Font.aligned(12.0, if active { F_SEMI } else { F_MED }, .Center)
         radius: 11.0
+        pad: ui.Insets.xy(8.0, 9.5)
         animate: true
         transition: .Curve(spring_std())
     }
@@ -39,11 +40,11 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
                         let i1 = i0 + 1u64
                         let c0 = lang_code_at(i0)
                         let a0 = canon_lang(s.lang) == c0
-                        v.button_box("a", lang_native_name_at(i0), .Fill, .Fixed { pt: 38.0 }, v.style(settings_lang_btn_st(a0)), .SetLang { ix: i0 })
+                        v.button_box("a", lang_native_name_at(i0), .Fill, .Hug, v.style(settings_lang_btn_st(a0)), .SetLang { ix: i0 })
                         if i1 < lang_count() {
                             let c1 = lang_code_at(i1)
                             let a1 = canon_lang(s.lang) == c1
-                            v.button_box("b", lang_native_name_at(i1), .Fill, .Fixed { pt: 38.0 }, v.style(settings_lang_btn_st(a1)), .SetLang { ix: i1 })
+                            v.button_box("b", lang_native_name_at(i1), .Fill, .Hug, v.style(settings_lang_btn_st(a1)), .SetLang { ix: i1 })
                         }
                     }
                 }

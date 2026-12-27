@@ -1,6 +1,6 @@
 Package {
     name: "omnidash"
-    version: "0.2.2"
+    version: "0.2.3"
     entry: "omnidash.main"
     deps: [
         Dep {

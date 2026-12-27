@@ -70,6 +70,7 @@ const IC_DOWNLOAD: u32 = 0xe20cu32
 const IC_COPY: u32 = 0xe1cau32
 const IC_EYE: u32 = 0xe220u32
 const IC_EYE_SLASH: u32 = 0xe224u32
+const IC_QR: u32 = 0xe3e6u32
 
 fn icon_char(code: u32) -> str {
     if code < 0x80u32 {
