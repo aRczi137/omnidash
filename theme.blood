@@ -2,7 +2,7 @@ namespace omnidash
 
 // OmniDash premium design system: Omni360 dark palette, elevated squircle surfaces
 // with hairline rims, pre-mixed semantic tints, spring motion, Space Grotesk display,
-// Inter UI text and Phosphor vector icons.
+// Inter UI text and Solar vector icons (icons.d2studio.dev).
 
 const TC_BG: u32 = 0x161616u32
 const TC_CARD: u32 = 0x1E1E1Eu32

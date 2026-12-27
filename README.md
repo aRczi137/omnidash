@@ -1,6 +1,6 @@
 ﻿# OmniDash
 
-Aplikacja na Androida w języku Blood (0.0.23) do zarządzania konsolą Xbox 360 z Omni360 przez helper na PC. Ma 11 języków interfejsu (dokładnie tych samych co dashboard Omni360), domyślny angielski przy pierwszym uruchomieniu, łączenie kodem QR z ekranu PC, współdzielone z konsolą i helperem klucze archive.org, **automatyczne aktualizowanie aplikacji i helpera z GitHub Releases przez PC helper** (`aRczi137/omnidash`) oraz animowane potwierdzenia i błędy. Styl graficzny jest zgodny z Omni360 (ciemne tło `#161616`, zieleń Xbox, karty squircle, fonty Inter i Space Grotesk, ikony Phosphor).
+Aplikacja na Androida w języku Blood (0.0.23) do zarządzania konsolą Xbox 360 z Omni360 przez helper na PC. Ma 11 języków interfejsu (dokładnie tych samych co dashboard Omni360), domyślny angielski przy pierwszym uruchomieniu, łączenie kodem QR z ekranu PC, współdzielone z konsolą i helperem klucze archive.org, **automatyczne aktualizowanie aplikacji i helpera z GitHub Releases przez PC helper** (`aRczi137/omnidash`) oraz animowane potwierdzenia i błędy. Styl graficzny jest zgodny z Omni360 (ciemne tło `#161616`, zieleń Xbox, karty squircle, fonty IBM Plex, ikony Solar Linear z icons.d2studio.dev).
 
 ## Gotowy pakiet do uruchomienia
 
@@ -133,7 +133,7 @@ Repozytorium `aRczi137/omnidash` zawiera źródła aplikacji Blood/Android i skr
 
 - **Kreator pierwszego uruchomienia** (`wizard.blood`, flaga `onboarded` w ustawieniach):
   1. Ekran powitalny z logo i opisem możliwości, przycisk **Get started** (`OnboardNext`).
-  2. Wybór języka — domyślnie zaznaczony jest `English (Canada)`, tak jak w dashboardzie. Zmiana działa natychmiast (`SetLang`).
+  2. Wybór języka — domyślnie zaznaczony jest `English` (kod `en-ca`), tak jak w dashboardzie. Zmiana działa natychmiast (`SetLang`).
   3. Krok kodu QR z instrukcją, przyciskiem aparatu **Scan QR code**, przyciskiem **Pick QR from image** i opcją ręczną **Enter address and token manually**, która otwiera zwykły ekran Ustawień (dzięki temu pola hosta i tokenu korzystają z jednych, stałych ścieżek FQN).
   - Aplikacja **nie przechodzi do Home przed potwierdzeniem połączenia**: po otrzymaniu kodu (skaner, obrazek lub deep link) ustawia stan `pair_state = "connecting"`, pokazuje spinner łączenia i uruchamia `/api/dash/status`.
   - Przy HTTP 200 użytkownik ląduje na Home z pełnoekranową kartą animowanego checka (`uc_success_overlay`, ~1,65 s), a `onboarded = true` oraz host, token i język zapisują się na telefonie.
@@ -155,7 +155,7 @@ Obsługiwane są wszystkie 11 języków z katalogu `Languages/` repozytorium Omn
 
 | Kod | Nazwa w aplikacji (`@name`) |
 |---|---|
-| `en-ca` | English (Canada) — domyślny |
+| `en-ca` | English — domyślny |
 | `pl` | Polski |
 | `de` | Deutsch |
 | `es` | Español |
@@ -340,7 +340,7 @@ Wydania testowe zostały opublikowane naprawdę na `https://github.com/aRczi137/
 ### Poprawki UI w `0.2.3` (`versionCode=5`)
 
 - **Wyśrodkowanie nazw języków:** przyciski wyboru języka w kreatorze i siatce Ustawień dostały symetryczny padding pionowy i wysokość `.Hug` zamiast stałej wysokości z tekstem u góry. Sprawdzone na emulatorze (1080×2412): na kroku `2 / 3` wszystkie 11 pozycji ma tekst na środku, a w Ustawieniach siatka 2-kolumnowa również trzyma równy odstęp góra/dół.
-- **Nowa ikona QR:** zamiast ręcznie rysowanego schematu QR (`draw_qr_illustration`, usunięty z `fx.blood`) krok `3 / 3` używa ikony Phosphor `qr-code` (`IC_QR = 0xe3e6`, sprawdzona w `phosphor_selection.json` i wbudowanym `Phosphor.ttf`) o rozmiarze 48 pt w zielonym kafelku 92×92 z zaokrągleniem 26 i delikatną ramką. Wygląd sprawdzony po polsku i angielsku.
+- **Nowa ikona QR:** zamiast ręcznie rysowanego schematu QR (`draw_qr_illustration`, usunięty z `fx.blood`) krok `3 / 3` używał ikony Phosphor `qr-code` o rozmiarze 48 pt w zielonym kafelku 92×92 z zaokrągleniem 26 i delikatną ramką. Od `0.2.6` wszystkie ikony (w tym QR) pochodzą z Solar Linear z https://icons.d2studio.dev/.
 - **Wydanie:** `v0.2.3` opublikowane na `aRczi137/omnidash` (helper pozostał `1.3.1` — bez potrzeby restartu na PC), `dist/OmniDash.apk` jest bajt w bajt zgodny z plikiem wydania; Blood `41/41`, `go vet`, `go test` i weryfikacja certyfikatu release przeszły. Test na emulatorze: instalacja `adb install -r` nad `0.2.2` przeszła bez odinstalowania (ten sam klucz release), a po wyczyszczeniu danych kreator i oba poprawione ekrany działają bez błędów w logcat.
 
 Nie sprawdzone (do Twoich testów na sprzęcie):

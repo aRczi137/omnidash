@@ -1,76 +1,77 @@
 namespace omnidash
 
-// Phosphor 2.1 icon codepoints (verified against @phosphor-icons/web 2.1.2 selection.json).
-const IC_HOUSE: u32 = 0xe2c2u32
-const IC_STORE: u32 = 0xe470u32
-const IC_BAG: u32 = 0xe416u32
-const IC_QUEUE: u32 = 0xe6acu32
-const IC_LIST: u32 = 0xeadcu32
-const IC_FOLDER: u32 = 0xe24au32
-const IC_FOLDER_OPEN: u32 = 0xe256u32
-const IC_PAD: u32 = 0xe26eu32
-const IC_GEAR: u32 = 0xe272u32
-const IC_GEAR_PLAIN: u32 = 0xe270u32
-const IC_SEARCH: u32 = 0xe30cu32
-const IC_REFRESH: u32 = 0xe036u32
-const IC_CHEV_R: u32 = 0xe13au32
-const IC_CHEV_L: u32 = 0xe138u32
-const IC_CHEV_D: u32 = 0xe136u32
-const IC_CHEV_UP: u32 = 0xe13cu32
-const IC_PLUS: u32 = 0xe3d4u32
-const IC_MINUS: u32 = 0xe32au32
-const IC_TRASH: u32 = 0xe4a6u32
-const IC_X: u32 = 0xe4f6u32
-const IC_CHECK: u32 = 0xe182u32
-const IC_CHECK_CIRCLE: u32 = 0xe184u32
-const IC_WARN_CIRCLE: u32 = 0xe4e2u32
-const IC_WARN: u32 = 0xe4e0u32
-const IC_WIFI: u32 = 0xe4eau32
-const IC_TEMP: u32 = 0xe5c6u32
-const IC_CPU: u32 = 0xe610u32
-const IC_MEM: u32 = 0xe9c4u32
-const IC_DRIVE: u32 = 0xe2a0u32
-const IC_PLAY: u32 = 0xe3d0u32
-const IC_PLAY_CIRCLE: u32 = 0xe3d2u32
-const IC_CLOCK: u32 = 0xe19au32
-const IC_BOLT: u32 = 0xe2deu32
-const IC_CLOUD_DOWN: u32 = 0xe1acu32
-const IC_CLOUD_UP: u32 = 0xe1aeu32
-const IC_FILE: u32 = 0xe230u32
-const IC_FILE_UP: u32 = 0xe61eu32
-const IC_FILE_DOWN: u32 = 0xe232u32
-const IC_ARROW_UP: u32 = 0xe08eu32
-const IC_ARROW_DOWN: u32 = 0xe03eu32
-const IC_BACK: u32 = 0xe024u32
-const IC_EXT: u32 = 0xe5deu32
-const IC_INFO: u32 = 0xe2ceu32
-const IC_LOCK: u32 = 0xe2feu32
-const IC_KEY: u32 = 0xe2d6u32
-const IC_STACK: u32 = 0xe466u32
-const IC_GRID: u32 = 0xe464u32
-const IC_TERMINAL: u32 = 0xe47eu32
-const IC_PULSE: u32 = 0xe000u32
-const IC_GLOBE: u32 = 0xe288u32
-const IC_PACKAGE: u32 = 0xe390u32
-const IC_SPARKLE: u32 = 0xe6a2u32
-const IC_POWER: u32 = 0xe3dau32
-const IC_PLUG: u32 = 0xeb5au32
-const IC_DESKTOP: u32 = 0xe560u32
-const IC_SLIDERS: u32 = 0xe434u32
-const IC_FILTER: u32 = 0xe266u32
-const IC_HISTORY: u32 = 0xe1a0u32
-const IC_DOTS: u32 = 0xe208u32
-const IC_ARROW_R: u32 = 0xe06cu32
-const IC_DISK: u32 = 0xe248u32
-const IC_SPIN: u32 = 0xeb44u32
-const IC_SHIELD: u32 = 0xe40cu32
-const IC_ELLIPSIS: u32 = 0xe1feu32
-const IC_UPLOAD: u32 = 0xe4c0u32
-const IC_DOWNLOAD: u32 = 0xe20cu32
-const IC_COPY: u32 = 0xe1cau32
-const IC_EYE: u32 = 0xe220u32
-const IC_EYE_SLASH: u32 = 0xe224u32
-const IC_QR: u32 = 0xe3e6u32
+// Solar Linear icon codepoints (subset from icons.d2studio.dev / icons-d2 solar set,
+// CC BY 4.0 by 480 Design). Glyphs built into assets/fonts/SolarIcons.ttf.
+const IC_HOUSE: u32 = 0xe001u32
+const IC_STORE: u32 = 0xe002u32
+const IC_BAG: u32 = 0xe003u32
+const IC_QUEUE: u32 = 0xe004u32
+const IC_LIST: u32 = 0xe005u32
+const IC_FOLDER: u32 = 0xe006u32
+const IC_FOLDER_OPEN: u32 = 0xe007u32
+const IC_PAD: u32 = 0xe008u32
+const IC_GEAR: u32 = 0xe009u32
+const IC_GEAR_PLAIN: u32 = 0xe00au32
+const IC_SEARCH: u32 = 0xe00bu32
+const IC_REFRESH: u32 = 0xe00cu32
+const IC_CHEV_R: u32 = 0xe00du32
+const IC_CHEV_L: u32 = 0xe00eu32
+const IC_CHEV_D: u32 = 0xe00fu32
+const IC_CHEV_UP: u32 = 0xe010u32
+const IC_PLUS: u32 = 0xe011u32
+const IC_MINUS: u32 = 0xe012u32
+const IC_TRASH: u32 = 0xe013u32
+const IC_X: u32 = 0xe014u32
+const IC_CHECK: u32 = 0xe015u32
+const IC_CHECK_CIRCLE: u32 = 0xe016u32
+const IC_WARN_CIRCLE: u32 = 0xe017u32
+const IC_WARN: u32 = 0xe018u32
+const IC_WIFI: u32 = 0xe019u32
+const IC_TEMP: u32 = 0xe01au32
+const IC_CPU: u32 = 0xe01bu32
+const IC_MEM: u32 = 0xe01cu32
+const IC_DRIVE: u32 = 0xe01du32
+const IC_PLAY: u32 = 0xe01eu32
+const IC_PLAY_CIRCLE: u32 = 0xe01fu32
+const IC_CLOCK: u32 = 0xe020u32
+const IC_BOLT: u32 = 0xe021u32
+const IC_CLOUD_DOWN: u32 = 0xe022u32
+const IC_CLOUD_UP: u32 = 0xe023u32
+const IC_FILE: u32 = 0xe024u32
+const IC_FILE_UP: u32 = 0xe025u32
+const IC_FILE_DOWN: u32 = 0xe026u32
+const IC_ARROW_UP: u32 = 0xe027u32
+const IC_ARROW_DOWN: u32 = 0xe028u32
+const IC_BACK: u32 = 0xe029u32
+const IC_EXT: u32 = 0xe02au32
+const IC_INFO: u32 = 0xe02bu32
+const IC_LOCK: u32 = 0xe02cu32
+const IC_KEY: u32 = 0xe02du32
+const IC_STACK: u32 = 0xe02eu32
+const IC_GRID: u32 = 0xe02fu32
+const IC_TERMINAL: u32 = 0xe030u32
+const IC_PULSE: u32 = 0xe031u32
+const IC_GLOBE: u32 = 0xe032u32
+const IC_PACKAGE: u32 = 0xe033u32
+const IC_SPARKLE: u32 = 0xe034u32
+const IC_POWER: u32 = 0xe035u32
+const IC_PLUG: u32 = 0xe036u32
+const IC_DESKTOP: u32 = 0xe037u32
+const IC_SLIDERS: u32 = 0xe038u32
+const IC_FILTER: u32 = 0xe039u32
+const IC_HISTORY: u32 = 0xe03au32
+const IC_DOTS: u32 = 0xe03bu32
+const IC_ARROW_R: u32 = 0xe03cu32
+const IC_DISK: u32 = 0xe03du32
+const IC_SPIN: u32 = 0xe03eu32
+const IC_SHIELD: u32 = 0xe03fu32
+const IC_ELLIPSIS: u32 = 0xe040u32
+const IC_UPLOAD: u32 = 0xe041u32
+const IC_DOWNLOAD: u32 = 0xe042u32
+const IC_COPY: u32 = 0xe043u32
+const IC_EYE: u32 = 0xe044u32
+const IC_EYE_SLASH: u32 = 0xe045u32
+const IC_QR: u32 = 0xe046u32
 
 fn icon_char(code: u32) -> str {
     if code < 0x80u32 {
@@ -94,7 +95,7 @@ fn icon_char(code: u32) -> str {
     std.text.from_utf8_slice(bytes.view_of()) ?? ""
 }
 
-test "icon_char encodes BMP Phosphor glyphs as 3-byte UTF-8" {
+test "icon_char encodes BMP Solar glyphs as 3-byte UTF-8" {
     let s = icon_char(IC_HOUSE)
     assert s.len() == 3u64
     assert s.byte(0) == 0xeeu8

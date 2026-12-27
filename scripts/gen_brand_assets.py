@@ -14,8 +14,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.abspath(os.path.join(ROOT, "..", "..", "tmp-issue157", "repo"))
 
 FONTS = [
-    "Phosphor.ttf",
-    "Phosphor-LICENSE.txt",
     "SpaceGrotesk-Bold.ttf",
     "SpaceGrotesk-Regular.ttf",
     "OFL.txt",

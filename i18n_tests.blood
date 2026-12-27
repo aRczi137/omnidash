@@ -3,6 +3,7 @@ namespace omnidash
 test "i18n catalog covers all keys in all 11 Omni360 languages with matching placeholders" {
     assert lang_count() == 11u64
     assert canon_lang("en") == "en-ca" && canon_lang("unknown-xx") == "en-ca"
+    assert lang_native_name_at(0u64) == "English"
     let keys = i18n_all_keys()
     assert keys.len() == 317u64
     for li in 0..11u64 {

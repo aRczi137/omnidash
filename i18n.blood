@@ -2,7 +2,7 @@ namespace omnidash
 
 // Generated from the translation catalog (317 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
-// Default language is en-ca (English (Canada)), matching the dashboard.
+// Default language is en-ca; shown as plain "English" in the UI.
 const DEFAULT_LANG: str = "en-ca"
 
 fn lang_supported(l: str) -> bool {
@@ -52,7 +52,7 @@ fn lang_index_of(code: str) -> u64 {
 }
 
 fn lang_native_name_at(ix: u64) -> str {
-    if ix == 0u64 { return "English (Canada)" }
+    if ix == 0u64 { return "English" }
     if ix == 1u64 { return "Polski" }
     if ix == 2u64 { return "Deutsch" }
     if ix == 3u64 { return "Español" }
@@ -63,7 +63,7 @@ fn lang_native_name_at(ix: u64) -> str {
     if ix == 8u64 { return "Русский" }
     if ix == 9u64 { return "Türkçe" }
     if ix == 10u64 { return "简体中文 (Chinese)" }
-    "English (Canada)"
+    "English"
 }
 
 fn token_at_byte(s: str, pos: u64, tok: str) -> bool {

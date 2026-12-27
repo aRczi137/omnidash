@@ -11,7 +11,7 @@ Telefon ma być pilotem do konsoli Xbox 360, którą widzisz w pokoju. Ekran pok
 1. Zieleń tylko dla stanu: online, postęp, gotowe. Przyciski główne są jasne (kremowe na grafitcie), zielone zostają dla statusu.
 2. Jeden poziom kontenera. Karta nie leży w karcie. Temperatury, pamięć i stan kolejki są częściami jednego pasa statusu.
 3. Bez ALL CAPS i bez kropek środkowych w etykietach. Nagłówki sekcji zdaniami, małe etykiety tylko tam, gdzie coś znaczą.
-4. Bez kafelków ikon. Ikona stoi sama, w jednym rozmiarze i jednej grubości linii (Phosphor).
+4. Bez kafelków ikon. Ikona stoi sama, w jednym rozmiarze i jednej grubości linii (Solar Linear z icons.d2studio.dev).
 5. Ikony akcji w nagłówku mają podpis albo są schowane w jednym menu. Cztery identyczne kwadraty w Plikach znikają.
 6. Liczby, które coś znaczą, pokazujemy raz i w kontekście. Rząd czterech kafelków KPI (Home, Kolejka) zastępuje jedna linia stanu.
 7. Poziome filtry mają widoczną krawędź następnego elementu i podpowiedź przewijania, a etykiety nie łamią się w środku wyrazu.

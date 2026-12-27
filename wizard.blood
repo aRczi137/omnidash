@@ -32,15 +32,20 @@ fn draw_onboarding(s: Model, mut v: ui.View<Msg>) {
             ui_progress(mut v, "ob_prog", (s.onboard_step + 1u64).to_i64() * 100i64 / 3i64, DC_GREEN_HI, 3.0)
         }
 
-        v.scroll("ob_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            // Indexed root remounts on step change so fade_enter animates each step.
-            v.col_ix(s.onboard_step, ui.Box { w: .Fill, h: .Hug, gap: 15.0, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 10.0, right: 20.0, bottom: 26.0, specified: true }, fade_enter: true, enter_dy: 16.0, transition: .Curve(spring_std()) }) }) { mut v =>
-                if s.onboard_step == 0u64 {
-                    ob_draw_welcome(s, mut v)
-                } else if s.onboard_step == 1u64 {
-                    ob_draw_lang(s, mut v)
-                } else {
-                    ob_draw_qr(s, mut v)
+        if s.onboard_step == 0u64 {
+            // Fill-height root (not scroll) so Get started stays pinned to the bottom.
+            v.col_ix(s.onboard_step, ui.Box { w: .Fill, h: .Fill, gap: 15.0, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 10.0, right: 20.0, bottom: 26.0, specified: true }, fade_enter: true, enter_dy: 16.0, transition: .Curve(spring_std()) }) }) { mut v =>
+                ob_draw_welcome(s, mut v)
+            }
+        } else {
+            v.scroll("ob_scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                // Indexed root remounts on step change so fade_enter animates each step.
+                v.col_ix(s.onboard_step, ui.Box { w: .Fill, h: .Hug, gap: 15.0, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 10.0, right: 20.0, bottom: 26.0, specified: true }, fade_enter: true, enter_dy: 16.0, transition: .Curve(spring_std()) }) }) { mut v =>
+                    if s.onboard_step == 1u64 {
+                        ob_draw_lang(s, mut v)
+                    } else {
+                        ob_draw_qr(s, mut v)
+                    }
                 }
             }
         }
@@ -55,14 +60,14 @@ fn wiz_feat_row_dev(mut v: ui.View<Msg>, key: str, icon_code: u32, text_s: str) 
 }
 
 fn ob_draw_welcome_dev(s: Model, mut v: ui.View<Msg>) {
-    v.col("w_hero", ui.Box { w: .Fill, h: .Hug, gap: 12.0, pad: ui.Insets { left: 6.0, top: 18.0, right: 6.0, bottom: 6.0, specified: true }, align: .Center }) { mut v =>
+    v.col("w_hero", ui.Box { w: .Fill, h: .Hug, gap: 12.0, pad: ui.Insets { left: 6.0, top: 36.0, right: 6.0, bottom: 6.0, specified: true }, align: .Center }) { mut v =>
         v.canvas_styled("mark", ui.Size { w: 92.0, h: 92.0 }, v.style(ui.Style.plain()), |mut c, _| {
             draw_mini_mark(mut c, 92.0, 92.0)
         })
-        v.text_box("t", tr(s.lang, "wiz_welcome_title"), .Fill, .Hug, v.style(ts_disp(27.0, DC_TEXT)))
+        v.text_box("t", tr(s.lang, "wiz_welcome_title"), .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(27.0, F_DISPLAY, .Center), color: .Some(tc(DC_TEXT)) }))
         v.text_box("s", tr(s.lang, "wiz_welcome_sub"), .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 21.0, ..ui.Font.aligned(14.5, F_REG, .Center) }, color: .Some(tc(DC_TEXT2)) }))
     }
-    v.col("w_feats", ui.Box { w: .Fill, h: .Hug, gap: 15.0, pad: ui.Insets { left: 6.0, top: 16.0, right: 6.0, bottom: 8.0, specified: true } }) { mut v =>
+    v.col("w_feats", ui.Box { w: .Fill, h: .Hug, gap: 15.0, pad: ui.Insets { left: 6.0, top: 22.0, right: 6.0, bottom: 8.0, specified: true } }) { mut v =>
         wiz_feat_row_dev(mut v, "f1", IC_CLOUD_DOWN, tr(s.lang, "wiz_feat1"))
         wiz_feat_row_dev(mut v, "f2", IC_FOLDER, tr(s.lang, "wiz_feat2"))
         wiz_feat_row_dev(mut v, "f3", IC_KEY, tr(s.lang, "wiz_feat3"))

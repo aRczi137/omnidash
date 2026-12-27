@@ -818,7 +818,7 @@ priv fn load_fonts(handle: u64) -> bool needs { ui.WindowHost } {
     let _ = ui.android.font(handle, F_DISPLAY, "fonts/IBMPlexSans-Bold.ttf", 0u16, false)
     let _ = ui.android.font(handle, F_DISPLAY_REG, "fonts/IBMPlexSans-Regular.ttf", 0u16, false)
     let _ = ui.android.font(handle, F_MONO, "fonts/IBMPlexMono-Medium.ttf", 0u16, false)
-    let _ = ui.android.font(handle, F_ICON, "fonts/Phosphor.ttf", 0u16, false)
+    let _ = ui.android.font(handle, F_ICON, "fonts/SolarIcons.ttf", 0u16, false)
     true
 }
 
