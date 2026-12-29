@@ -114,6 +114,20 @@ fn handle_finished_job(mut st: State, move j: HttpJob) needs { DashNet, DashBrid
         }
         return
     }
+    if kind == "act_shot" {
+        if stage == 2u8 && status == 200u16 && j.body_out.len() > 0u64 {
+            let nm = std.bytes.of_str("omnidash-screenshot.png")
+            let ok = DashBridgeUI.save_download(nm.view_of(), j.body_out.view_of())
+            if ok != 0 {
+                set_toast(mut st.model, tr(st.model.lang, "ok_shot_saved"), true)
+            } else {
+                set_toast(mut st.model, tr(st.model.lang, "err_save_phone"), false)
+            }
+        } else {
+            set_toast(mut st.model, tr(st.model.lang, "err_screenshot"), false)
+        }
+        return
+    }
     if kind == "ftp_download" {
         st.model.xfer_active = false
         if stage == 2u8 && status == 200u16 && j.body_out.len() > 0u64 {

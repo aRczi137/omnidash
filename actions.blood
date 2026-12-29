@@ -228,6 +228,10 @@ fn friendly_api_error(lang: str, code: str, msg: str) -> str {
         return ftp_error_text(lang, code, msg)
     }
     if code == "bad_json" { return tr(lang, "api_err_bad_json") }
+    if code == "not_in_game" { return tr(lang, "err_power_not_in_game") }
+    if code == "power_pending" { return tr(lang, "err_power_pending") }
+    if code == "bad_action" || code == "not_ready" || code == "unpaired" { return tr(lang, "err_power_failed") }
+    if code == "screenshot_failed" { return tr(lang, "err_screenshot") }
     let lower = ascii_lower(msg)
     if lower.contains("save your internet archive keys") || (lower.contains("keys") && !lower.contains("timed out")) {
         return tr(lang, "api_err_keys_missing")

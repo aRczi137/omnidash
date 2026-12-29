@@ -41,6 +41,14 @@ fn dh_dev_temp(mut v: ui.View<Msg>, key: str, label: str, temp: i64) {
     }
 }
 
+fn dh_live_temp(mut v: ui.View<Msg>, key: str, label: str, tenths: i64) {
+    let col = guide_temp_color(tenths)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+        v.text("l", label, v.style(ts_text(11.0, F_MED, DC_MUTED)))
+        v.text("v", fmt_temp_tenths(tenths), v.style(ts_mono(17.0, col)))
+    }
+}
+
 fn dh_dev_dot_pill(mut v: ui.View<Msg>, key: str, label: str, bg_c: u32, fg_c: u32, dot: bool) {
     let st = v.style(ui.Style { bg: .Some(tc(bg_c)), radius: 999.0, pad: ui.Insets.xy(10.0, 0.0), clip_children: true })
     v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, gap: 6.0, style: st }) { mut v =>
@@ -172,6 +180,62 @@ fn dh_dev_home(s: Model, mut v: ui.View<Msg>) {
                                 dh_dev_temp(mut v, "mem", tr(s.lang, "temp_mem"), s.temp_mem)
                                 dh_dev_temp(mut v, "case", tr(s.lang, "temp_case"), s.temp_case)
                             }
+                        }
+
+                        if s.guide_present {
+                            ui_divider(mut v, "div_g")
+                            v.row("live_h", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                                ui_icon(mut v, "ic", IC_PULSE, 14.0, DC_GREEN_HI)
+                                v.text("l", tr(s.lang, "live_label"), v.style(ts_eyebrow(DC_MUTED)))
+                                v.space()
+                                if s.guide_title_id.len() > 0u64 && s.guide_title_id != "00000000" {
+                                    v.text("tid", s.guide_title_id, v.style(ts_mono(11.0, DC_TEXT2)))
+                                }
+                            }
+                            if s.guide_playtime {
+                                v.row("live_times", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                                    v.col("ls", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                                        v.text("l", tr(s.lang, "live_session"), v.style(ts_text(11.0, F_MED, DC_MUTED)))
+                                        v.text("v", fmt_playtime(s.guide_session_seconds), v.style(ts_mono(16.0, DC_TEXT)))
+                                    }
+                                    v.col("lt", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                                        v.text("l", tr(s.lang, "live_total"), v.style(ts_text(11.0, F_MED, DC_MUTED)))
+                                        v.text("v", fmt_playtime(s.guide_total_seconds), v.style(ts_mono(16.0, DC_TEXT)))
+                                    }
+                                    v.col("ln", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+                                        v.text("l", tr(s.lang, "live_starts"), v.style(ts_text(11.0, F_MED, DC_MUTED)))
+                                        v.text("v", "${s.guide_starts}", v.style(ts_mono(16.0, DC_TEXT)))
+                                    }
+                                }
+                            }
+                            v.row("live_temps", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                                dh_live_temp(mut v, "lcpu", "CPU", s.guide_temp_cpu_tenths)
+                                dh_live_temp(mut v, "lgpu", "GPU", s.guide_temp_gpu_tenths)
+                                dh_live_temp(mut v, "lmem", tr(s.lang, "temp_mem"), s.guide_temp_mem_tenths)
+                                dh_live_temp(mut v, "lcase", tr(s.lang, "temp_case"), s.guide_temp_case_tenths)
+                            }
+                        }
+
+                        if online_c {
+                            ui_divider(mut v, "div_ctl")
+                            v.row("ctl_h", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                                ui_icon(mut v, "ic", IC_POWER, 14.0, DC_MUTED)
+                                v.text("l", tr(s.lang, "cons_controls"), v.style(ts_eyebrow(DC_MUTED)))
+                            }
+                            if s.power_waiting.len() > 0u64 {
+                                v.text_box("pw_wait", tr(s.lang, "power_sent_wait"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_WARN)))
+                            }
+                            let can_pw = power_ready(s)
+                            if can_pw {
+                                v.row("pw_btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                                    dev_btn_secondary(mut v, "restart", tr(s.lang, "power_restart"), .Fill, dev_min48(42.0), .PowerAsk { action: 0u8 })
+                                    dev_btn_danger(mut v, "poweroff", tr(s.lang, "power_off"), .Fill, dev_min48(42.0), .PowerAsk { action: 1u8 })
+                                }
+                            } else {
+                                v.text_box("pw_hint", if s.guide_present { tr(s.lang, "power_need_game") } else { tr(s.lang, "power_need_live") }, .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                            }
+                            let shot_busy = job_kind_running(s, "act_shot")
+                            dev_btn_secondary(mut v, "shot_btn", if shot_busy { tr(s.lang, "taking_screenshot") } else { tr(s.lang, "take_screenshot") }, .Fill, dev_min48(42.0), .ShotAsk)
                         }
                     } else {
                         v.text_box("off_msg", s.helper_detail, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))

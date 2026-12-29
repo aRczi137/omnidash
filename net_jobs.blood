@@ -465,6 +465,17 @@ fn start_games_job(mut s: Model, force: bool, now_ns: u64) -> bool needs { DashN
     ok
 }
 
+fn start_screenshot_job(mut s: Model, now_ns: u64) needs { DashNet } {
+    if job_kind_running(s, "act_shot") { return }
+    if s.reqs.len() >= MAX_GENERAL_POOL {
+        set_toast(mut s, tr(s.lang, "err_pool_busy"), false)
+        return
+    }
+    let target = dash_target(s, "/api/dash/screenshot", "")
+    let ok = push_job(mut s, false, "act_shot", "", "GET", target, std.bytes.of_str("").view_of(), 16u64 * 1024u64 * 1024u64, 30000u64, 0u64, now_ns)
+    if !ok { set_toast(mut s, tr(s.lang, "err_screenshot"), false) }
+}
+
 fn start_ftp_list_job(mut s: Model, path: str, now_ns: u64) needs { DashNet } {
     if job_tag_running(s, "ftp_list", path) { return }
     if s.reqs.len() >= MAX_GENERAL_POOL { return }
@@ -579,6 +590,11 @@ fn execute_action_req(mut s: Model, now_ns: u64) -> bool needs { DashNet, DashFi
         start_ftp_download_job(mut s, p, nm, now_ns)
         return true
     }
+    if k == "shot" {
+        s.req_kind = ""
+        start_screenshot_job(mut s, now_ns)
+        return true
+    }
     if s.reqs.len() >= MAX_GENERAL_POOL { return false }
 
     let method = "POST"
@@ -602,6 +618,10 @@ fn execute_action_req(mut s: Model, now_ns: u64) -> bool needs { DashNet, DashFi
         base = "/api/dash/keys"
         body_s = "{\"access\":${json_quote(s.req_s1)},\"secret\":${json_quote(s.req_s2)}}"
         push_kind = "act_keys_save"
+    } else if k == "power" {
+        base = "/api/dash/power"
+        body_s = "{\"action\":${json_quote(s.req_s1)}}"
+        push_kind = "act_power"
     } else if k == "ftp_mkdir" {
         base = "/api/dash/ftp/mkdir"
         body_s = "{\"path\":${json_quote(s.req_s1)}}"
@@ -669,6 +689,15 @@ fn apply_action_job(mut s: Model, kind: str, tag: str, stage: u8, status: u16, b
                 s.store_keys_saved = true
                 set_toast(mut s, tr(s.lang, "ok_keys_saved"), true)
                 s.queue_refresh_now = true
+            }
+            "act_power" => {
+                // The helper queueing it is not proof the console acted. Wait
+                // for the next status poll to show it offline or a new title.
+                s.power_waiting = tag.clone()
+                s.power_guard_title = s.guide_title_id.clone()
+                set_toast(mut s, tr(s.lang, "power_sent_wait"), true)
+                s.status_auto_ms = 10000i64
+                s.check_requested = true
             }
             "act_ftp_mkdir" => {
                 set_toast(mut s, tr(s.lang, "ok_mkdir"), true)

@@ -13,6 +13,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
         }
         .Tab { ix } => {
             s.settings_open = false
+            s.pending_power_action = ""
             s.modal = ""
             s.tab = ix
         }
@@ -296,10 +297,32 @@ fn app_on_message(mut s: Model, move msg: Msg) {
                 ftp_clear_pick(mut s)
             }
         }
-        .ModalClose => { s.modal = "" }
+        .PowerAsk { action } => {
+            if power_ready(s) {
+                s.pending_power_action = if action == 1u8 { "poweroff" } else { "restart" }
+                s.modal = "power"
+            } else {
+                set_toast(mut s, tr(s.lang, "err_power_not_in_game"), false)
+            }
+        }
+        .ShotAsk => {
+            if !job_kind_running(s, "act_shot") {
+                set_action(mut s, "shot", "", "", 0i64, false)
+            }
+        }
+        .ModalClose => {
+            s.pending_power_action = ""
+            s.modal = ""
+        }
         .ModalOk => {
             let m = s.modal
-            if m == "merge" {
+            if m == "power" {
+                if s.pending_power_action.len() > 0u64 && power_ready(s) {
+                    set_action(mut s, "power", s.pending_power_action, "", 0i64, false)
+                }
+                s.pending_power_action = ""
+                s.modal = ""
+            } else if m == "merge" {
                 if s.ftp_pick_mode == "merge" && !ftp_pick_target_bad(s) {
                     let dst = ftp_pick_target(s)
                     set_action(mut s, "ftp_merge", s.ftp_pick_src, dst, 0i64, false)

@@ -1,6 +1,6 @@
 namespace omnidash
 
-// Generated from the translation catalog (336 keys x 11 languages).
+// Generated from the translation catalog (360 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
 // Default language is en-ca (English (Canada)), matching the dashboard.
 const DEFAULT_LANG: str = "en-ca"
@@ -498,6 +498,29 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("ok_merged")
     v.push("ftp_err_exists")
     v.push("ftp_err_inside_self")
+    v.push("live_label")
+    v.push("live_not_in_game")
+    v.push("live_session")
+    v.push("live_total")
+    v.push("live_starts")
+    v.push("cons_controls")
+    v.push("power_restart")
+    v.push("power_off")
+    v.push("power_confirm_restart_title")
+    v.push("power_confirm_off_title")
+    v.push("power_confirm_restart_body")
+    v.push("power_confirm_off_body")
+    v.push("power_sent_wait")
+    v.push("ok_power_done")
+    v.push("err_power_not_in_game")
+    v.push("err_power_pending")
+    v.push("err_power_failed")
+    v.push("take_screenshot")
+    v.push("taking_screenshot")
+    v.push("ok_shot_saved")
+    v.push("err_screenshot")
+    v.push("power_need_live")
+    v.push("power_need_game")
     v
 }
 
@@ -839,6 +862,29 @@ fn tr_en(key: str) -> str {
     if key == "ok_merged" { return "Merged." }
     if key == "ftp_err_exists" { return "An item with that name already exists in the destination folder." }
     if key == "ftp_err_inside_self" { return "You cannot move or copy a folder into itself." }
+    if key == "live_label" { return "Guide live" }
+    if key == "live_not_in_game" { return "No game is running right now." }
+    if key == "live_session" { return "Session" }
+    if key == "live_total" { return "Total playtime" }
+    if key == "live_starts" { return "Starts" }
+    if key == "cons_controls" { return "Console controls" }
+    if key == "power_restart" { return "Restart" }
+    if key == "power_off" { return "Turn off" }
+    if key == "power_confirm_restart_title" { return "Restart console?" }
+    if key == "power_confirm_off_title" { return "Turn off console?" }
+    if key == "power_confirm_restart_body" { return "The game closes and the console restarts. You'll need to reconnect when it's back." }
+    if key == "power_confirm_off_body" { return "The console turns off. OmniDash can't turn it back on; use the power button on the console." }
+    if key == "power_sent_wait" { return "Command sent. Waiting for the console to go offline. If nothing happens, send it again." }
+    if key == "ok_power_done" { return "Console went offline." }
+    if key == "err_power_not_in_game" { return "Power controls work only while a game is running." }
+    if key == "err_power_pending" { return "A power command is already waiting for the console." }
+    if key == "err_power_failed" { return "The helper couldn't send the power command." }
+    if key == "take_screenshot" { return "Save screenshot" }
+    if key == "taking_screenshot" { return "Taking screenshot..." }
+    if key == "ok_shot_saved" { return "Screenshot saved to Downloads." }
+    if key == "err_screenshot" { return "Couldn't capture the console screen." }
+    if key == "power_need_live" { return "Enable guide-live in Omni360 to use power controls while a game is running." }
+    if key == "power_need_game" { return "Restart and turn off work while a game is running." }
     key.clone()
 }
 
@@ -1180,6 +1226,29 @@ fn tr_pl(key: str) -> str {
     if key == "ok_merged" { return "Scalono." }
     if key == "ftp_err_exists" { return "Element o tej nazwie już istnieje w folderze docelowym." }
     if key == "ftp_err_inside_self" { return "Nie można przenieść ani skopiować folderu do niego samego." }
+    if key == "live_label" { return "Guide na żywo" }
+    if key == "live_not_in_game" { return "Żadna gra nie jest teraz uruchomiona." }
+    if key == "live_session" { return "Sesja" }
+    if key == "live_total" { return "Łączny czas gry" }
+    if key == "live_starts" { return "Uruchomienia" }
+    if key == "cons_controls" { return "Sterowanie konsolą" }
+    if key == "power_restart" { return "Uruchom ponownie" }
+    if key == "power_off" { return "Wyłącz" }
+    if key == "power_confirm_restart_title" { return "Uruchomić ponownie konsolę?" }
+    if key == "power_confirm_off_title" { return "Wyłączyć konsolę?" }
+    if key == "power_confirm_restart_body" { return "Gra zostanie zamknięta, a konsola uruchomi się ponownie. Po powrocie połącz się jeszcze raz." }
+    if key == "power_confirm_off_body" { return "Konsola zostanie wyłączona. OmniDash nie może jej włączyć; użyj przycisku zasilania na konsoli." }
+    if key == "power_sent_wait" { return "Polecenie wysłane. Czekam, aż konsola przejdzie w tryb offline. Jeśli nic się nie stanie, wyślij je ponownie." }
+    if key == "ok_power_done" { return "Konsola przeszła w tryb offline." }
+    if key == "err_power_not_in_game" { return "Sterowanie zasilaniem działa tylko podczas uruchomionej gry." }
+    if key == "err_power_pending" { return "Polecenie zasilania już czeka na konsolę." }
+    if key == "err_power_failed" { return "Helper nie mógł wysłać polecenia zasilania." }
+    if key == "take_screenshot" { return "Zapisz zrzut ekranu" }
+    if key == "taking_screenshot" { return "Robię zrzut ekranu..." }
+    if key == "ok_shot_saved" { return "Zrzut ekranu zapisany w Pobranych." }
+    if key == "err_screenshot" { return "Nie udało się przechwycić ekranu konsoli." }
+    if key == "power_need_live" { return "Włącz guide-live w Omni360, aby korzystać ze sterowania zasilaniem podczas gry." }
+    if key == "power_need_game" { return "Restart i wyłączanie działają podczas gry." }
     tr_en(key)
 }
 
@@ -1521,6 +1590,29 @@ fn tr_de(key: str) -> str {
     if key == "ok_merged" { return "Zusammengeführt." }
     if key == "ftp_err_exists" { return "Ein Element mit diesem Namen existiert bereits im Zielordner." }
     if key == "ftp_err_inside_self" { return "Ein Ordner kann nicht in sich selbst verschoben oder kopiert werden." }
+    if key == "live_label" { return "Guide live" }
+    if key == "live_not_in_game" { return "Gerade läuft kein Spiel." }
+    if key == "live_session" { return "Sitzung" }
+    if key == "live_total" { return "Gesamtspielzeit" }
+    if key == "live_starts" { return "Starts" }
+    if key == "cons_controls" { return "Konsolensteuerung" }
+    if key == "power_restart" { return "Neu starten" }
+    if key == "power_off" { return "Ausschalten" }
+    if key == "power_confirm_restart_title" { return "Konsole neu starten?" }
+    if key == "power_confirm_off_title" { return "Konsole ausschalten?" }
+    if key == "power_confirm_restart_body" { return "Das Spiel wird geschlossen und die Konsole startet neu. Du musst dich nach dem Neustart erneut verbinden." }
+    if key == "power_confirm_off_body" { return "Die Konsole wird ausgeschaltet. OmniDash kann sie nicht einschalten; nutze die Ein-/Aus-Taste an der Konsole." }
+    if key == "power_sent_wait" { return "Befehl gesendet. Warte, bis die Konsole offline geht. Falls nichts passiert, sende ihn erneut." }
+    if key == "ok_power_done" { return "Die Konsole ist offline gegangen." }
+    if key == "err_power_not_in_game" { return "Die Energieverwaltung funktioniert nur, während ein Spiel läuft." }
+    if key == "err_power_pending" { return "Ein Energiebefehl wartet bereits auf die Konsole." }
+    if key == "err_power_failed" { return "Der Helper konnte den Energiebefehl nicht senden." }
+    if key == "take_screenshot" { return "Screenshot speichern" }
+    if key == "taking_screenshot" { return "Screenshot wird aufgenommen..." }
+    if key == "ok_shot_saved" { return "Screenshot in Downloads gespeichert." }
+    if key == "err_screenshot" { return "Der Konsolenbildschirm konnte nicht aufgenommen werden." }
+    if key == "power_need_live" { return "Aktiviere guide-live in Omni360, um die Energieverwaltung während eines Spiels zu nutzen." }
+    if key == "power_need_game" { return "Neustart und Ausschalten funktionieren nur während eines Spiels." }
     tr_en(key)
 }
 
@@ -1862,6 +1954,29 @@ fn tr_es(key: str) -> str {
     if key == "ok_merged" { return "Combinado." }
     if key == "ftp_err_exists" { return "Ya existe un elemento con ese nombre en la carpeta de destino." }
     if key == "ftp_err_inside_self" { return "No se puede mover ni copiar una carpeta dentro de sí misma." }
+    if key == "live_label" { return "Guide en vivo" }
+    if key == "live_not_in_game" { return "No hay ningún juego en ejecución ahora mismo." }
+    if key == "live_session" { return "Sesión" }
+    if key == "live_total" { return "Tiempo total de juego" }
+    if key == "live_starts" { return "Inicios" }
+    if key == "cons_controls" { return "Control de la consola" }
+    if key == "power_restart" { return "Reiniciar" }
+    if key == "power_off" { return "Apagar" }
+    if key == "power_confirm_restart_title" { return "¿Reiniciar la consola?" }
+    if key == "power_confirm_off_title" { return "¿Apagar la consola?" }
+    if key == "power_confirm_restart_body" { return "El juego se cerrará y la consola se reiniciará. Tendrás que volver a conectarte cuando termine." }
+    if key == "power_confirm_off_body" { return "La consola se apagará. OmniDash no puede volver a encenderla; usa el botón de encendido de la consola." }
+    if key == "power_sent_wait" { return "Comando enviado. Esperando a que la consola se desconecte. Si no ocurre nada, envíalo de nuevo." }
+    if key == "ok_power_done" { return "La consola se desconectó." }
+    if key == "err_power_not_in_game" { return "Los controles de energía solo funcionan mientras hay un juego en ejecución." }
+    if key == "err_power_pending" { return "Ya hay un comando de energía esperando a la consola." }
+    if key == "err_power_failed" { return "El helper no pudo enviar el comando de energía." }
+    if key == "take_screenshot" { return "Guardar captura" }
+    if key == "taking_screenshot" { return "Tomando captura..." }
+    if key == "ok_shot_saved" { return "Captura guardada en Descargas." }
+    if key == "err_screenshot" { return "No se pudo capturar la pantalla de la consola." }
+    if key == "power_need_live" { return "Activa guide-live en Omni360 para usar los controles de energía mientras se ejecuta un juego." }
+    if key == "power_need_game" { return "Reiniciar y apagar solo funcionan durante un juego." }
     tr_en(key)
 }
 
@@ -2203,6 +2318,29 @@ fn tr_fr(key: str) -> str {
     if key == "ok_merged" { return "Fusionné." }
     if key == "ftp_err_exists" { return "Un élément portant ce nom existe déjà dans le dossier de destination." }
     if key == "ftp_err_inside_self" { return "Impossible de déplacer ou copier un dossier dans lui-même." }
+    if key == "live_label" { return "Guide en direct" }
+    if key == "live_not_in_game" { return "Aucun jeu n'est en cours." }
+    if key == "live_session" { return "Session" }
+    if key == "live_total" { return "Temps de jeu total" }
+    if key == "live_starts" { return "Lancements" }
+    if key == "cons_controls" { return "Contrôles de la console" }
+    if key == "power_restart" { return "Redémarrer" }
+    if key == "power_off" { return "Éteindre" }
+    if key == "power_confirm_restart_title" { return "Redémarrer la console ?" }
+    if key == "power_confirm_off_title" { return "Éteindre la console ?" }
+    if key == "power_confirm_restart_body" { return "Le jeu se ferme et la console redémarre. Il faudra vous reconnecter à son retour." }
+    if key == "power_confirm_off_body" { return "La console s'éteint. OmniDash ne peut pas la rallumer ; utilisez le bouton d'alimentation de la console." }
+    if key == "power_sent_wait" { return "Commande envoyée. En attente de la mise hors ligne de la console. Si rien ne se passe, renvoyez-la." }
+    if key == "ok_power_done" { return "La console s'est mise hors ligne." }
+    if key == "err_power_not_in_game" { return "Les contrôles d'alimentation fonctionnent uniquement pendant une partie." }
+    if key == "err_power_pending" { return "Une commande d'alimentation attend déjà la console." }
+    if key == "err_power_failed" { return "L'assistant n'a pas pu envoyer la commande d'alimentation." }
+    if key == "take_screenshot" { return "Enregistrer une capture" }
+    if key == "taking_screenshot" { return "Capture en cours..." }
+    if key == "ok_shot_saved" { return "Capture enregistrée dans Téléchargements." }
+    if key == "err_screenshot" { return "Impossible de capturer l'écran de la console." }
+    if key == "power_need_live" { return "Activez guide-live dans Omni360 pour utiliser les contrôles d'alimentation pendant une partie." }
+    if key == "power_need_game" { return "Le redémarrage et l'arrêt fonctionnent uniquement pendant un jeu." }
     tr_en(key)
 }
 
@@ -2544,6 +2682,29 @@ fn tr_hu(key: str) -> str {
     if key == "ok_merged" { return "Egyesítve." }
     if key == "ftp_err_exists" { return "Ilyen nevű elem már létezik a célmappában." }
     if key == "ftp_err_inside_self" { return "A mappa nem helyezhető és nem másolható önmagába." }
+    if key == "live_label" { return "Élő Guide" }
+    if key == "live_not_in_game" { return "Most nincs futó játék." }
+    if key == "live_session" { return "Munkamenet" }
+    if key == "live_total" { return "Teljes játékidő" }
+    if key == "live_starts" { return "Indítások" }
+    if key == "cons_controls" { return "Konzolvezérlés" }
+    if key == "power_restart" { return "Újraindítás" }
+    if key == "power_off" { return "Kikapcsolás" }
+    if key == "power_confirm_restart_title" { return "Újraindítod a konzolt?" }
+    if key == "power_confirm_off_title" { return "Kikapcsolod a konzolt?" }
+    if key == "power_confirm_restart_body" { return "A játék bezárul, és a konzol újraindul. Amikor visszatér, újra kell csatlakoznod." }
+    if key == "power_confirm_off_body" { return "A konzol kikapcsol. Az OmniDash nem tudja visszakapcsolni; használd a konzol bekapcsológombját." }
+    if key == "power_sent_wait" { return "Parancs elküldve. Várom, hogy a konzol offline legyen. Ha semmi sem történik, küldd el újra." }
+    if key == "ok_power_done" { return "A konzol offline lett." }
+    if key == "err_power_not_in_game" { return "A tápvezérlés csak futó játék közben működik." }
+    if key == "err_power_pending" { return "Már vár egy táp-parancs a konzolra." }
+    if key == "err_power_failed" { return "A helper nem tudta elküldeni a táp-parancsot." }
+    if key == "take_screenshot" { return "Képernyőkép mentése" }
+    if key == "taking_screenshot" { return "Képernyőkép készítése..." }
+    if key == "ok_shot_saved" { return "A képernyőkép mentve a Letöltésekbe." }
+    if key == "err_screenshot" { return "Nem sikerült rögzíteni a konzol képernyőjét." }
+    if key == "power_need_live" { return "Kapcsold be a guide-live-ot az Omni360-ban, hogy játék közben használhasd a tápvezérlést." }
+    if key == "power_need_game" { return "Az újraindítás és kikapcsolás csak játék közben működik." }
     tr_en(key)
 }
 
@@ -2885,6 +3046,29 @@ fn tr_it(key: str) -> str {
     if key == "ok_merged" { return "Unito." }
     if key == "ftp_err_exists" { return "Esiste già un elemento con questo nome nella cartella di destinazione." }
     if key == "ftp_err_inside_self" { return "Non è possibile spostare o copiare una cartella dentro se stessa." }
+    if key == "live_label" { return "Guide in diretta" }
+    if key == "live_not_in_game" { return "Nessun gioco in esecuzione." }
+    if key == "live_session" { return "Sessione" }
+    if key == "live_total" { return "Tempo di gioco totale" }
+    if key == "live_starts" { return "Avvii" }
+    if key == "cons_controls" { return "Controlli console" }
+    if key == "power_restart" { return "Riavvia" }
+    if key == "power_off" { return "Spegni" }
+    if key == "power_confirm_restart_title" { return "Riavviare la console?" }
+    if key == "power_confirm_off_title" { return "Spegnere la console?" }
+    if key == "power_confirm_restart_body" { return "Il gioco si chiude e la console si riavvia. Dovrai riconnetterti quando torna disponibile." }
+    if key == "power_confirm_off_body" { return "La console si spegne. OmniDash non può riaccenderla; usa il pulsante di alimentazione sulla console." }
+    if key == "power_sent_wait" { return "Comando inviato. In attesa che la console vada offline. Se non succede nulla, invialo di nuovo." }
+    if key == "ok_power_done" { return "La console è andata offline." }
+    if key == "err_power_not_in_game" { return "I controlli di alimentazione funzionano solo mentre un gioco è in esecuzione." }
+    if key == "err_power_pending" { return "Un comando di alimentazione è già in attesa sulla console." }
+    if key == "err_power_failed" { return "L'helper non è riuscito a inviare il comando di alimentazione." }
+    if key == "take_screenshot" { return "Salva screenshot" }
+    if key == "taking_screenshot" { return "Acquisizione screenshot..." }
+    if key == "ok_shot_saved" { return "Screenshot salvato in Download." }
+    if key == "err_screenshot" { return "Impossibile acquisire lo schermo della console." }
+    if key == "power_need_live" { return "Attiva guide-live in Omni360 per usare i controlli di alimentazione durante un gioco." }
+    if key == "power_need_game" { return "Riavvio e spegnimento funzionano solo durante un gioco." }
     tr_en(key)
 }
 
@@ -3226,6 +3410,29 @@ fn tr_pt(key: str) -> str {
     if key == "ok_merged" { return "Mesclado." }
     if key == "ftp_err_exists" { return "Já existe um item com esse nome na pasta de destino." }
     if key == "ftp_err_inside_self" { return "Não é possível mover ou copiar uma pasta para dentro dela mesma." }
+    if key == "live_label" { return "Guide ao vivo" }
+    if key == "live_not_in_game" { return "Nenhum jogo em execução agora." }
+    if key == "live_session" { return "Sessão" }
+    if key == "live_total" { return "Tempo total de jogo" }
+    if key == "live_starts" { return "Inícios" }
+    if key == "cons_controls" { return "Controles do console" }
+    if key == "power_restart" { return "Reiniciar" }
+    if key == "power_off" { return "Desligar" }
+    if key == "power_confirm_restart_title" { return "Reiniciar o console?" }
+    if key == "power_confirm_off_title" { return "Desligar o console?" }
+    if key == "power_confirm_restart_body" { return "O jogo fecha e o console reinicia. Você precisará se conectar de novo quando ele voltar." }
+    if key == "power_confirm_off_body" { return "O console desliga. O OmniDash não pode ligá-lo de novo; use o botão de energia no console." }
+    if key == "power_sent_wait" { return "Comando enviado. Aguardando o console ficar offline. Se nada acontecer, envie de novo." }
+    if key == "ok_power_done" { return "O console ficou offline." }
+    if key == "err_power_not_in_game" { return "Os controles de energia funcionam só enquanto um jogo está em execução." }
+    if key == "err_power_pending" { return "Já existe um comando de energia aguardando o console." }
+    if key == "err_power_failed" { return "O helper não conseguiu enviar o comando de energia." }
+    if key == "take_screenshot" { return "Salvar captura" }
+    if key == "taking_screenshot" { return "Capturando tela..." }
+    if key == "ok_shot_saved" { return "Captura salva em Downloads." }
+    if key == "err_screenshot" { return "Não foi possível capturar a tela do console." }
+    if key == "power_need_live" { return "Ative o guide-live no Omni360 para usar os controles de energia durante um jogo." }
+    if key == "power_need_game" { return "Reiniciar e desligar só funcionam durante um jogo." }
     tr_en(key)
 }
 
@@ -3567,6 +3774,29 @@ fn tr_ru(key: str) -> str {
     if key == "ok_merged" { return "Объединено." }
     if key == "ftp_err_exists" { return "Элемент с таким именем уже есть в папке назначения." }
     if key == "ftp_err_inside_self" { return "Нельзя переместить или скопировать папку в нее саму." }
+    if key == "live_label" { return "Guide в реальном времени" }
+    if key == "live_not_in_game" { return "Сейчас игра не запущена." }
+    if key == "live_session" { return "Сессия" }
+    if key == "live_total" { return "Общее время игры" }
+    if key == "live_starts" { return "Запуски" }
+    if key == "cons_controls" { return "Управление консолью" }
+    if key == "power_restart" { return "Перезапустить" }
+    if key == "power_off" { return "Выключить" }
+    if key == "power_confirm_restart_title" { return "Перезапустить консоль?" }
+    if key == "power_confirm_off_title" { return "Выключить консоль?" }
+    if key == "power_confirm_restart_body" { return "Игра закроется, а консоль перезапустится. После возврата потребуется подключиться снова." }
+    if key == "power_confirm_off_body" { return "Консоль выключится. OmniDash не может включить её снова; используйте кнопку питания на консоли." }
+    if key == "power_sent_wait" { return "Команда отправлена. Ждём перехода консоли в офлайн. Если ничего не происходит, отправьте ещё раз." }
+    if key == "ok_power_done" { return "Консоль перешла в офлайн." }
+    if key == "err_power_not_in_game" { return "Управление питанием работает только во время запущенной игры." }
+    if key == "err_power_pending" { return "Команда питания уже ожидает консоль." }
+    if key == "err_power_failed" { return "Helper не смог отправить команду питания." }
+    if key == "take_screenshot" { return "Сохранить снимок экрана" }
+    if key == "taking_screenshot" { return "Снимок экрана..." }
+    if key == "ok_shot_saved" { return "Снимок сохранён в Загрузки." }
+    if key == "err_screenshot" { return "Не удалось захватить экран консоли." }
+    if key == "power_need_live" { return "Включите guide-live в Omni360, чтобы управлять питанием во время игры." }
+    if key == "power_need_game" { return "Перезапуск и выключение работают только во время игры." }
     tr_en(key)
 }
 
@@ -3908,6 +4138,29 @@ fn tr_tr(key: str) -> str {
     if key == "ok_merged" { return "Birleştirildi." }
     if key == "ftp_err_exists" { return "Hedef klasörde bu adla bir öğe zaten var." }
     if key == "ftp_err_inside_self" { return "Bir klasör kendi içine taşınamaz veya kopyalanamaz." }
+    if key == "live_label" { return "Canlı Guide" }
+    if key == "live_not_in_game" { return "Şu anda çalışan bir oyun yok." }
+    if key == "live_session" { return "Oturum" }
+    if key == "live_total" { return "Toplam oynama süresi" }
+    if key == "live_starts" { return "Başlatma" }
+    if key == "cons_controls" { return "Konsol kontrolleri" }
+    if key == "power_restart" { return "Yeniden başlat" }
+    if key == "power_off" { return "Kapat" }
+    if key == "power_confirm_restart_title" { return "Konsol yeniden başlatılsın mı?" }
+    if key == "power_confirm_off_title" { return "Konsol kapatılsın mı?" }
+    if key == "power_confirm_restart_body" { return "Oyun kapanır ve konsol yeniden başlar. Geri geldiğinde yeniden bağlanman gerekir." }
+    if key == "power_confirm_off_body" { return "Konsol kapanır. OmniDash onu geri açamaz; konsoldaki güç düğmesini kullan." }
+    if key == "power_sent_wait" { return "Komut gönderildi. Konsolun çevrimdışı olması bekleniyor. Bir şey olmazsa yeniden gönder." }
+    if key == "ok_power_done" { return "Konsol çevrimdışı oldu." }
+    if key == "err_power_not_in_game" { return "Güç kontrolleri yalnızca bir oyun çalışırken çalışır." }
+    if key == "err_power_pending" { return "Konsolu bekleyen bir güç komutu zaten var." }
+    if key == "err_power_failed" { return "Yardımcı güç komutunu gönderemedi." }
+    if key == "take_screenshot" { return "Ekran görüntüsünü kaydet" }
+    if key == "taking_screenshot" { return "Ekran görüntüsü alınıyor..." }
+    if key == "ok_shot_saved" { return "Ekran görüntüsü İndirilenler'e kaydedildi." }
+    if key == "err_screenshot" { return "Konsol ekranı yakalanamadı." }
+    if key == "power_need_live" { return "Bir oyun sırasında güç kontrollerini kullanmak için Omni360'ta guide-live'ı etkinleştir." }
+    if key == "power_need_game" { return "Yeniden başlatma ve kapatma yalnızca bir oyun sırasında çalışır." }
     tr_en(key)
 }
 
@@ -4249,5 +4502,28 @@ fn tr_zh(key: str) -> str {
     if key == "ok_merged" { return "已合并。" }
     if key == "ftp_err_exists" { return "目标文件夹中已存在同名项目。" }
     if key == "ftp_err_inside_self" { return "不能将文件夹移动或复制到自身内部。" }
+    if key == "live_label" { return "实时 Guide" }
+    if key == "live_not_in_game" { return "当前没有正在运行的游戏。" }
+    if key == "live_session" { return "本次会话" }
+    if key == "live_total" { return "总游玩时间" }
+    if key == "live_starts" { return "启动次数" }
+    if key == "cons_controls" { return "主机控制" }
+    if key == "power_restart" { return "重启" }
+    if key == "power_off" { return "关机" }
+    if key == "power_confirm_restart_title" { return "重启主机？" }
+    if key == "power_confirm_off_title" { return "关闭主机？" }
+    if key == "power_confirm_restart_body" { return "游戏会关闭，主机将重启。恢复后需要重新连接。" }
+    if key == "power_confirm_off_body" { return "主机会关机。OmniDash 无法重新开机；请使用主机上的电源按钮。" }
+    if key == "power_sent_wait" { return "命令已发送。正在等待主机离线。如果没有反应，请再次发送。" }
+    if key == "ok_power_done" { return "主机已离线。" }
+    if key == "err_power_not_in_game" { return "电源控制仅在游戏运行时有效。" }
+    if key == "err_power_pending" { return "已有一条电源命令在等待主机。" }
+    if key == "err_power_failed" { return "助手无法发送电源命令。" }
+    if key == "take_screenshot" { return "保存截图" }
+    if key == "taking_screenshot" { return "正在截图..." }
+    if key == "ok_shot_saved" { return "截图已保存到“下载”。" }
+    if key == "err_screenshot" { return "无法截取主机画面。" }
+    if key == "power_need_live" { return "请在 Omni360 中启用 guide-live，以便在游戏中使用电源控制。" }
+    if key == "power_need_game" { return "重新启动和关机仅在游戏运行时可用。" }
     tr_en(key)
 }

@@ -155,7 +155,7 @@ fn draw_settings_dev(s: Model, mut v: ui.View<Msg>) {
                         if s.helper_id.len() > 0u64 {
                             v.text("id", "ID ${s.helper_id}", v.style(ts_text(11.5, F_REG, DC_MUTED)))
                         }
-                        v.text("ver", "OmniDash ${APP_VERSION_NAME} ? Blood 0.0.23", v.style(ts_mono(11.0, DC_MUTED)))
+                        v.text("ver", "OmniDash ${APP_VERSION_NAME} • Blood 0.0.23", v.style(ts_mono(11.0, DC_MUTED)))
                     }
                 }
             }

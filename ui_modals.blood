@@ -163,6 +163,26 @@ fn draw_merge_modal(s: Model, mut v: ui.View<Msg>) {
     }
 }
 
+fn draw_power_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    let is_off = s.pending_power_action == "poweroff"
+    let title = if is_off { tr(s.lang, "power_confirm_off_title") } else { tr(s.lang, "power_confirm_restart_title") }
+    let body_txt = if is_off { tr(s.lang, "power_confirm_off_body") } else { tr(s.lang, "power_confirm_restart_body") }
+    v.col("m_power", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>
+                v.text("t", title, v.style(ts_text(18.0, F_SEMI, mcol(DC_TEXT, TC_TEXT))))
+                v.describe_heading()
+            }
+            v.text_box("b", body_txt, .Fill, .Hug, v.style(ts_body_wrap(12.5, mcol(DC_TEXT2, TC_TEXT2))))
+            v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(45.0), .ModalClose)
+                dev_btn_danger(mut v, "ok", if is_off { tr(s.lang, "power_off") } else { tr(s.lang, "power_restart") }, .Fill, dev_min48(45.0), .ModalOk)
+            }
+        }
+    }
+}
+
 fn confirm_job_title(s: Model) -> str {
     for j in s.queue_jobs {
         if j.item == s.pending_remove_item { return j.name.clone() }

@@ -124,6 +124,8 @@ pub enum Msg {
     UpdateDismissBanner
     UpdateCancelDownload
     UpdateHelperNow
+    PowerAsk { action: u8 }
+    ShotAsk
 }
 
 @derive(Copy, Eq)
@@ -170,6 +172,16 @@ struct CheckResult {
     qcur_have: i64 = 0i64
     qcur_state: str = ""
     keys_saved: bool = false
+    guide_present: bool = false
+    guide_title_id: str = ""
+    guide_playtime: bool = false
+    guide_session_seconds: i64 = 0i64
+    guide_total_seconds: i64 = 0i64
+    guide_starts: i64 = 0i64
+    guide_temp_cpu_tenths: i64 = 0i64
+    guide_temp_gpu_tenths: i64 = 0i64
+    guide_temp_mem_tenths: i64 = 0i64
+    guide_temp_case_tenths: i64 = 0i64
 }
 
 // Response contract from helper GET /api/dash/status?k=<token>.
@@ -215,6 +227,19 @@ struct DashQueue {
 }
 
 @derive(std.Json)
+struct DashGuide {
+    title_id: str = ""
+    playtime: bool = false
+    session_seconds: i64 = 0i64
+    total_seconds: i64 = 0i64
+    starts: i64 = 0i64
+    temp_cpu_tenths: i64 = 0i64
+    temp_gpu_tenths: i64 = 0i64
+    temp_mem_tenths: i64 = 0i64
+    temp_case_tenths: i64 = 0i64
+}
+
+@derive(std.Json)
 struct DashConsole {
     paired: bool
     connected: bool
@@ -224,6 +249,7 @@ struct DashConsole {
     title: Option<str> = .None
     memory: Option<DashMemory> = .None
     temps: Option<DashTemps> = .None
+    guide: Option<DashGuide> = .None
 }
 
 @derive(std.Json)
@@ -254,6 +280,19 @@ struct Model {
     temp_gpu: i64 = 0i64
     temp_mem: i64 = 0i64
     temp_case: i64 = 0i64
+    guide_present: bool = false
+    guide_title_id: str = ""
+    guide_playtime: bool = false
+    guide_session_seconds: i64 = 0i64
+    guide_total_seconds: i64 = 0i64
+    guide_starts: i64 = 0i64
+    guide_temp_cpu_tenths: i64 = 0i64
+    guide_temp_gpu_tenths: i64 = 0i64
+    guide_temp_mem_tenths: i64 = 0i64
+    guide_temp_case_tenths: i64 = 0i64
+    pending_power_action: str = ""
+    power_waiting: str = ""
+    power_guard_title: str = ""
     queue_total: i64 = 0i64
     queue_waiting: i64 = 0i64
     queue_downloading: i64 = 0i64
@@ -631,6 +670,31 @@ priv fn interpret_reply(raw: [u8]) -> CheckResult {
         }
         .None => {}
     }
+    let guide_present = false
+    let guide_title_id = ""
+    let guide_playtime = false
+    let guide_session_seconds = 0i64
+    let guide_total_seconds = 0i64
+    let guide_starts = 0i64
+    let guide_temp_cpu_tenths = 0i64
+    let guide_temp_gpu_tenths = 0i64
+    let guide_temp_mem_tenths = 0i64
+    let guide_temp_case_tenths = 0i64
+    match reply.console.guide {
+        .Some(g) => {
+            guide_present = true
+            guide_title_id = g.title_id.clone()
+            guide_playtime = g.playtime
+            guide_session_seconds = g.session_seconds
+            guide_total_seconds = g.total_seconds
+            guide_starts = g.starts
+            guide_temp_cpu_tenths = g.temp_cpu_tenths
+            guide_temp_gpu_tenths = g.temp_gpu_tenths
+            guide_temp_mem_tenths = g.temp_mem_tenths
+            guide_temp_case_tenths = g.temp_case_tenths
+        }
+        .None => {}
+    }
     let queue_total = 0i64
     let queue_waiting = 0i64
     let queue_downloading = 0i64
@@ -697,6 +761,16 @@ priv fn interpret_reply(raw: [u8]) -> CheckResult {
         qcur_have: qcur_have
         qcur_state: qcur_state
         keys_saved: reply.keys_saved
+        guide_present: guide_present
+        guide_title_id: guide_title_id
+        guide_playtime: guide_playtime
+        guide_session_seconds: guide_session_seconds
+        guide_total_seconds: guide_total_seconds
+        guide_starts: guide_starts
+        guide_temp_cpu_tenths: guide_temp_cpu_tenths
+        guide_temp_gpu_tenths: guide_temp_gpu_tenths
+        guide_temp_mem_tenths: guide_temp_mem_tenths
+        guide_temp_case_tenths: guide_temp_case_tenths
     }
 }
 
@@ -761,6 +835,16 @@ priv fn apply_result(mut s: Model, res: CheckResult) {
     s.temp_gpu = res.temp_gpu
     s.temp_mem = res.temp_mem
     s.temp_case = res.temp_case
+    s.guide_present = res.guide_present
+    s.guide_title_id = res.guide_title_id.clone()
+    s.guide_playtime = res.guide_playtime
+    s.guide_session_seconds = res.guide_session_seconds
+    s.guide_total_seconds = res.guide_total_seconds
+    s.guide_starts = res.guide_starts
+    s.guide_temp_cpu_tenths = res.guide_temp_cpu_tenths
+    s.guide_temp_gpu_tenths = res.guide_temp_gpu_tenths
+    s.guide_temp_mem_tenths = res.guide_temp_mem_tenths
+    s.guide_temp_case_tenths = res.guide_temp_case_tenths
     s.queue_total = res.queue_total
     s.queue_waiting = res.queue_waiting
     s.queue_downloading = res.queue_downloading
@@ -812,6 +896,20 @@ priv fn apply_result(mut s: Model, res: CheckResult) {
         }
     }
     if s.helper_state != prev_hs { s.conn_fx_ms = 0i64 }
+    if s.power_waiting.len() > 0u64 && res.outcome == .Ok {
+        // The helper queueing a command proves nothing. Only leaving Online
+        // shows the console went offline; a title change can also be the user
+        // quitting to the dashboard or the command being ignored.
+        let left_online = s.console_state != C_ONLINE
+        let title_changed = s.guide_present && s.power_guard_title.len() > 0u64 && s.guide_title_id != s.power_guard_title
+        if left_online || title_changed {
+            s.power_waiting = ""
+            s.power_guard_title = ""
+            if left_online {
+                set_toast(mut s, tr(s.lang, "ok_power_done"), true)
+            }
+        }
+    }
     refresh_helper_detail(mut s)
     s.console_detail = compute_console_detail(s)
 }
@@ -913,6 +1011,30 @@ priv fn push_part(out: str, label: str, n: i64) -> str {
     let part = "${label}: ${n}"
     if out.len() == 0u64 { return part }
     "${out} · ${part}"
+}
+
+fn power_ready(s: Model) -> bool {
+    s.helper_state == H_ONLINE && s.console_state == C_ONLINE && s.guide_present
+        && s.guide_title_id.len() > 0u64 && s.guide_title_id != "00000000"
+}
+
+fn fmt_playtime(secs: i64) -> str {
+    if secs <= 0i64 { return "0m" }
+    let h = secs / 3600i64
+    let m = (secs % 3600i64) / 60i64
+    if h > 0i64 { "${h}h ${m}m" } else if m > 0i64 { "${m}m" } else { "${secs}s" }
+}
+
+fn fmt_temp_tenths(t: i64) -> str {
+    if t <= 0i64 { return "--" }
+    "${t / 10i64}.${t % 10i64}°C"
+}
+
+fn guide_temp_color(tenths: i64) -> u32 {
+    if tenths <= 0i64 { return TC_MUTED }
+    if tenths >= 850i64 { return TC_ERROR }
+    if tenths >= 750i64 { return TC_WARN }
+    TC_GREEN_TEXT
 }
 
 priv fn queue_summary(s: Model) -> str {
@@ -1292,6 +1414,8 @@ impl ui.App<Msg> for Model {
                 draw_confirm_modal(s, mut v)
             } else if s.modal == "merge" {
                 draw_merge_modal(s, mut v)
+            } else if s.modal == "power" {
+                draw_power_modal(s, mut v)
             } else if s.modal == "ftp_add" {
                 draw_ftp_add_modal(s, mut v)
             }
@@ -1621,6 +1745,49 @@ test "valid helper JSON becomes online helper and console state" {
     assert res.console_address == "192.168.1.50" && res.console_version == "0.23.0" && res.console_protocol == 2u64
     assert res.console_title == "" && !res.mem_present && !res.temps_present
     assert res.queue_total == 0i64 && !res.qcur_present
+}
+
+test "power controls need an online console with a running game" {
+    let s = default_model()
+    s.console_state = C_ONLINE
+    s.helper_state = H_ONLINE
+    assert !power_ready(s)
+    s.guide_present = true
+    s.guide_title_id = "00000000"
+    assert !power_ready(s)
+    s.guide_title_id = "4D5307E6"
+    assert power_ready(s)
+    s.helper_state = H_OFFLINE
+    assert !power_ready(s)
+    s.helper_state = H_ONLINE
+    s.console_state = C_IDLE
+    assert !power_ready(s)
+}
+
+test "power wait clears only when the console leaves Online or the title changes" {
+    let raw = "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":true,\"address\":\"192.168.1.50\",\"version\":\"0.23.0\",\"protocol\":2,\"guide\":{\"title_id\":\"4D5307E6\",\"playtime\":true,\"session_seconds\":120,\"total_seconds\":3600,\"starts\":3,\"temp_cpu_tenths\":612,\"temp_gpu_tenths\":555,\"temp_mem_tenths\":480,\"temp_case_tenths\":402}}}"
+    let bytes = std.bytes.of_str(raw)
+    let res = interpret_reply(bytes.view_of())
+    assert res.guide_present && res.guide_title_id == "4D5307E6" && res.guide_playtime
+    assert res.guide_session_seconds == 120i64 && res.guide_total_seconds == 3600i64 && res.guide_starts == 3i64
+    assert res.guide_temp_cpu_tenths == 612i64 && res.guide_temp_case_tenths == 402i64
+    let s = default_model()
+    apply_result(mut s, res)
+    assert s.console_state == C_ONLINE && s.guide_title_id == "4D5307E6"
+    s.power_waiting = "restart"
+    s.power_guard_title = "4D5307E6"
+    apply_result(mut s, interpret_reply(bytes.view_of()))
+    assert s.power_waiting == "restart"
+    let moved = "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":true,\"address\":\"192.168.1.50\",\"version\":\"0.23.0\",\"protocol\":2,\"guide\":{\"title_id\":\"5454082B\",\"temp_cpu_tenths\":520,\"temp_gpu_tenths\":500,\"temp_mem_tenths\":470,\"temp_case_tenths\":390}}}"
+    apply_result(mut s, interpret_reply(std.bytes.of_str(moved).view_of()))
+    assert s.power_waiting == "" && s.power_guard_title == ""
+    assert s.toast_text.len() == 0u64
+    assert !s.guide_playtime && s.guide_title_id == "5454082B"
+    s.power_waiting = "poweroff"
+    s.power_guard_title = "5454082B"
+    let off = "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true,\"helper\":{\"id\":\"abcd1234\",\"version\":\"1.2.0\",\"protocol\":2},\"console\":{\"paired\":true,\"connected\":false,\"address\":\"192.168.1.50\",\"version\":\"\",\"protocol\":2}}"
+    apply_result(mut s, interpret_reply(std.bytes.of_str(off).view_of()))
+    assert s.console_state == C_IDLE && s.power_waiting == "" && s.toast_text.len() > 0u64
 }
 
 test "dashboard executable path is shown as Home" {
