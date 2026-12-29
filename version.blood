@@ -1,5 +1,5 @@
 namespace omnidash
 
 // Generated from version.json by scripts/package-apk.ps1 and scripts/release_dash.py.
-const APP_VERSION_NAME: str = "0.2.14"
-const APP_VERSION_CODE: i64 = 16i64
+const APP_VERSION_NAME: str = "0.2.15"
+const APP_VERSION_CODE: i64 = 17i64
