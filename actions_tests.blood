@@ -143,3 +143,30 @@ test "handle_back_nav unwinds one layer per call in exact order" {
     m.tab = 2u64
     assert handle_back_nav(mut m) && !m.settings_open && m.tab == 2u64
 }
+
+test "ftp folder errors separate missing folder from ftp offline and label title IDs" {
+    assert shot_saved_toast("pl", "omnidash-20261229-233000-001.png") == "Zapisano w Pobrane/OmniDash: omnidash-20261229-233000-001.png"
+    assert shot_saved_toast("en-ca", "") == tr("en-ca", "ok_shot_saved")
+    assert !ftp_err_is_conn("not_found")
+    assert !ftp_err_is_conn("ftp_error")
+    assert ftp_err_is_conn("ftp_unreachable") && ftp_err_is_conn("ftp_auth") && ftp_err_is_conn("console_offline")
+    assert ftp_list_error_text("en-ca", "not_found", "") == tr("en-ca", "ftp_err_folder_missing")
+    assert !ftp_list_error_text("en-ca", "not_found", "").contains("not empty")
+    assert ftp_error_text("en-ca", "not_found", "") == tr("en-ca", "ftp_err_not_found")
+
+    let m = default_model()
+    m.games_list.push(ApiGame { tid: "4D530A8C", name: "World of Tanks" })
+    let folder = ApiFtpEntry { name: "4d530a8c", path: "/OnBoardMU/Content/0000000000000000/4d530a8c", dir: true }
+    let file = ApiFtpEntry { name: "4D530A8C", path: "/Hdd1/4D530A8C", dir: false }
+    assert ftp_folder_game_name(m, folder) == "World of Tanks"
+    assert ftp_folder_game_name(m, file) == ""
+
+    m.ftp_path = "/old"
+    m.ftp_error = "stale"
+    m.ftp_error_code = "not_found"
+    m.games_list.clear()
+    m.games_list.push(ApiGame { tid: "4D530A8C", name: "World of Tanks", path: "/OnBoardMU/Content/0000000000000000/4D530A8C/00007000" })
+    app_on_message(mut m, .GameOpenFolder { ix: 0u64 })
+    assert m.ftp_path == "/OnBoardMU/Content/0000000000000000/4D530A8C/00007000"
+    assert m.ftp_error == "" && m.ftp_error_code == "" && m.tab == 4u64
+}

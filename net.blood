@@ -23,7 +23,8 @@ extern service DashBridgeUI {
     fn files_dir(mut out: [u8]) -> i32 = "omnidash_files_dir";
     fn pick_upload() -> i32 = "omnidash_pick_upload";
     fn finish_activity() -> i32 = "omnidash_finish_activity";
-    fn save_download(name: [u8], data: [u8]) -> i32 = "omnidash_ui_save_download";
+    fn save_download(name: [u8], data: [u8]) -> i32 = "omnidash_ui_save_download"
+    fn last_download_name(mut out: [u8]) -> i32 = "omnidash_ui_last_download_name";
     fn log_msg(msg: [u8]) -> i32 = "omnidash_log_msg";
     fn qr_start(labels: [u8]) -> i32 = "omnidash_qr_start";
     fn qr_stop() -> i32 = "omnidash_qr_stop";

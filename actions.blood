@@ -223,6 +223,31 @@ fn ftp_error_text(lang: str, code: str, msg: str) -> str {
     tr(lang, "ftp_err_conn")
 }
 
+fn shot_saved_toast(lang: str, saved_name: str) -> str {
+    if saved_name.len() > 0u64 { return tr1(lang, "ok_saved_dl", saved_name) }
+    tr(lang, "ok_shot_saved")
+}
+
+fn ftp_list_error_text(lang: str, code: str, msg: str) -> str {
+    if code == "not_found" { return tr(lang, "ftp_err_folder_missing") }
+    ftp_error_text(lang, code, msg)
+}
+
+fn ftp_err_is_conn(code: str) -> bool {
+    code == "ftp_unreachable" || code == "ftp_auth" || code == "console_offline"
+}
+
+// TitleID-named folders under Content/<profile>/<TitleID> show the game name.
+fn ftp_folder_game_name(s: Model, e: ApiFtpEntry) -> str {
+    if !e.dir { return "" }
+    let n = ascii_upper(e.name)
+    for i in 0..s.games_list.len() {
+        let g = s.games_list[i]
+        if g.tid.len() > 0u64 && ascii_upper(g.tid) == n { return g.name.clone() }
+    }
+    ""
+}
+
 fn friendly_api_error(lang: str, code: str, msg: str) -> str {
     if code == "console_offline" || code == "ftp_unreachable" || code == "ftp_auth" || code == "too_large" || code == "not_found" || code == "ftp_error" || code == "protected_path" || code == "bad_path" || code == "exists" || code == "inside_self" {
         return ftp_error_text(lang, code, msg)

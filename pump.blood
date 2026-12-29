@@ -2,6 +2,14 @@ namespace omnidash
 
 // Top-level frame pump: timers, tab auto-loads, socket stepping and result routing.
 
+fn last_saved_download_name() -> str needs { DashBridgeUI } {
+    let buf: [u8; 256] = [0u8; 256]
+    let b = buf
+    let n = DashBridgeUI.last_download_name(mut b)
+    if n > 0 { return std.text.from_utf8_lossy(b[0..n.to_u64()]) }
+    ""
+}
+
 fn pump_general_jobs(mut st: State, now_ns: u64) -> bool needs { DashNet, DashBridgeUI, DashFiles, ui.WindowHost } {
     let changed = false
     let n = st.model.reqs.len()
@@ -119,7 +127,7 @@ fn handle_finished_job(mut st: State, move j: HttpJob) needs { DashNet, DashBrid
             let nm = std.bytes.of_str("omnidash-screenshot.png")
             let ok = DashBridgeUI.save_download(nm.view_of(), j.body_out.view_of())
             if ok != 0 {
-                set_toast(mut st.model, tr(st.model.lang, "ok_shot_saved"), true)
+                set_toast(mut st.model, shot_saved_toast(st.model.lang, last_saved_download_name()), true)
             } else {
                 set_toast(mut st.model, tr(st.model.lang, "err_save_phone"), false)
             }
@@ -134,7 +142,8 @@ fn handle_finished_job(mut st: State, move j: HttpJob) needs { DashNet, DashBrid
             let nm = std.bytes.of_str(j.tag)
             let ok = DashBridgeUI.save_download(nm.view_of(), j.body_out.view_of())
             if ok != 0 {
-                set_toast(mut st.model, tr1(st.model.lang, "ok_saved_dl", j.tag), true)
+                let saved = last_saved_download_name()
+                set_toast(mut st.model, tr1(st.model.lang, "ok_saved_dl", if saved.len() > 0u64 { saved } else { j.tag }), true)
             } else {
                 set_toast(mut st.model, tr(st.model.lang, "err_save_phone"), false)
             }

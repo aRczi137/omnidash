@@ -185,6 +185,16 @@ OD_EXPORT int omnidash_pick_upload(void) {
     return ok;
 }
 
+static char od_last_saved_name[192];
+
+OD_EXPORT int omnidash_ui_last_download_name(uint8_t *out, size_t cap) {
+    if (!out || cap == 0) return 0;
+    size_t n = strlen(od_last_saved_name);
+    if (n > cap) n = cap;
+    if (n > 0) memcpy(out, od_last_saved_name, n);
+    return (int)n;
+}
+
 OD_EXPORT int omnidash_ui_save_download(const uint8_t *name, size_t name_len, const uint8_t *data, size_t data_len) {
     if (!name || name_len == 0 || !data || data_len == 0 || data_len > (64u << 20)) return 0;
     char clean[128];
@@ -203,10 +213,23 @@ OD_EXPORT int omnidash_ui_save_download(const uint8_t *name, size_t name_len, co
     if (od_cls && od_mid_save) {
         jstring jname = (*env)->NewStringUTF(env, clean);
         jbyteArray jdata = (*env)->NewByteArray(env, (jsize)data_len);
+        od_last_saved_name[0] = '\0';
         if (jname && jdata) {
             (*env)->SetByteArrayRegion(env, jdata, 0, (jsize)data_len, (const jbyte *)data);
             jstring res = (jstring)(*env)->CallStaticObjectMethod(env, od_cls, od_mid_save, jname, jdata);
             ok = (res != NULL && (*env)->GetStringLength(env, res) > 0) ? 1 : 0;
+            if (res && ok) {
+                const char *chars = (*env)->GetStringUTFChars(env, res, NULL);
+                if (chars) {
+                    const char *base = strrchr(chars, '/');
+                    base = base ? base + 1 : chars;
+                    size_t bn = strlen(base);
+                    if (bn >= sizeof(od_last_saved_name)) bn = sizeof(od_last_saved_name) - 1;
+                    memcpy(od_last_saved_name, base, bn);
+                    od_last_saved_name[bn] = '\0';
+                    (*env)->ReleaseStringUTFChars(env, res, chars);
+                }
+            }
             if (res) (*env)->DeleteLocalRef(env, res);
         }
         if (jname) (*env)->DeleteLocalRef(env, jname);

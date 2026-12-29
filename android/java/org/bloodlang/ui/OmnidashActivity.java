@@ -281,12 +281,19 @@ public final class OmnidashActivity extends Activity {
     public String saveToDownloads(String name, byte[] data) {
         try {
             if (data == null || data.length == 0) return null;
+            String baseName = name;
+            if ("omnidash-screenshot.png".equals(baseName)) {
+                String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.US).format(new java.util.Date());
+                baseName = "omnidash-" + stamp + ".png";
+            }
+            String relPath = Environment.DIRECTORY_DOWNLOADS + "/OmniDash";
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentResolver resolver = getContentResolver();
+                String finalName = uniqueDownloadName(resolver, relPath, baseName);
                 ContentValues values = new ContentValues();
-                values.put(MediaStore.Downloads.DISPLAY_NAME, name);
-                values.put(MediaStore.Downloads.MIME_TYPE, name.endsWith(".png") ? "image/png" : "application/octet-stream");
-                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/OmniDash");
+                values.put(MediaStore.Downloads.DISPLAY_NAME, finalName);
+                values.put(MediaStore.Downloads.MIME_TYPE, finalName.endsWith(".png") ? "image/png" : "application/octet-stream");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, relPath);
                 Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) return null;
                 OutputStream out = resolver.openOutputStream(uri);
@@ -300,12 +307,17 @@ public final class OmnidashActivity extends Activity {
                 } finally {
                     out.close();
                 }
-                return "Pobrane/OmniDash/" + name;
+                return relPath + "/" + finalName;
             }
             File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
             File dir = base != null ? new File(base, "OmniDash") : getFilesDir();
             if (!dir.exists() && !dir.mkdirs()) return null;
-            File target = new File(dir, name);
+            String finalName = baseName;
+            for (int n = 1; new File(dir, finalName).exists() && n < 1000; n++) {
+                int dot = baseName.lastIndexOf('.');
+                finalName = dot > 0 ? baseName.substring(0, dot) + "-" + n + baseName.substring(dot) : baseName + "-" + n;
+            }
+            File target = new File(dir, finalName);
             FileOutputStream fos = new FileOutputStream(target);
             try {
                 fos.write(data);
@@ -313,10 +325,31 @@ public final class OmnidashActivity extends Activity {
             } finally {
                 fos.close();
             }
-            return target.getAbsolutePath();
+            return "Pobrane/OmniDash/" + finalName;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static String uniqueDownloadName(ContentResolver resolver, String relPath, String baseName) {
+        String candidate = baseName;
+        for (int n = 1; n < 1000; n++) {
+            android.database.Cursor c = null;
+            boolean exists = false;
+            try {
+                c = resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads._ID},
+                    MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                    new String[]{candidate, relPath + "/"}, null);
+                exists = c != null && c.getCount() > 0;
+            } catch (Throwable ignored) {
+            } finally {
+                if (c != null) c.close();
+            }
+            if (!exists) return candidate;
+            int dot = baseName.lastIndexOf('.');
+            candidate = dot > 0 ? baseName.substring(0, dot) + "-" + n + baseName.substring(dot) : baseName + "-" + n;
+        }
+        return candidate;
     }
 
     public void pickFileToUpload() {

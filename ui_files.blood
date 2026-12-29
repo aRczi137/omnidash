@@ -17,8 +17,11 @@ fn fc_row_dev(s: Model, mut v: ui.View<Msg>, i: u64, show_div: bool) {
         v.row("r", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center, pad: ui.Insets.xy(14.0, 11.0) }) { mut v =>
             ui_icon(mut v, "ic", if e.dir { IC_FOLDER } else { IC_FILE }, 22.0, if e.dir { DC_TEXT2 } else { DC_MUTED })
             v.col("txt", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
-                v.text_box("nm", e.name, .Fill, .Hug, v.style(ts_text(14.0, if e.dir { F_SEMI } else { F_MED }, DC_TEXT)))
-                let sub = if e.dir { tr(s.lang, "ftp_folder_sub") } else { fmt_bytes_pretty(e.size) }
+                let gname = ftp_folder_game_name(s, e)
+                let title = if gname.len() > 0u64 { gname } else { e.name }
+                v.text_box("nm", title, .Fill, .Hug, v.style(ts_text(14.0, if e.dir { F_SEMI } else { F_MED }, DC_TEXT)))
+                let folder_sub = tr(s.lang, "ftp_folder_sub")
+                let sub = if gname.len() > 0u64 { "ID ${e.name} • ${folder_sub}" } else if e.dir { folder_sub } else { fmt_bytes_pretty(e.size) }
                 v.text("sz", sub, v.style(if e.dir { ts_text(11.5, F_REG, DC_MUTED) } else { ts_mono(11.5, DC_MUTED) }))
             }
             if e.dir {
@@ -87,13 +90,21 @@ fn draw_files_dev(s: Model, mut v: ui.View<Msg>) {
                     uc_empty_card(mut v, "ld", IC_CLOCK, tr(s.lang, "ftp_reading_t"), tr(s.lang, "ftp_reading_b"))
                 } else if s.ftp_error.len() > 0u64 {
                     v.col("ferr", ui.Box { w: .Fill, h: .Hug, gap: 11.0, style: v.style(dev_card_style()) }) { mut v =>
+                        let conn_err = ftp_err_is_conn(s.ftp_error_code)
+                        let in_game = s.guide_title_id.len() > 0u64 && s.guide_title_id != "00000000"
                         ui_icon(mut v, "ic", IC_WARN_CIRCLE, 26.0, DC_WARN)
-                        v.text("ft", tr(s.lang, "ftp_unavail"), v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
+                        let ftitle = if conn_err { tr(s.lang, "ftp_unavail") } else { tr(s.lang, "ftp_open_failed") }
+                        v.text("ft", ftitle, v.style(ts_text(17.0, F_SEMI, DC_TEXT)))
                         v.text_box("fm", s.ftp_error, .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
-                        v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_tile()) }) { mut v =>
-                            v.text_box("s1", tr(s.lang, "ftp_info_off"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
-                            v.text_box("s2", tr(s.lang, "ftp_on_xbox"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
-                            v.text_box("s3", tr(s.lang, "ftp_login_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT2)))
+                        if in_game {
+                            v.text_box("fgame", tr(s.lang, "ftp_in_game_note"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                        }
+                        if conn_err {
+                            v.col("steps", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_tile()) }) { mut v =>
+                                v.text_box("s1", tr(s.lang, "ftp_info_off"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
+                                v.text_box("s2", tr(s.lang, "ftp_on_xbox"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_TEXT2)))
+                                v.text_box("s3", tr(s.lang, "ftp_login_hint"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_TEXT2)))
+                            }
                         }
                         dev_btn_primary(mut v, "retry", tr(s.lang, "refresh"), .Fill, dev_min48(44.0), .FtpRefresh)
                     }

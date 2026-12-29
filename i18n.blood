@@ -1,6 +1,6 @@
 namespace omnidash
 
-// Generated from the translation catalog (360 keys x 11 languages).
+// Generated from the translation catalog (363 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
 // Default language is en-ca (English (Canada)), matching the dashboard.
 const DEFAULT_LANG: str = "en-ca"
@@ -521,6 +521,9 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("err_screenshot")
     v.push("power_need_live")
     v.push("power_need_game")
+    v.push("ftp_open_failed")
+    v.push("ftp_err_folder_missing")
+    v.push("ftp_in_game_note")
     v
 }
 
@@ -885,6 +888,9 @@ fn tr_en(key: str) -> str {
     if key == "err_screenshot" { return "Couldn't capture the console screen." }
     if key == "power_need_live" { return "Enable guide-live in Omni360 to use power controls while a game is running." }
     if key == "power_need_game" { return "Restart and turn off work while a game is running." }
+    if key == "ftp_open_failed" { return "Cannot open folder" }
+    if key == "ftp_err_folder_missing" { return "Folder not found on console. It may have been moved or deleted." }
+    if key == "ftp_in_game_note" { return "A game is running on Xbox right now. FTP turns back on when you return to the Omni360 dashboard." }
     key.clone()
 }
 
@@ -1249,6 +1255,9 @@ fn tr_pl(key: str) -> str {
     if key == "err_screenshot" { return "Nie udało się przechwycić ekranu konsoli." }
     if key == "power_need_live" { return "Włącz guide-live w Omni360, aby korzystać ze sterowania zasilaniem podczas gry." }
     if key == "power_need_game" { return "Restart i wyłączanie działają podczas gry." }
+    if key == "ftp_open_failed" { return "Nie można otworzyć folderu" }
+    if key == "ftp_err_folder_missing" { return "Nie znaleziono folderu na konsoli. Mógł zostać przeniesiony lub usunięty." }
+    if key == "ftp_in_game_note" { return "Na konsoli trwa gra. FTP wróci po powrocie do pulpitu Omni360." }
     tr_en(key)
 }
 
@@ -1613,6 +1622,9 @@ fn tr_de(key: str) -> str {
     if key == "err_screenshot" { return "Der Konsolenbildschirm konnte nicht aufgenommen werden." }
     if key == "power_need_live" { return "Aktiviere guide-live in Omni360, um die Energieverwaltung während eines Spiels zu nutzen." }
     if key == "power_need_game" { return "Neustart und Ausschalten funktionieren nur während eines Spiels." }
+    if key == "ftp_open_failed" { return "Ordner kann nicht geöffnet werden" }
+    if key == "ftp_err_folder_missing" { return "Ordner auf der Konsole nicht gefunden. Er wurde möglicherweise verschoben oder gelöscht." }
+    if key == "ftp_in_game_note" { return "Auf der Konsole läuft gerade ein Spiel. FTP ist wieder aktiv, sobald du zum Omni360-Dashboard zurückkehrst." }
     tr_en(key)
 }
 
@@ -1977,6 +1989,9 @@ fn tr_es(key: str) -> str {
     if key == "err_screenshot" { return "No se pudo capturar la pantalla de la consola." }
     if key == "power_need_live" { return "Activa guide-live en Omni360 para usar los controles de energía mientras se ejecuta un juego." }
     if key == "power_need_game" { return "Reiniciar y apagar solo funcionan durante un juego." }
+    if key == "ftp_open_failed" { return "No se puede abrir la carpeta" }
+    if key == "ftp_err_folder_missing" { return "Carpeta no encontrada en la consola. Puede que se haya movido o eliminado." }
+    if key == "ftp_in_game_note" { return "Hay un juego en ejecución en la consola. FTP vuelve a activarse al volver al panel de Omni360." }
     tr_en(key)
 }
 
@@ -2341,6 +2356,9 @@ fn tr_fr(key: str) -> str {
     if key == "err_screenshot" { return "Impossible de capturer l'écran de la console." }
     if key == "power_need_live" { return "Activez guide-live dans Omni360 pour utiliser les contrôles d'alimentation pendant une partie." }
     if key == "power_need_game" { return "Le redémarrage et l'arrêt fonctionnent uniquement pendant un jeu." }
+    if key == "ftp_open_failed" { return "Impossible d'ouvrir le dossier" }
+    if key == "ftp_err_folder_missing" { return "Dossier introuvable sur la console. Il a peut-être été déplacé ou supprimé." }
+    if key == "ftp_in_game_note" { return "Un jeu est en cours sur la console. Le FTP revient dès le retour au tableau de bord Omni360." }
     tr_en(key)
 }
 
@@ -2705,6 +2723,9 @@ fn tr_hu(key: str) -> str {
     if key == "err_screenshot" { return "Nem sikerült rögzíteni a konzol képernyőjét." }
     if key == "power_need_live" { return "Kapcsold be a guide-live-ot az Omni360-ban, hogy játék közben használhasd a tápvezérlést." }
     if key == "power_need_game" { return "Az újraindítás és kikapcsolás csak játék közben működik." }
+    if key == "ftp_open_failed" { return "A mappa nem nyitható meg" }
+    if key == "ftp_err_folder_missing" { return "A mappa nem található a konzolon. Elképzelhető, hogy áthelyezték vagy törölték." }
+    if key == "ftp_in_game_note" { return "A konzolon jelenleg egy játék fut. Az FTP akkor lesz újra elérhető, amikor visszatérsz az Omni360 kezdőlapjára." }
     tr_en(key)
 }
 
@@ -3069,6 +3090,9 @@ fn tr_it(key: str) -> str {
     if key == "err_screenshot" { return "Impossibile acquisire lo schermo della console." }
     if key == "power_need_live" { return "Attiva guide-live in Omni360 per usare i controlli di alimentazione durante un gioco." }
     if key == "power_need_game" { return "Riavvio e spegnimento funzionano solo durante un gioco." }
+    if key == "ftp_open_failed" { return "Impossibile aprire la cartella" }
+    if key == "ftp_err_folder_missing" { return "Cartella non trovata sulla console. Potrebbe essere stata spostata o eliminata." }
+    if key == "ftp_in_game_note" { return "Sulla console è in esecuzione un gioco. L'FTP torna attivo quando torni alla dashboard di Omni360." }
     tr_en(key)
 }
 
@@ -3433,6 +3457,9 @@ fn tr_pt(key: str) -> str {
     if key == "err_screenshot" { return "Não foi possível capturar a tela do console." }
     if key == "power_need_live" { return "Ative o guide-live no Omni360 para usar os controles de energia durante um jogo." }
     if key == "power_need_game" { return "Reiniciar e desligar só funcionam durante um jogo." }
+    if key == "ftp_open_failed" { return "Não é possível abrir a pasta" }
+    if key == "ftp_err_folder_missing" { return "Pasta não encontrada no console. Pode ter sido movida ou excluída." }
+    if key == "ftp_in_game_note" { return "Um jogo está rodando no console. O FTP volta a funcionar quando você retornar ao painel do Omni360." }
     tr_en(key)
 }
 
@@ -3797,6 +3824,9 @@ fn tr_ru(key: str) -> str {
     if key == "err_screenshot" { return "Не удалось захватить экран консоли." }
     if key == "power_need_live" { return "Включите guide-live в Omni360, чтобы управлять питанием во время игры." }
     if key == "power_need_game" { return "Перезапуск и выключение работают только во время игры." }
+    if key == "ftp_open_failed" { return "Не удалось открыть папку" }
+    if key == "ftp_err_folder_missing" { return "Папка не найдена на консоли. Возможно, она была перемещена или удалена." }
+    if key == "ftp_in_game_note" { return "На консоли сейчас запущена игра. FTP снова заработает после возврата в оболочку Omni360." }
     tr_en(key)
 }
 
@@ -4161,6 +4191,9 @@ fn tr_tr(key: str) -> str {
     if key == "err_screenshot" { return "Konsol ekranı yakalanamadı." }
     if key == "power_need_live" { return "Bir oyun sırasında güç kontrollerini kullanmak için Omni360'ta guide-live'ı etkinleştir." }
     if key == "power_need_game" { return "Yeniden başlatma ve kapatma yalnızca bir oyun sırasında çalışır." }
+    if key == "ftp_open_failed" { return "Klasör açılamıyor" }
+    if key == "ftp_err_folder_missing" { return "Klasör konsolda bulunamadı. Taşınmış veya silinmiş olabilir." }
+    if key == "ftp_in_game_note" { return "Konsolda şu anda bir oyun çalışıyor. Omni360 ana ekranına dönünce FTP yeniden açılır." }
     tr_en(key)
 }
 
@@ -4525,5 +4558,8 @@ fn tr_zh(key: str) -> str {
     if key == "err_screenshot" { return "无法截取主机画面。" }
     if key == "power_need_live" { return "请在 Omni360 中启用 guide-live，以便在游戏中使用电源控制。" }
     if key == "power_need_game" { return "重新启动和关机仅在游戏运行时可用。" }
+    if key == "ftp_open_failed" { return "无法打开文件夹" }
+    if key == "ftp_err_folder_missing" { return "在主机上找不到该文件夹，可能已被移动或删除。" }
+    if key == "ftp_in_game_note" { return "主机当前正在运行游戏。返回 Omni360 主界面后，FTP 会自动恢复。" }
     tr_en(key)
 }

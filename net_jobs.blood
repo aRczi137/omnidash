@@ -167,7 +167,7 @@ fn apply_ftp_list_json(mut s: Model, body: str, status: u16, path: str) -> bool 
     if status != 200u16 {
         let e = parse_api_simple(body)
         s.ftp_error_code = err_code_of(e)
-        s.ftp_error = ftp_error_text(s.lang, err_code_of(e), err_msg_of(s.lang, e, status))
+        s.ftp_error = ftp_list_error_text(s.lang, err_code_of(e), err_msg_of(s.lang, e, status))
         s.ftp_entries.clear()
         return false
     }
@@ -179,6 +179,7 @@ fn apply_ftp_list_json(mut s: Model, body: str, status: u16, path: str) -> bool 
             true
         }
         .None => {
+            s.ftp_error_code = "ftp_error"
             s.ftp_error = tr(s.lang, "err_ftp_bad")
             s.ftp_entries.clear()
             false
