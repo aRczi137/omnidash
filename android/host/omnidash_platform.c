@@ -46,6 +46,7 @@ static jmethodID od_mid_qr_stop = NULL;
 static jmethodID od_mid_qr_pick = NULL;
 static jmethodID od_mid_haptic = NULL;
 static jmethodID od_mid_upd_start = NULL;
+static jmethodID od_mid_upd_gh_check = NULL;
 static jmethodID od_mid_upd_cancel = NULL;
 static jmethodID od_mid_upd_install = NULL;
 static jmethodID od_mid_copy = NULL;
@@ -79,7 +80,8 @@ static bool od_lazy_init(JNIEnv *env) {
         od_mid_qr_stop = (*env)->GetStaticMethodID(env, od_cls, "qrStopStatic", "()V");
         od_mid_qr_pick = (*env)->GetStaticMethodID(env, od_cls, "qrPickStatic", "()V");
         od_mid_haptic = (*env)->GetStaticMethodID(env, od_cls, "hapticStatic", "(I)V");
-        od_mid_upd_start = (*env)->GetStaticMethodID(env, od_cls, "updateStartStatic", "(Ljava/lang/String;Ljava/lang/String;)V");
+        od_mid_upd_start = (*env)->GetStaticMethodID(env, od_cls, "updateStartStatic", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V");
+        od_mid_upd_gh_check = (*env)->GetStaticMethodID(env, od_cls, "updateGithubCheckStatic", "()V");
         od_mid_upd_cancel = (*env)->GetStaticMethodID(env, od_cls, "updateCancelStatic", "()V");
         od_mid_upd_install = (*env)->GetStaticMethodID(env, od_cls, "updateInstallStatic", "(Ljava/lang/String;)Z");
         od_mid_copy = (*env)->GetStaticMethodID(env, od_cls, "copyTextStatic", "(Ljava/lang/String;)Ljava/lang/String;");
@@ -500,11 +502,14 @@ OD_EXPORT int omnidash_haptic(int ok) {
     return ok;
 }
 
-OD_EXPORT int omnidash_update_start(const uint8_t *url, size_t url_len, const uint8_t *sha, size_t sha_len) {
-    if (!url || url_len == 0 || url_len > 4096 || !sha || sha_len == 0 || sha_len > 128) return 0;
-    char u[4097], h[129];
+OD_EXPORT int omnidash_update_start(const uint8_t *url, size_t url_len, const uint8_t *sha, size_t sha_len,
+                                   const uint8_t *sig_url, size_t sig_len, int64_t expected_size) {
+    if (!url || url_len == 0 || url_len > 4096 || !sha || sha_len == 0 || sha_len > 128 ||
+        !sig_url || sig_len == 0 || sig_len > 4096) return 0;
+    char u[4097], h[129], s[4097];
     memcpy(u, url, url_len); u[url_len] = '\0';
     memcpy(h, sha, sha_len); h[sha_len] = '\0';
+    memcpy(s, sig_url, sig_len); s[sig_len] = '\0';
     int attached = 0;
     JNIEnv *env = od_env(&attached);
     if (!env) return 0;
@@ -513,12 +518,29 @@ OD_EXPORT int omnidash_update_start(const uint8_t *url, size_t url_len, const ui
     if (od_cls && od_mid_upd_start) {
         jstring ju = (*env)->NewStringUTF(env, u);
         jstring jh = (*env)->NewStringUTF(env, h);
-        if (ju && jh) {
-            (*env)->CallStaticVoidMethod(env, od_cls, od_mid_upd_start, ju, jh);
+        jstring js = (*env)->NewStringUTF(env, s);
+        if (ju && jh && js) {
+            (*env)->CallStaticVoidMethod(env, od_cls, od_mid_upd_start, ju, jh, js, (jlong)expected_size);
             ok = (*env)->ExceptionCheck(env) ? 0 : 1;
         }
         if (ju) (*env)->DeleteLocalRef(env, ju);
         if (jh) (*env)->DeleteLocalRef(env, jh);
+        if (js) (*env)->DeleteLocalRef(env, js);
+    }
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    od_release_env(attached);
+    return ok;
+}
+
+OD_EXPORT int omnidash_update_github_check(void) {
+    int attached = 0;
+    JNIEnv *env = od_env(&attached);
+    if (!env) return 0;
+    od_lazy_init(env);
+    int ok = 0;
+    if (od_cls && od_mid_upd_gh_check) {
+        (*env)->CallStaticVoidMethod(env, od_cls, od_mid_upd_gh_check);
+        ok = (*env)->ExceptionCheck(env) ? 0 : 1;
     }
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     od_release_env(attached);

@@ -50,9 +50,14 @@ public final class OmnidashActivity extends Activity {
         return updater;
     }
 
-    public static void updateStartStatic(String url, String sha256) {
+    public static void updateStartStatic(String url, String sha256, String sigUrl, long expectedSize) {
         OmnidashActivity a = current;
-        if (a != null) a.getUpdater().start(url, sha256);
+        if (a != null) a.getUpdater().start(url, sha256, sigUrl, expectedSize);
+    }
+
+    public static void updateGithubCheckStatic() {
+        OmnidashActivity a = current;
+        if (a != null) GithubUpdateCheck.start(a);
     }
 
     public static void updateCancelStatic() {

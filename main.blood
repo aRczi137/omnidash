@@ -484,6 +484,7 @@ struct Model {
     update_cancel_req: bool = false
     update_auto_ms: i64 = 0i64
     update_poll_ms: i64 = 0i64
+    update_meta_busy: bool = false
     update_poll_fails: i64 = 0i64
     update_boot_checked: bool = false
     helper_upd_req: bool = false
@@ -1682,6 +1683,22 @@ pub fn android_event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: 
             } else if a == 35 {
                 apply_update_replaced(mut st.model)
                 st.model.update_check_req = true
+            } else if a == 36 {
+                st.model.update_meta_busy = false
+                st.model.update_poll_ms = 0i64
+                let ures = apply_update_status(mut st.model, std.text.from_utf8_lossy(text), 200u16, false)
+                if ures == 1u8 {
+                    if !start_phone_update_download(mut st.model) {
+                        let _ = apply_update_dl_error(mut st.model, "io")
+                        set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+                    }
+                } else if ures == 2u8 {
+                    clear_busy_toast(mut st.model)
+                    set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+                } else if ures == 3u8 {
+                    clear_busy_toast(mut st.model)
+                    set_toast(mut st.model, tr(st.model.lang, "upd_up_to_date"), true)
+                }
             }
         }
 

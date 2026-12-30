@@ -5,10 +5,10 @@ namespace omnidash
 
 // Update phases in Model.update_phase:
 //   ""               no result shown yet
-//   "checking"       asking helper / helper checking GitHub metadata
-//   "pc_downloading" helper fetching newer APK from GitHub into dash_updates
-//   "phone_downloading" phone pulling verified APK from helper over LAN
-//   "ready"          APK downloaded and SHA-256 verified on phone; ready to install
+//   "checking"       phone asking GitHub over HTTPS for release metadata + manifest
+//   "pc_downloading" legacy helper-side fetch state (unused by direct GitHub checks)
+//   "phone_downloading" phone downloading APK from GitHub over HTTPS (verified by Java)
+//   "ready"          APK downloaded and ECDSA + SHA-256 + cert verified on phone
 //   "avail"          newer version known, not downloading yet (auto_update off)
 //   "up_to_date"     checked, phone already at newest versionCode
 //   "error"          last attempt failed (details in update_err_code)
@@ -325,6 +325,39 @@ fn helper_update_known(s: Model) -> bool {
     s.helper_version.len() > 0u64 && version_is_newer(s.update_helper_latest, s.helper_version)
 }
 
+fn tag_safe_for_url(tag: str) -> bool {
+    let n = tag.len()
+    if n == 0u64 || n > 64u64 || tag.contains("..") { return false }
+    let i = 0u64
+    while i < n {
+        let b = tag.byte(i)
+        let ok = (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8)
+            || b == 46u8 || b == 95u8 || b == 45u8
+        if !ok { return false }
+        i += 1u64
+    }
+    true
+}
+
+// Watchdog for a Java metadata check that never posted its result event.
+// Returns true when the caller should show an error toast.
+fn apply_update_meta_timeout(mut s: Model) -> bool {
+    if !s.update_meta_busy { return false }
+    s.update_meta_busy = false
+    s.update_poll_ms = 0i64
+    if s.update_phase != "checking" { return false }
+    let manual = s.update_manual
+    s.update_install_after = false
+    s.update_manual = false
+    if manual {
+        s.update_phase = "error"
+        s.update_err_code = "check"
+        return true
+    }
+    s.update_phase = ""
+    return false
+}
+
 // --- Pump-side starters (network / JNI at edges) ---
 
 fn start_helper_self_update_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
@@ -334,31 +367,24 @@ fn start_helper_self_update_job(mut s: Model, now_ns: u64) -> bool needs { DashN
     push_job(mut s, false, "helper_self_upd", "", "POST", target, std.bytes.of_str("{}").view_of(), 2u64 * 1024u64 * 1024u64, 20000u64, 0u64, now_ns)
 }
 
-// mode tag: "manual" (force GitHub check + fetch), "fetch" (fetch from known meta),
-// "auto" (cached meta; fetch only when auto_update on), "poll" (keep fetch intent alive).
-fn start_update_status_job(mut s: Model, tag: str, now_ns: u64) needs { DashNet } {
-    if !conn_inputs_ok(s) { return }
-    if job_kind_running(s, "update_check") { return }
-    if s.reqs.len() >= MAX_GENERAL_POOL { return }
-
-    let check_s = if tag == "manual" { "1" } else { "0" }
-    let fetch_s = if tag == "auto" && !s.auto_update && !s.update_install_after && !s.update_manual { "0" } else { "1" }
-    let extra = "vc=${APP_VERSION_CODE}&check=${check_s}&fetch=${fetch_s}"
-    let target = dash_target(s, "/api/dash/update", extra)
-    let ok = push_job(mut s, false, "update_check", tag, "GET", target, std.bytes.of_str("").view_of(), 2u64 * 1024u64 * 1024u64, 20000u64, 0u64, now_ns)
-    if ok {
-        s.update_poll_ms = 0i64
-    }
-}
-
-fn update_apk_lan_url(s: Model) -> str {
-    "http://${endpoint_text_or_default(s)}${dash_target(s, "/api/dash/update/apk", "")}"
+// Starts an asynchronous HTTPS GitHub metadata check in Java. Posts event 36 on completion.
+fn start_github_update_check(mut s: Model) -> bool needs { DashBridgeUI } {
+    if s.update_meta_busy { return false }
+    if DashBridgeUI.update_github_check() == 0 { return false }
+    s.update_meta_busy = true
+    s.update_poll_ms = 0i64
+    if s.update_phase != "phone_downloading" { s.update_phase = "checking" }
+    return true
 }
 
 fn start_phone_update_download(mut s: Model) -> bool needs { DashBridgeUI } {
-    let url = update_apk_lan_url(s)
-    if url.len() > 200u64 || s.update_sha.len() != 64u64 { return false }
+    if !tag_safe_for_url(s.update_tag) || s.update_sha.len() != 64u64 { return false }
+    let base = "https://github.com/aRczi137/omnidash/releases/download/${s.update_tag}"
+    let url = "${base}/OmniDash.apk"
+    let sig_url = "${base}/OmniDash.apk.sig"
+    if url.len() > 200u64 || sig_url.len() > 200u64 { return false }
     let ub = std.bytes.of_str(url)
     let sb = std.bytes.of_str(s.update_sha)
-    DashBridgeUI.update_start(ub.view_of(), sb.view_of()) != 0
+    let sgb = std.bytes.of_str(sig_url)
+    DashBridgeUI.update_start(ub.view_of(), sb.view_of(), sgb.view_of(), s.update_size) != 0
 }

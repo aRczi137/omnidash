@@ -30,7 +30,8 @@ extern service DashBridgeUI {
     fn qr_stop() -> i32 = "omnidash_qr_stop";
     fn qr_pick() -> i32 = "omnidash_qr_pick";
     fn haptic(ok: i32) -> i32 = "omnidash_haptic";
-    fn update_start(url: [u8], sha: [u8]) -> i32 = "omnidash_update_start";
+    fn update_start(url: [u8], sha: [u8], sig_url: [u8], expected_size: i64) -> i32 = "omnidash_update_start";
+    fn update_github_check() -> i32 = "omnidash_update_github_check";
     fn update_cancel() -> i32 = "omnidash_update_cancel";
     fn update_install(path: [u8]) -> i32 = "omnidash_update_install";
     fn copy_text(text: [u8]) -> i32 = "omnidash_ui_copy_text";

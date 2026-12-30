@@ -199,7 +199,7 @@ test "update auto mode shows toast on completion without auto-opening installer 
     m2.update_phase = "checking"
     let joff = test_upd_json(0i64, "", "", false, false, "offline", "")
     assert apply_update_status(mut m2, joff, 200u16, true) == 2u8
-    assert m2.update_phase == "error" && update_error_text("en-ca", m2.update_err_code).contains("PC helper")
+    assert m2.update_phase == "error" && update_error_text("en-ca", m2.update_err_code).contains("GitHub")
 
     // Transient background poll failures tolerate 2 hiccups and fail softly on 3rd without toast.
     let m3 = default_model()
@@ -223,4 +223,56 @@ test "update auto mode shows toast on completion without auto-opening installer 
     let prev = update_notes_preview("## Nagłówek z `kodem`\nTreść `x` z ąę\nlinia3\nlinia4 do obcięcia\nlinia5")
     assert prev.len() > 0u64 && prev.ends_with("…")
     assert !prev.contains("#") && !prev.contains("`")
+}
+
+test "direct GitHub update flow works without PC helper or pairing" {
+    assert tag_safe_for_url("v0.2.18")
+    assert tag_safe_for_url("v1.0.0-beta.1")
+    assert !tag_safe_for_url("") && !tag_safe_for_url("v0.2/x") && !tag_safe_for_url("..")
+    assert !tag_safe_for_url("v1?x=1") && !tag_safe_for_url("tag space") && !tag_safe_for_url("a&b")
+    assert !tag_safe_for_url("01234567890123456789012345678901234567890123456789012345678901234")
+
+    // Phone has no helper connection and no saved host: manual check still downloads when auto_update off.
+    let m = default_model()
+    m.lang = "pl"
+    m.helper_state = H_OFFLINE
+    m.auto_update = false
+    m.onboarded = true
+    app_on_message(mut m, .UpdateCheckNow)
+    assert m.update_check_req && m.update_manual
+
+    let fresh = test_upd_json(APP_VERSION_CODE + 1i64, "0.2.18", "v0.2.18", true, false, "", "")
+    assert apply_update_status(mut m, fresh, 200u16, false) == 1u8
+    assert m.update_phase == "phone_downloading" && m.update_tag == "v0.2.18"
+    assert m.update_helper_latest == "1.3.1"
+
+    // After verified download completes, install_after asks pump to open system installer.
+    m.update_install_after = true
+    assert apply_update_dl_done(mut m, "/data/cache/dash_update/OmniDash-20.apk") == 1u8
+    assert m.update_apk_local && m.update_phase == "ready" && !m.update_install_after
+
+    // Strings shown to users never tell them PC helper is needed for app updates.
+    assert !tr("en-ca", "upd_auto_s").contains("PC helper")
+    assert !tr("en-ca", "upd_err_check").contains("PC helper")
+    assert !tr("pl", "upd_err_offline").contains("PC")
+    assert tr("pl", "upd_err_offline").contains("internet")
+    assert tr("zh-cn", "upd_secure_sub").contains("GitHub")
+}
+
+test "metadata watchdog clears stuck Java check and reports error only for manual" {
+    let m = default_model()
+    assert !apply_update_meta_timeout(mut m)
+
+    m.update_meta_busy = true
+    m.update_phase = "checking"
+    m.update_manual = true
+    m.update_install_after = true
+    assert apply_update_meta_timeout(mut m)
+    assert !m.update_meta_busy && m.update_phase == "error" && m.update_err_code == "check" && !m.update_install_after
+
+    m.update_meta_busy = true
+    m.update_phase = "checking"
+    m.update_manual = false
+    assert !apply_update_meta_timeout(mut m)
+    assert !m.update_meta_busy && m.update_phase == ""
 }

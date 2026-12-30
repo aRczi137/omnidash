@@ -170,25 +170,6 @@ fn handle_finished_job(mut st: State, move j: HttpJob) needs { DashNet, DashBrid
         }
         return
     }
-    if kind == "update_check" {
-        let tag_copy = j.tag.clone()
-        let manual_flag = tag_copy == "manual" || tag_copy == "fetch"
-        st.model.update_poll_ms = 0i64
-        let ures = apply_update_status(mut st.model, body, status, manual_flag)
-        if ures == 1u8 {
-            if !start_phone_update_download(mut st.model) {
-                let _ = apply_update_dl_error(mut st.model, "io")
-                set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
-            }
-        } else if ures == 2u8 {
-            clear_busy_toast(mut st.model)
-            set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
-        } else if ures == 3u8 {
-            clear_busy_toast(mut st.model)
-            set_toast(mut st.model, tr(st.model.lang, "upd_up_to_date"), true)
-        }
-        return
-    }
     if kind == "helper_self_upd" {
         if stage == 2u8 && status == 200u16 {
             set_busy_toast(mut st.model, tr(st.model.lang, "upd_helper_started"), 16000i64)
@@ -418,7 +399,9 @@ fn app_tick_pump(mut st: State, host_handle: u64, now_ns: u64, is_tick: bool) ->
         start_queue_job(mut st.model, now_ns)
     }
 
-    // App updates (status from PC helper -> phone APK pull -> Android installer).
+    // App updates (phone asks GitHub over HTTPS directly -> downloads signed APK -> Android installer).
+    // Independent of PC helper state or pairing: works on Wi-Fi or mobile data anywhere.
+    // PC helper self-update still runs on the helper itself when it is connected.
     if st.model.helper_upd_req {
         st.model.helper_upd_req = false
         if conn_inputs_ok(st.model) { let _ = start_helper_self_update_job(mut st.model, now_ns) }
@@ -438,42 +421,36 @@ fn app_tick_pump(mut st: State, host_handle: u64, now_ns: u64, is_tick: bool) ->
             }
         }
     }
-    if st.model.update_fetch_req {
+    if st.model.update_fetch_req || st.model.update_check_req {
+        let was_manual = st.model.update_fetch_req || st.model.update_manual
         st.model.update_fetch_req = false
-        if conn_inputs_ok(st.model) {
-            if st.model.update_phase != "phone_downloading" { st.model.update_phase = "pc_downloading" }
-            start_update_status_job(mut st.model, "fetch", now_ns)
-        } else {
-            st.model.update_phase = "error"
-            st.model.update_err_code = "offline"
-            st.model.update_install_after = false
-            set_toast(mut st.model, tr(st.model.lang, "upd_err_offline"), false)
-        }
-    } else if st.model.update_check_req {
         st.model.update_check_req = false
-        if conn_inputs_ok(st.model) {
-            if st.model.update_phase != "phone_downloading" { st.model.update_phase = "checking" }
-            start_update_status_job(mut st.model, "manual", now_ns)
-        } else {
-            st.model.update_phase = "error"
-            st.model.update_err_code = "offline"
-            set_toast(mut st.model, tr(st.model.lang, "upd_err_offline"), false)
+        if st.model.update_phase != "phone_downloading" && !st.model.update_meta_busy {
+            st.model.update_err_code = ""
+            if !start_github_update_check(mut st.model) {
+                st.model.update_phase = "error"
+                st.model.update_err_code = "check"
+                st.model.update_install_after = false
+                if was_manual { set_toast(mut st.model, tr(st.model.lang, "upd_err_check"), false) }
+            }
         }
     }
-    if st.model.prefs_loaded && st.model.onboarded && !st.model.settings_from_wizard && st.model.helper_state == H_ONLINE && conn_inputs_ok(st.model) {
+    if st.model.prefs_loaded && st.model.onboarded && !st.model.settings_from_wizard {
         if !st.model.update_boot_checked {
             st.model.update_boot_checked = true
             st.model.update_auto_ms = 0i64
-            if st.model.update_phase != "phone_downloading" { start_update_status_job(mut st.model, "auto", now_ns) }
-        } else if st.model.auto_update && st.model.update_auto_ms >= 21600000i64 && !update_busy(st.model) {
+            if st.model.update_phase != "phone_downloading" && !st.model.update_meta_busy {
+                let _ = start_github_update_check(mut st.model)
+            }
+        } else if st.model.update_auto_ms >= 21600000i64 && !update_busy(st.model) && !st.model.update_meta_busy {
             st.model.update_auto_ms = 0i64
-            start_update_status_job(mut st.model, "auto", now_ns)
+            let _ = start_github_update_check(mut st.model)
         }
     }
-    if (st.model.update_phase == "checking" || st.model.update_phase == "pc_downloading") && st.model.update_poll_ms >= 1200i64 && !job_kind_running(st.model, "update_check") && !st.model.update_check_req && !st.model.update_fetch_req {
-        st.model.update_poll_ms = 0i64
-        let ptag = if st.model.update_phase == "pc_downloading" { "fetch" } else { "auto" }
-        start_update_status_job(mut st.model, ptag, now_ns)
+    if st.model.update_meta_busy && st.model.update_poll_ms >= 90000i64 {
+        if apply_update_meta_timeout(mut st.model) {
+            set_toast(mut st.model, update_error_text(st.model.lang, st.model.update_err_code), false)
+        }
     }
 
     // Auto-load content of visible tab (only with valid host and token).
@@ -521,7 +498,7 @@ fn app_tick_pump(mut st: State, host_handle: u64, now_ns: u64, is_tick: bool) ->
         || st.model.helper_state == H_CHECKING || st.model.conn_fx_ms < 2400i64
         || (st.model.pair_err_ms >= 0i64 && st.model.pair_err_ms < 800i64)
         || (st.model.settings_fx_ms >= 0i64 && st.model.settings_fx_ms < 800i64)
-    let timer_pending = st.model.store_dirty_q || anim_pending || update_busy(st.model)
+    let timer_pending = st.model.store_dirty_q || anim_pending || update_busy(st.model) || st.model.update_meta_busy
     let marks_pending = st.model.mark_op_req || st.model.marks_req || st.model.marks_reload_req || st.model.xex_list_req.len() > 0u64 || st.model.lib_diag_req || st.model.qd_req
     let active_bg = st.model.reqs.len() > 0u64 || st.model.cover_reqs.len() > 0u64 || st.model.cover_wanted.len() > 0u64 || st.model.icon_wanted.len() > 0u64 || st.model.req_kind.len() > 0u64 || st.model.upload_ready || timer_pending || marks_pending
     changed || active_bg

@@ -133,7 +133,7 @@ fn draw_settings_dev(s: Model, mut v: ui.View<Msg>) {
                         v.on_click(.ToggleAutoRefresh)
                     }
 
-                    // App updates through PC helper + GitHub Releases.
+                    // App updates straight from GitHub (plus PC helper self-update when connected).
                     draw_update_card(s, mut v)
 
                     // FTP info.
@@ -260,7 +260,7 @@ fn draw_settings_screen(s: Model, mut v: ui.View<Msg>) {
             v.on_click(.ToggleAutoRefresh)
         }
 
-        // App updates through PC helper + GitHub Releases (off in demo build).
+        // App updates straight from GitHub + PC helper self-update (off in demo build).
         if !DEMO_BUILD { draw_update_card(s, mut v) }
 
         // FTP info.

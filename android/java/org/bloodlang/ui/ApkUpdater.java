@@ -4,9 +4,11 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
+import android.util.Log;
 import android.os.Looper;
 import android.provider.Settings;
 
@@ -14,19 +16,21 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * Downloads OmniDash.apk from the paired PC helper (plain HTTP over LAN with the
- * dash token in ?k=), verifies SHA-256 streamed from the helper's signed release
- * manifest, then hands a content:// Uri (ApkProvider) to Android's installer.
+ * Downloads OmniDash.apk straight from GitHub over HTTPS (following https-only
+ * redirects to GitHub's asset CDN), verifies the detached ECDSA P-256 .sig with
+ * the embedded release public key, SHA-256 and size against the release manifest
+ * and the APK signing certificate, then hands a content:// Uri (ApkProvider) to
+ * Android's installer.
  *
  * Events posted into Blood (BloodView EV_EXTERNAL):
  *   32: progress percent "0".."100"
  *   33: download verified and ready, text = absolute APK file path
- *   34: error code ("http", "io", "sha", "cancel", "install")
+ *   34: error code ("http", "io", "sha", "sig", "cancel", "install")
  *   35: package was replaced in place, text = installed versionName
  */
 final class ApkUpdater {
@@ -60,8 +64,10 @@ final class ApkUpdater {
         main.post(() -> activity.postToBlood(code, text));
     }
 
-    void start(String url, String sha256Hex) {
-        if (url == null || url.isEmpty()) {
+    private static final long MAX_APK_BYTES = 256L * 1024L * 1024L;
+
+    void start(String url, String sha256Hex, String sigUrl, long expectedSize) {
+        if (url == null || url.isEmpty() || sigUrl == null || sigUrl.isEmpty()) {
             postEvent(34, "io");
             return;
         }
@@ -70,7 +76,7 @@ final class ApkUpdater {
 
         synchronized (lock) {
             cancelled = false;
-            Thread t = new Thread(() -> runDownload(url, cleanSha), "omnidash-apk-dl");
+            Thread t = new Thread(() -> runDownload(url, cleanSha, sigUrl, expectedSize), "omnidash-apk-dl");
             t.setDaemon(true);
             worker = t;
             t.start();
@@ -106,7 +112,23 @@ final class ApkUpdater {
         }
     }
 
-    private void runDownload(String url, String expectedSha) {
+    private boolean matchesOwnSigningCert(File apkFile) {
+        try {
+            PackageManager pm = activity.getPackageManager();
+            PackageInfo own = pm.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            PackageInfo arch = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
+            if (own == null || arch == null || own.signingInfo == null || arch.signingInfo == null) return false;
+            if (own.signingInfo.hasMultipleSigners() || arch.signingInfo.hasMultipleSigners()) return false;
+            android.content.pm.Signature[] ownSigners = own.signingInfo.getApkContentsSigners();
+            android.content.pm.Signature[] archSigners = arch.signingInfo.getApkContentsSigners();
+            if (ownSigners == null || archSigners == null || ownSigners.length != 1 || archSigners.length != 1) return false;
+            return Arrays.equals(ownSigners[0].toByteArray(), archSigners[0].toByteArray());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void runDownload(String url, String expectedSha, String sigUrl, long expectedSize) {
         File dir = new File(activity.getCacheDir(), "dash_update");
         File partFile = null;
         HttpURLConnection conn = null;
@@ -114,26 +136,25 @@ final class ApkUpdater {
             if (!dir.exists() && !dir.mkdirs()) {
                 throw new Exception("io");
             }
-            if (expectedSha.length() != 64) {
+            if (expectedSha.length() != 64 || !expectedSha.matches("[0-9a-f]{64}")) {
                 postEvent(34, "sha");
                 return;
             }
+            byte[] sigDer;
+            try {
+                sigDer = HttpsGet.getBytes(sigUrl, 8192, "application/octet-stream", 15000, 20000, System.currentTimeMillis() + 40000L);
+            } catch (Exception e) {
+                Log.i("OmniDash", "apk dl sig fetch failed: " + e.getClass().getSimpleName());
+                postEvent(34, cancelled ? "cancel" : "http");
+                return;
+            }
+
             cleanupOldApks(dir, null);
             String name = "OmniDash-" + System.currentTimeMillis() + ".apk";
             partFile = new File(dir, name + ".part");
             File outFile = new File(dir, name);
 
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setInstanceFollowRedirects(false);
-            conn.setUseCaches(false);
-            conn.setRequestProperty("Connection", "close");
-
-            int code = conn.getResponseCode();
-            if (code != 200) {
-                throw new Exception(code == 401 ? "http" : "http");
-            }
+            conn = HttpsGet.open200(url, "application/octet-stream", 15000, 30000, Long.MAX_VALUE);
 
             long total = conn.getContentLengthLong();
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -154,6 +175,7 @@ final class ApkUpdater {
                     out.write(buf, 0, n);
                     md.update(buf, 0, n);
                     done += n;
+                    if (done > MAX_APK_BYTES) throw new Exception("io");
                     if (total > 0L) {
                         int pct = (int) ((done * 100L) / total);
                         if (pct > 100) pct = 100;
@@ -174,7 +196,12 @@ final class ApkUpdater {
 
             if (cancelled) throw new InterruptedException();
             if (total >= 0L && done != total) throw new Exception("io");
-            if (done <= 0L) throw new Exception("io");
+            if (done <= 0L || (expectedSize > 0L && done != expectedSize)) {
+                Log.i("OmniDash", "apk dl size mismatch: got " + done + " expected " + expectedSize);
+                partFile.delete();
+                postEvent(34, "sha");
+                return;
+            }
 
             byte[] digest = md.digest();
             StringBuilder sb = new StringBuilder(64);
@@ -182,8 +209,15 @@ final class ApkUpdater {
                 sb.append(String.format(Locale.US, "%02x", b & 0xff));
             }
             if (!expectedSha.equalsIgnoreCase(sb.toString())) {
+                Log.i("OmniDash", "apk dl sha256 mismatch");
                 partFile.delete();
                 postEvent(34, "sha");
+                return;
+            }
+            if (!ReleaseVerifier.verifySignature(partFile, sigDer)) {
+                Log.i("OmniDash", "apk dl ecdsa verify failed");
+                partFile.delete();
+                postEvent(34, "sig");
                 return;
             }
 
@@ -191,14 +225,21 @@ final class ApkUpdater {
             if (!partFile.renameTo(outFile)) {
                 throw new Exception("io");
             }
+            if (!matchesOwnSigningCert(outFile)) {
+                Log.i("OmniDash", "apk dl signing cert mismatch");
+                outFile.delete();
+                postEvent(34, "sig");
+                return;
+            }
             final String finalPath = outFile.getAbsolutePath();
             postEvent(33, finalPath);
         } catch (InterruptedException ie) {
             if (partFile != null) partFile.delete();
             postEvent(34, "cancel");
         } catch (Exception e) {
+            Log.i("OmniDash", "apk dl exception: " + e.getClass().getSimpleName() + " cancelled=" + cancelled);
             if (partFile != null) partFile.delete();
-            postEvent(34, cancelled ? "cancel" : (e.getMessage() != null && e.getMessage().equals("http") ? "http" : "io"));
+            postEvent(34, cancelled ? "cancel" : (e instanceof HttpsGet.HttpError ? "http" : "io"));
         } finally {
             if (conn != null) conn.disconnect();
             synchronized (lock) {

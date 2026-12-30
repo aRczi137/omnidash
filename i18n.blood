@@ -918,7 +918,7 @@ fn tr_en(key: str) -> str {
     if key == "upd_cur_ver" { return "App version: {1}" }
     if key == "upd_up_to_date_ver" { return "Version {1} is up to date." }
     if key == "upd_auto_t" { return "Download new versions automatically" }
-    if key == "upd_auto_s" { return "Phone checks through the PC helper and downloads ready updates on Wi-Fi. Installing always asks for confirmation." }
+    if key == "upd_auto_s" { return "Phone checks GitHub directly and downloads new versions by itself. Installing always asks for confirmation." }
     if key == "upd_check_btn" { return "Check for updates" }
     if key == "upd_checking" { return "Checking for updates…" }
     if key == "upd_pc_dl" { return "PC helper is downloading version {1} from GitHub…" }
@@ -933,13 +933,13 @@ fn tr_en(key: str) -> str {
     if key == "upd_install_short" { return "Install" }
     if key == "upd_download_short" { return "Download" }
     if key == "upd_later" { return "Later" }
-    if key == "upd_err_check" { return "Couldn't check for updates through the PC helper." }
-    if key == "upd_err_offline" { return "Connect to the PC helper to check for updates." }
+    if key == "upd_err_check" { return "Couldn't check for updates on GitHub. Check your internet connection and try again." }
+    if key == "upd_err_offline" { return "Connect to the internet to check for updates." }
     if key == "upd_err_dl_pc" { return "The PC helper couldn't download or verify the update package." }
-    if key == "upd_err_dl_phone" { return "Couldn't download the update to the phone or verify its hash." }
+    if key == "upd_err_dl_phone" { return "Couldn't download the update to the phone or verify its signature and hash." }
     if key == "upd_err_install" { return "Couldn't open the Android installer. Allow installs from this source and try again." }
     if key == "upd_toast_ready" { return "Update {1} downloaded on phone" }
-    if key == "upd_secure_sub" { return "The PC helper checks the GitHub release signature and file hash before serving an update." }
+    if key == "upd_secure_sub" { return "Downloads come straight from GitHub. The app checks the ECDSA release signature, SHA-256 and signing certificate before installing." }
     if key == "upd_helper_btn" { return "Update PC helper to {1}" }
     if key == "upd_helper_started" { return "Checking and updating PC helper. It restarts by itself if a new version is found, and the phone reconnects." }
     if key == "upd_no_pc_assets" { return "The latest release on GitHub has no Android update package yet." }
@@ -1392,7 +1392,7 @@ fn tr_pl(key: str) -> str {
     if key == "upd_cur_ver" { return "Wersja aplikacji: {1}" }
     if key == "upd_up_to_date_ver" { return "Masz najnowszą wersję ({1})." }
     if key == "upd_auto_t" { return "Automatycznie pobieraj nowe wersje" }
-    if key == "upd_auto_s" { return "Telefon sprawdza przez helper na PC i pobiera gotowe aktualizacje przez Wi-Fi. Instalacja zawsze wymaga potwierdzenia." }
+    if key == "upd_auto_s" { return "Telefon sprawdza aktualizacje bezpośrednio na GitHubie i pobiera je sam. Instalacja zawsze wymaga potwierdzenia." }
     if key == "upd_check_btn" { return "Sprawdź aktualizacje" }
     if key == "upd_checking" { return "Sprawdzanie aktualizacji…" }
     if key == "upd_pc_dl" { return "Helper na PC pobiera wersję {1} z GitHuba…" }
@@ -1407,13 +1407,13 @@ fn tr_pl(key: str) -> str {
     if key == "upd_install_short" { return "Zainstaluj" }
     if key == "upd_download_short" { return "Pobierz" }
     if key == "upd_later" { return "Później" }
-    if key == "upd_err_check" { return "Nie udało się sprawdzić aktualizacji przez helpera na PC." }
-    if key == "upd_err_offline" { return "Połącz się z helperem na PC, aby sprawdzić aktualizacje." }
+    if key == "upd_err_check" { return "Nie udało się sprawdzić aktualizacji na GitHubie. Sprawdź połączenie z internetem i spróbuj ponownie." }
+    if key == "upd_err_offline" { return "Połącz się z internetem, aby sprawdzić aktualizacje." }
     if key == "upd_err_dl_pc" { return "Helper na PC nie mógł pobrać lub zweryfikować paczki aktualizacji." }
-    if key == "upd_err_dl_phone" { return "Nie udało się pobrać aktualizacji na telefon lub zweryfikować jej sumy kontrolnej." }
+    if key == "upd_err_dl_phone" { return "Nie udało się pobrać aktualizacji na telefon lub zweryfikować jej podpisu i sumy kontrolnej." }
     if key == "upd_err_install" { return "Nie udało się otworzyć instalatora Androida. Zezwól na instalacje z tego źródła i spróbuj ponownie." }
     if key == "upd_toast_ready" { return "Pobrano aktualizację {1} na telefon" }
-    if key == "upd_secure_sub" { return "Helper na PC sprawdza podpis wydania na GitHubie i sumę kontrolną pliku przed udostępnieniem aktualizacji." }
+    if key == "upd_secure_sub" { return "Pobieranie idzie prosto z GitHuba. Przed instalacją apka sprawdza podpis ECDSA wydania, sumę SHA-256 i certyfikat podpisu." }
     if key == "upd_helper_btn" { return "Zaktualizuj helper na PC do {1}" }
     if key == "upd_helper_started" { return "Sprawdzanie i aktualizacja helpera na PC. Jeśli jest nowa wersja, helper uruchomi się ponownie, a telefon połączy się automatycznie." }
     if key == "upd_no_pc_assets" { return "Najnowsze wydanie na GitHubie nie ma jeszcze paczki aktualizacji dla Androida." }
@@ -1866,7 +1866,7 @@ fn tr_de(key: str) -> str {
     if key == "upd_cur_ver" { return "App-Version: {1}" }
     if key == "upd_up_to_date_ver" { return "Version {1} ist aktuell." }
     if key == "upd_auto_t" { return "Neue Versionen automatisch herunterladen" }
-    if key == "upd_auto_s" { return "Das Telefon prüft über den PC-Helper und lädt bereite Updates per WLAN. Die Installation erfordert immer eine Bestätigung." }
+    if key == "upd_auto_s" { return "Das Telefon prüft direkt auf GitHub nach Updates und lädt sie selbst herunter. Die Installation fragt immer nach." }
     if key == "upd_check_btn" { return "Nach Updates suchen" }
     if key == "upd_checking" { return "Suche nach Updates…" }
     if key == "upd_pc_dl" { return "Der PC-Helper lädt Version {1} von GitHub…" }
@@ -1881,13 +1881,13 @@ fn tr_de(key: str) -> str {
     if key == "upd_install_short" { return "Installieren" }
     if key == "upd_download_short" { return "Laden" }
     if key == "upd_later" { return "Später" }
-    if key == "upd_err_check" { return "Update-Prüfung über den PC-Helper fehlgeschlagen." }
-    if key == "upd_err_offline" { return "Für die Update-Suche ist eine Verbindung zum PC-Helper nötig." }
+    if key == "upd_err_check" { return "Update-Prüfung auf GitHub fehlgeschlagen. Internetverbindung prüfen und erneut versuchen." }
+    if key == "upd_err_offline" { return "Verbinde dich mit dem Internet, um nach Updates zu suchen." }
     if key == "upd_err_dl_pc" { return "Der PC-Helper konnte das Update-Paket nicht laden oder prüfen." }
-    if key == "upd_err_dl_phone" { return "Update konnte nicht aufs Telefon geladen oder per Prüfsumme verifiziert werden." }
+    if key == "upd_err_dl_phone" { return "Update konnte nicht geladen oder seine Signatur und Prüfsumme nicht geprüft werden." }
     if key == "upd_err_install" { return "Der Android-Installer konnte nicht geöffnet werden. Installationen aus dieser Quelle erlauben und erneut versuchen." }
     if key == "upd_toast_ready" { return "Update {1} aufs Telefon geladen" }
-    if key == "upd_secure_sub" { return "Der PC-Helper prüft vor der Bereitstellung die Signatur des GitHub-Releases und die Dateiprüfsumme." }
+    if key == "upd_secure_sub" { return "Downloads kommen direkt von GitHub. Vor der Installation prüft die App die ECDSA-Signatur, SHA-256 und das Signaturzertifikat." }
     if key == "upd_helper_btn" { return "PC-Helper auf {1} aktualisieren" }
     if key == "upd_helper_started" { return "PC-Helper wird geprüft und aktualisiert. Bei einer neuen Version startet er neu und das Telefon verbindet sich automatisch." }
     if key == "upd_no_pc_assets" { return "Das neueste GitHub-Release enthält noch kein Android-Updatepaket." }
@@ -2340,7 +2340,7 @@ fn tr_es(key: str) -> str {
     if key == "upd_cur_ver" { return "Versión de la aplicación: {1}" }
     if key == "upd_up_to_date_ver" { return "La versión {1} está actualizada." }
     if key == "upd_auto_t" { return "Descargar nuevas versiones automáticamente" }
-    if key == "upd_auto_s" { return "El teléfono comprueba mediante el asistente de PC y descarga las actualizaciones por Wi-Fi. La instalación siempre pide confirmación." }
+    if key == "upd_auto_s" { return "El teléfono busca actualizaciones directamente en GitHub y las descarga solo. La instalación siempre pide confirmación." }
     if key == "upd_check_btn" { return "Buscar actualizaciones" }
     if key == "upd_checking" { return "Buscando actualizaciones…" }
     if key == "upd_pc_dl" { return "El asistente de PC descarga la versión {1} de GitHub…" }
@@ -2355,13 +2355,13 @@ fn tr_es(key: str) -> str {
     if key == "upd_install_short" { return "Instalar" }
     if key == "upd_download_short" { return "Descargar" }
     if key == "upd_later" { return "Más tarde" }
-    if key == "upd_err_check" { return "No se pudo comprobar actualizaciones con el asistente de PC." }
-    if key == "upd_err_offline" { return "Conéctate al asistente de PC para buscar actualizaciones." }
+    if key == "upd_err_check" { return "No se pudo buscar actualizaciones en GitHub. Comprueba la conexión a internet e inténtalo de nuevo." }
+    if key == "upd_err_offline" { return "Conéctate a internet para buscar actualizaciones." }
     if key == "upd_err_dl_pc" { return "El asistente de PC no pudo descargar o verificar el paquete de actualización." }
-    if key == "upd_err_dl_phone" { return "No se pudo descargar la actualización en el teléfono o verificar su suma." }
+    if key == "upd_err_dl_phone" { return "No se pudo descargar la actualización al teléfono ni verificar su firma y suma." }
     if key == "upd_err_install" { return "No se pudo abrir el instalador de Android. Permite instalar desde esta fuente y reintenta." }
     if key == "upd_toast_ready" { return "Actualización {1} descargada en el teléfono" }
-    if key == "upd_secure_sub" { return "El asistente de PC comprueba la firma de la versión en GitHub y el hash del archivo antes de servirlo." }
+    if key == "upd_secure_sub" { return "Las descargas vienen directamente de GitHub. Antes de instalar, la app comprueba la firma ECDSA, SHA-256 y el certificado." }
     if key == "upd_helper_btn" { return "Actualizar asistente de PC a {1}" }
     if key == "upd_helper_started" { return "Comprobando y actualizando el asistente de PC. Si hay versión nueva, se reinicia y el teléfono se reconecta solo." }
     if key == "upd_no_pc_assets" { return "La última versión en GitHub aún no tiene paquete de actualización para Android." }
@@ -2814,7 +2814,7 @@ fn tr_fr(key: str) -> str {
     if key == "upd_cur_ver" { return "Version de l'application : {1}" }
     if key == "upd_up_to_date_ver" { return "La version {1} est à jour." }
     if key == "upd_auto_t" { return "Télécharger automatiquement les nouvelles versions" }
-    if key == "upd_auto_s" { return "Le téléphone vérifie via l'assistant PC et télécharge les mises à jour par Wi-Fi. L'installation demande toujours confirmation." }
+    if key == "upd_auto_s" { return "Le téléphone vérifie les mises à jour directement sur GitHub et les télécharge tout seul. L'installation demande toujours confirmation." }
     if key == "upd_check_btn" { return "Rechercher des mises à jour" }
     if key == "upd_checking" { return "Recherche de mises à jour…" }
     if key == "upd_pc_dl" { return "L'assistant PC télécharge la version {1} depuis GitHub…" }
@@ -2829,13 +2829,13 @@ fn tr_fr(key: str) -> str {
     if key == "upd_install_short" { return "Installer" }
     if key == "upd_download_short" { return "Télécharger" }
     if key == "upd_later" { return "Plus tard" }
-    if key == "upd_err_check" { return "Impossible de vérifier les mises à jour via l'assistant PC." }
-    if key == "upd_err_offline" { return "Connectez-vous à l'assistant PC pour vérifier les mises à jour." }
+    if key == "upd_err_check" { return "Impossible de vérifier les mises à jour sur GitHub. Vérifiez la connexion Internet et réessayez." }
+    if key == "upd_err_offline" { return "Connectez-vous à Internet pour vérifier les mises à jour." }
     if key == "upd_err_dl_pc" { return "L'assistant PC n'a pas pu télécharger ou vérifier le paquet de mise à jour." }
-    if key == "upd_err_dl_phone" { return "Impossible de télécharger la mise à jour sur le téléphone ou d'en vérifier l'empreinte." }
+    if key == "upd_err_dl_phone" { return "Impossible de télécharger la mise à jour sur le téléphone ou de vérifier sa signature et son empreinte." }
     if key == "upd_err_install" { return "Impossible d'ouvrir l'installateur Android. Autorisez cette source et réessayez." }
     if key == "upd_toast_ready" { return "Mise à jour {1} téléchargée sur le téléphone" }
-    if key == "upd_secure_sub" { return "L'assistant PC vérifie la signature de la version GitHub et l'empreinte du fichier avant de la proposer." }
+    if key == "upd_secure_sub" { return "Les téléchargements viennent directement de GitHub. Avant l'installation, l'application vérifie la signature ECDSA, le SHA-256 et le certificat." }
     if key == "upd_helper_btn" { return "Mettre à jour l'assistant PC vers {1}" }
     if key == "upd_helper_started" { return "Vérification et mise à jour de l'assistant PC. S'il y a une nouvelle version, il redémarre et le téléphone se reconnecte." }
     if key == "upd_no_pc_assets" { return "La dernière version sur GitHub n'a pas encore de paquet Android." }
@@ -3288,7 +3288,7 @@ fn tr_hu(key: str) -> str {
     if key == "upd_cur_ver" { return "Alkalmazás verziója: {1}" }
     if key == "upd_up_to_date_ver" { return "A(z) {1} verzió naprakész." }
     if key == "upd_auto_t" { return "Új verziók automatikus letöltése" }
-    if key == "upd_auto_s" { return "A telefon a PC-segédprogramon keresztül ellenőriz és Wi-Fi-n letölti a kész frissítéseket. A telepítés mindig megerősítést kér." }
+    if key == "upd_auto_s" { return "A telefon közvetlenül a GitHubon ellenőrzi a frissítéseket és maga tölti le őket. A telepítéshez mindig megerősítés kell." }
     if key == "upd_check_btn" { return "Frissítések keresése" }
     if key == "upd_checking" { return "Frissítések keresése…" }
     if key == "upd_pc_dl" { return "A PC-segéd letölti a(z) {1} verziót a GitHubról…" }
@@ -3303,13 +3303,13 @@ fn tr_hu(key: str) -> str {
     if key == "upd_install_short" { return "Telepítés" }
     if key == "upd_download_short" { return "Letöltés" }
     if key == "upd_later" { return "Később" }
-    if key == "upd_err_check" { return "Nem sikerült frissítéseket ellenőrizni a PC-segédprogramon keresztül." }
-    if key == "upd_err_offline" { return "A frissítések ellenőrzéséhez kapcsolódni kell a PC-segédprogramhoz." }
+    if key == "upd_err_check" { return "Nem sikerült frissítéseket ellenőrizni a GitHubon. Ellenőrizd az internetkapcsolatot, és próbáld újra." }
+    if key == "upd_err_offline" { return "Csatlakozz az internetre a frissítések ellenőrzéséhez." }
     if key == "upd_err_dl_pc" { return "A PC-segéd nem tudta letölteni vagy ellenőrizni a frissítési csomagot." }
-    if key == "upd_err_dl_phone" { return "Nem sikerült letölteni a frissítést a telefonra vagy ellenőrizni a hashét." }
+    if key == "upd_err_dl_phone" { return "Nem sikerült letölteni a frissítést a telefonra, vagy ellenőrizni az aláírását és a hashét." }
     if key == "upd_err_install" { return "Nem sikerült megnyitni az Android telepítőt. Engedélyezd a telepítést ebből a forrásból, és próbáld újra." }
     if key == "upd_toast_ready" { return "Frissítés ({1}) letöltve a telefonra" }
-    if key == "upd_secure_sub" { return "A PC-segéd a telepítő átadása előtt ellenőrzi a GitHub-kiadás aláírását és a fájl hashét." }
+    if key == "upd_secure_sub" { return "A letöltés közvetlenül a GitHubról történik. Telepítés előtt az app ellenőrzi az ECDSA-aláírást, a SHA-256-ot és a tanúsítványt." }
     if key == "upd_helper_btn" { return "PC-segéd frissítése erre: {1}" }
     if key == "upd_helper_started" { return "PC-segéd ellenőrzése és frissítése. Új verzió esetén újraindul, és a telefon automatikusan újracsatlakozik." }
     if key == "upd_no_pc_assets" { return "A legújabb GitHub-kiadásban még nincs Android frissítési csomag." }
@@ -3762,7 +3762,7 @@ fn tr_it(key: str) -> str {
     if key == "upd_cur_ver" { return "Versione dell'app: {1}" }
     if key == "upd_up_to_date_ver" { return "La versione {1} è aggiornata." }
     if key == "upd_auto_t" { return "Scarica automaticamente le nuove versioni" }
-    if key == "upd_auto_s" { return "Il telefono controlla tramite l'helper PC e scarica gli aggiornamenti pronti via Wi-Fi. L'installazione richiede sempre conferma." }
+    if key == "upd_auto_s" { return "Il telefono controlla gli aggiornamenti direttamente su GitHub e li scarica da solo. L'installazione richiede sempre conferma." }
     if key == "upd_check_btn" { return "Controlla aggiornamenti" }
     if key == "upd_checking" { return "Ricerca aggiornamenti…" }
     if key == "upd_pc_dl" { return "L'helper sul PC sta scaricando la versione {1} da GitHub…" }
@@ -3777,13 +3777,13 @@ fn tr_it(key: str) -> str {
     if key == "upd_install_short" { return "Installa" }
     if key == "upd_download_short" { return "Scarica" }
     if key == "upd_later" { return "Più tardi" }
-    if key == "upd_err_check" { return "Impossibile controllare gli aggiornamenti tramite l'helper PC." }
-    if key == "upd_err_offline" { return "Connettiti all'helper PC per controllare gli aggiornamenti." }
+    if key == "upd_err_check" { return "Impossibile controllare gli aggiornamenti su GitHub. Controlla la connessione a internet e riprova." }
+    if key == "upd_err_offline" { return "Connettiti a internet per controllare gli aggiornamenti." }
     if key == "upd_err_dl_pc" { return "L'helper PC non è riuscito a scaricare o verificare il pacchetto." }
-    if key == "upd_err_dl_phone" { return "Impossibile scaricare l'aggiornamento sul telefono o verificarne l'hash." }
+    if key == "upd_err_dl_phone" { return "Impossibile scaricare l'aggiornamento sul telefono o verificarne firma e hash." }
     if key == "upd_err_install" { return "Impossibile aprire il programma di installazione Android. Consenti l'installazione da questa fonte e riprova." }
     if key == "upd_toast_ready" { return "Aggiornamento {1} scaricato sul telefono" }
-    if key == "upd_secure_sub" { return "L'helper PC verifica la firma della release GitHub e l'hash del file prima di distribuirlo." }
+    if key == "upd_secure_sub" { return "I download arrivano direttamente da GitHub. Prima di installare, l'app verifica firma ECDSA, SHA-256 e certificato." }
     if key == "upd_helper_btn" { return "Aggiorna helper PC alla versione {1}" }
     if key == "upd_helper_started" { return "Controllo e aggiornamento dell'helper PC. Se c'è una nuova versione si riavvia e il telefono si riconnette." }
     if key == "upd_no_pc_assets" { return "L'ultima release su GitHub non ha ancora un pacchetto Android." }
@@ -4236,7 +4236,7 @@ fn tr_pt(key: str) -> str {
     if key == "upd_cur_ver" { return "Versão do app: {1}" }
     if key == "upd_up_to_date_ver" { return "A versão {1} está atualizada." }
     if key == "upd_auto_t" { return "Baixar novas versões automaticamente" }
-    if key == "upd_auto_s" { return "O telefone verifica pelo helper do PC e baixa atualizações prontas no Wi-Fi. A instalação sempre pede confirmação." }
+    if key == "upd_auto_s" { return "O telefone verifica atualizações diretamente no GitHub e baixa sozinho. A instalação sempre pede confirmação." }
     if key == "upd_check_btn" { return "Verificar atualizações" }
     if key == "upd_checking" { return "Verificando atualizações…" }
     if key == "upd_pc_dl" { return "O helper no PC está baixando a versão {1} do GitHub…" }
@@ -4251,13 +4251,13 @@ fn tr_pt(key: str) -> str {
     if key == "upd_install_short" { return "Instalar" }
     if key == "upd_download_short" { return "Baixar" }
     if key == "upd_later" { return "Mais tarde" }
-    if key == "upd_err_check" { return "Não foi possível verificar atualizações pelo helper do PC." }
-    if key == "upd_err_offline" { return "Conecte-se ao helper do PC para verificar atualizações." }
+    if key == "upd_err_check" { return "Não foi possível verificar atualizações no GitHub. Confira sua conexão com a internet e tente de novo." }
+    if key == "upd_err_offline" { return "Conecte-se à internet para verificar atualizações." }
     if key == "upd_err_dl_pc" { return "O helper do PC não conseguiu baixar ou verificar o pacote de atualização." }
-    if key == "upd_err_dl_phone" { return "Não foi possível baixar a atualização no telefone ou verificar o hash." }
+    if key == "upd_err_dl_phone" { return "Não foi possível baixar a atualização para o telefone ou verificar sua assinatura e hash." }
     if key == "upd_err_install" { return "Não foi possível abrir o instalador do Android. Permita instalações desta fonte e tente novamente." }
     if key == "upd_toast_ready" { return "Atualização {1} baixada no telefone" }
-    if key == "upd_secure_sub" { return "O helper do PC verifica a assinatura da release no GitHub e o hash do arquivo antes de enviá-lo." }
+    if key == "upd_secure_sub" { return "Os downloads vêm direto do GitHub. Antes de instalar, o app verifica a assinatura ECDSA, o SHA-256 e o certificado." }
     if key == "upd_helper_btn" { return "Atualizar helper do PC para {1}" }
     if key == "upd_helper_started" { return "Verificando e atualizando o helper do PC. Se houver nova versão, ele reinicia e o telefone reconecta sozinho." }
     if key == "upd_no_pc_assets" { return "A versão mais recente no GitHub ainda não tem pacote de atualização para Android." }
@@ -4710,7 +4710,7 @@ fn tr_ru(key: str) -> str {
     if key == "upd_cur_ver" { return "Версия приложения: {1}" }
     if key == "upd_up_to_date_ver" { return "Версия {1} актуальна." }
     if key == "upd_auto_t" { return "Автоматически скачивать новые версии" }
-    if key == "upd_auto_s" { return "Телефон проверяет через помощник на ПК и скачивает готовые обновления по Wi-Fi. Установка всегда требует подтверждения." }
+    if key == "upd_auto_s" { return "Телефон сам проверяет обновления прямо на GitHub и скачивает их. Установка всегда требует подтверждения." }
     if key == "upd_check_btn" { return "Проверить обновления" }
     if key == "upd_checking" { return "Проверка обновлений…" }
     if key == "upd_pc_dl" { return "Помощник на ПК скачивает версию {1} с GitHub…" }
@@ -4725,13 +4725,13 @@ fn tr_ru(key: str) -> str {
     if key == "upd_install_short" { return "Установить" }
     if key == "upd_download_short" { return "Скачать" }
     if key == "upd_later" { return "Позже" }
-    if key == "upd_err_check" { return "Не удалось проверить обновления через помощник на ПК." }
-    if key == "upd_err_offline" { return "Подключитесь к помощнику на ПК для проверки обновлений." }
+    if key == "upd_err_check" { return "Не удалось проверить обновления на GitHub. Проверьте подключение к интернету и повторите попытку." }
+    if key == "upd_err_offline" { return "Подключитесь к интернету, чтобы проверить обновления." }
     if key == "upd_err_dl_pc" { return "Помощник на ПК не смог скачать или проверить пакет обновления." }
-    if key == "upd_err_dl_phone" { return "Не удалось скачать обновление на телефон или проверить его хеш." }
+    if key == "upd_err_dl_phone" { return "Не удалось скачать обновление на телефон или проверить его подпись и хеш." }
     if key == "upd_err_install" { return "Не удалось открыть установщик Android. Разрешите установку из этого источника и повторите попытку." }
     if key == "upd_toast_ready" { return "Обновление {1} скачано на телефон" }
-    if key == "upd_secure_sub" { return "Помощник на ПК проверяет подпись релиза на GitHub и хеш файла перед отправкой на телефон." }
+    if key == "upd_secure_sub" { return "Загрузка идёт прямо с GitHub. Перед установкой приложение проверяет подпись ECDSA, SHA-256 и сертификат." }
     if key == "upd_helper_btn" { return "Обновить помощник на ПК до {1}" }
     if key == "upd_helper_started" { return "Проверка и обновление помощника на ПК. При наличии новой версии он перезапустится, и телефон подключится автоматически." }
     if key == "upd_no_pc_assets" { return "В последнем выпуске на GitHub ещё нет пакета обновления для Android." }
@@ -5184,7 +5184,7 @@ fn tr_tr(key: str) -> str {
     if key == "upd_cur_ver" { return "Uygulama sürümü: {1}" }
     if key == "upd_up_to_date_ver" { return "{1} sürümü güncel." }
     if key == "upd_auto_t" { return "Yeni sürümleri otomatik indir" }
-    if key == "upd_auto_s" { return "Telefon, PC yardımcısı üzerinden kontrol eder ve hazır güncellemeleri Wi-Fi ile indirir. Kurulum her zaman onay ister." }
+    if key == "upd_auto_s" { return "Telefon güncellemeleri doğrudan GitHub'dan denetler ve kendisi indirir. Kurulum her zaman onay ister." }
     if key == "upd_check_btn" { return "Güncellemeleri kontrol et" }
     if key == "upd_checking" { return "Güncellemeler kontrol ediliyor…" }
     if key == "upd_pc_dl" { return "PC yardımcısı {1} sürümünü GitHub'dan indiriyor…" }
@@ -5199,13 +5199,13 @@ fn tr_tr(key: str) -> str {
     if key == "upd_install_short" { return "Kur" }
     if key == "upd_download_short" { return "İndir" }
     if key == "upd_later" { return "Sonra" }
-    if key == "upd_err_check" { return "PC yardımcısı üzerinden güncellemeler kontrol edilemedi." }
-    if key == "upd_err_offline" { return "Güncellemeleri kontrol etmek için PC yardımcısına bağlanın." }
+    if key == "upd_err_check" { return "GitHub'da güncellemeler denetlenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin." }
+    if key == "upd_err_offline" { return "Güncellemeleri denetlemek için internete bağlanın." }
     if key == "upd_err_dl_pc" { return "PC yardımcısı güncelleme paketini indiremedi veya doğrulayamadı." }
-    if key == "upd_err_dl_phone" { return "Güncelleme telefona indirilemedi veya karması doğrulanamadı." }
+    if key == "upd_err_dl_phone" { return "Güncelleme telefona indirilemedi veya imzası ve karması doğrulanamadı." }
     if key == "upd_err_install" { return "Android yükleyicisi açılamadı. Bu kaynaktan yüklemeye izin verip tekrar deneyin." }
     if key == "upd_toast_ready" { return "Güncelleme {1} telefona indirildi" }
-    if key == "upd_secure_sub" { return "PC yardımcısı güncellemeyi göndermeden önce GitHub sürüm imzasını ve dosya karmasını kontrol eder." }
+    if key == "upd_secure_sub" { return "İndirmeler doğrudan GitHub'dan gelir. Kurulumdan önce uygulama ECDSA imzasını, SHA-256'yı ve sertifikayı denetler." }
     if key == "upd_helper_btn" { return "PC yardımcısını {1} sürümüne güncelle" }
     if key == "upd_helper_started" { return "PC yardımcısı kontrol ediliyor ve güncelleniyor. Yeni sürüm varsa yeniden başlar ve telefon otomatik bağlanır." }
     if key == "upd_no_pc_assets" { return "GitHub'daki en son sürümde henüz Android güncelleme paketi yok." }
@@ -5658,7 +5658,7 @@ fn tr_zh(key: str) -> str {
     if key == "upd_cur_ver" { return "应用版本：{1}" }
     if key == "upd_up_to_date_ver" { return "版本 {1} 已是最新。" }
     if key == "upd_auto_t" { return "自动下载新版本" }
-    if key == "upd_auto_s" { return "手机通过电脑助手检查并通过 Wi-Fi 下载已准备好的更新。安装始终需要确认。" }
+    if key == "upd_auto_s" { return "手机直接从 GitHub 检查更新并自动下载，无需电脑助手。安装时始终需要确认。" }
     if key == "upd_check_btn" { return "检查更新" }
     if key == "upd_checking" { return "正在检查更新…" }
     if key == "upd_pc_dl" { return "电脑助手正在从 GitHub 下载 {1} 版本…" }
@@ -5673,13 +5673,13 @@ fn tr_zh(key: str) -> str {
     if key == "upd_install_short" { return "安装" }
     if key == "upd_download_short" { return "下载" }
     if key == "upd_later" { return "稍后" }
-    if key == "upd_err_check" { return "无法通过电脑助手检查更新。" }
-    if key == "upd_err_offline" { return "请连接到电脑助手以检查更新。" }
+    if key == "upd_err_check" { return "无法在 GitHub 上检查更新。请检查网络连接后重试。" }
+    if key == "upd_err_offline" { return "请连接网络以检查更新。" }
     if key == "upd_err_dl_pc" { return "电脑助手无法下载或验证更新包。" }
-    if key == "upd_err_dl_phone" { return "无法将更新下载到手机或验证其哈希值。" }
+    if key == "upd_err_dl_phone" { return "无法将更新下载到手机或验证其签名和哈希值。" }
     if key == "upd_err_install" { return "无法打开 Android 安装程序。请允许来自此来源的安装后重试。" }
     if key == "upd_toast_ready" { return "更新 {1} 已下载到手机" }
-    if key == "upd_secure_sub" { return "电脑助手在发送更新前会验证 GitHub 版本的签名和文件哈希值。" }
+    if key == "upd_secure_sub" { return "更新直接下载自 GitHub。安装前应用会验证 ECDSA 签名和 SHA-256。" }
     if key == "upd_helper_btn" { return "将电脑助手更新到 {1}" }
     if key == "upd_helper_started" { return "正在检查并更新电脑助手。如有新版本，助手会自动重启，手机将自动重新连接。" }
     if key == "upd_no_pc_assets" { return "GitHub 上的最新版本尚无 Android 更新包。" }
