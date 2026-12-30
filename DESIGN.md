@@ -1,6 +1,6 @@
 # OmniDash: system wizualny
 
-Opis kierunku i zasad wizualnych aktualnej aplikacji, zarówno w wersji demo, jak i produkcyjnej (`0.2.12`). Powstał na podstawie audytu wyglądu, katalogu avoid-ai-design, wskazówek superdesign i biblioteki Kinetics (kinetics.colorion.co).
+Opis kierunku i zasad wizualnych aktualnej aplikacji, zarówno w wersji demo, jak i produkcyjnej (`0.2.17`). Powstał na podstawie audytu wyglądu, katalogu avoid-ai-design, wskazówek superdesign i biblioteki Kinetics (kinetics.colorion.co).
 
 ## Kierunek: panel konsoli, nie dashboard z kafelkami
 
@@ -64,11 +64,11 @@ Z Kinetics bierzemy tylko wzorce, które komunikują zmianę stanu:
 
 ## Ekran po ekranie
 
-**Home**
-- Na górze pasek: nazwa, a obok po prawej przełącznik konsoli (Online/Demo) i zębatka.
-- Główny bohater to jedna karta stanu: duża nazwa gry na konsoli, pod nią linia pamięci i cztery odczyty temperatur jedno obok drugiego, bez czterech kafelków.
-- Pod nią pasek kolejki: „Castle Crashers 40%” z podzielonym paskiem postępu i przyciskiem Otwórz.
-- Liczniki Ready, W trakcie, Oczekuje i Błędy jako jedna linia tekstu, nie cztery karty.
+**Home (Start)**
+- Na górze pasek: wordmark OmniDash z czystym znakiem logo, a obok po prawej pigułka stanu konsoli (Online/Demo) i jedna ikona zębatki.
+- Główna karta stanu: duża nazwa tytułu (nazwa gry z biblioteki albo Ekran główny zamiast ścieżki `\Device\...`), pod nią blok Guide live z tytułem ID, czasem sesji, łącznym czasem i liczbą startów (gdy play-time jest włączone) oraz czterema odczytami temperatur CPU/GPU/pamięć/obudowa obok siebie.
+- Sekcja „Sterowanie konsolą” w tej samej karcie: przyciski Restart i Wyłącz obok siebie oraz przycisk zrzutu ekranu pod nimi. Działają w grze oraz na pulpicie (przy wtyczce z `home_power`); bez wymaganej telemetrii lub wtyczki pojawia się krótki tekst z powodem.
+- Pod kartą statusu pasek kolejki z liczbami w jednej linii i przyciskiem otwierania Kolejki (albo podsumowaniem aktywnego pobierania).
 
 **Sklep**
 - Nagłówek z licznikiem gier i sortowaniem jako zwykły tekst po prawej.
@@ -87,8 +87,9 @@ Z Kinetics bierzemy tylko wzorce, które komunikują zmianę stanu:
 - Drive chips stay above a measured, wrapped chip strip (All, Favourites, Hidden, collections) inside a bounded scroll strip, with a Library diagnostics button below. A pending-marks banner above the list opens the Omni360 reload confirmation.
 
 **Pliki**
-- Nagłówek: tytuł, ścieżka, potem jeden przycisk „Dodaj” z menu (folder, upload). Odświeżanie w menu. Zębatka zostaje jedna.
-- Wiersze folderów i plików bez przyciemnionych kwadratów, tylko ikona i tekst.
+- Nagłówek: tytuł, ścieżka ze strzałką w górę, potem jeden przycisk „Dodaj” z menu (folder, upload) i zębatka; żeton dysków w poziomie pod ścieżką.
+- Wiersze folderów i plików z samą ikoną i tekstem. Foldery o nazwie znanego Title ID pokazują nazwę gry dużą czcionką, a pod nią ID i typ wpisu.
+- Błąd FTP pokazuje porady o włączeniu FTP tylko przy braku połączenia, błędzie logowania lub offline konsoli. Brak folderu ma własny tytuł i krótką treść, a podczas gry dokłada notkę, że FTP wróci na pulpicie.
 
 **Ustawienia**
 - Języki jako lista z nazwą języka i kodem, zaznaczony wiersz z zieloną kreską z lewej.
