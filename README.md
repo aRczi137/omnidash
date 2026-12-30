@@ -1,5 +1,7 @@
 # OmniDash
 
+[![Release](https://img.shields.io/github/v/release/aRczi137/omnidash?style=flat&logo=github&label=release&color=107C10)](https://github.com/aRczi137/omnidash/releases/latest) [![Stars](https://img.shields.io/github/stars/aRczi137/omnidash?style=flat&logo=github&label=stars&color=107C10)](https://github.com/aRczi137/omnidash/stargazers) [![License](https://img.shields.io/badge/license-AGPL--3.0-107C10?style=flat)](LICENSE) [![Downloads](https://img.shields.io/github/downloads/aRczi137/omnidash/total?style=flat&logo=github&label=downloads&color=107C10)](https://github.com/aRczi137/omnidash/releases) [![Android](https://img.shields.io/static/v1?label=Android&message=9%2B&color=107C10&logo=android&logoColor=white)](https://github.com/aRczi137/omnidash/releases/latest)
+
 ![OmniDash on Android: library, Start with live temperatures and power controls, and Queue](screenshots/hero.png)
 
 OmniDash turns an Android phone into a companion for an Xbox 360 running [Omni360](https://github.com/JustGillin/omni360). A Windows helper sits on your PC, pairs with the phone and bridges it to the console over your home network.
@@ -135,6 +137,10 @@ python scripts\release_dash.py --version 0.2.17 --version-code 19 --helper-versi
 ```
 
 Publishing creates a GitHub Release with the six signed assets, pushes the source mirror to `main` and marks the release as latest. Signing keys and keystores stay outside git; the script refuses to commit them.
+
+## License
+
+OmniDash is licensed under the [GNU Affero General Public License v3.0](LICENSE), matching Omni360, whose helper codebase this project extends. Bundled third-party components keep their own licenses: IBM Plex, Space Grotesk and Inter under the SIL Open Font License, Solar icons under CC BY 4.0 and ZXing under Apache-2.0.
 
 ## Credits
 
