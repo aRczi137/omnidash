@@ -69,7 +69,7 @@ fn dtr_en(key: str) -> str {
     if key == "demo_settings_note" { return "Sample data stays on this phone. No PC helper, Xbox connection or automatic update is used." }
     if key == "demo_about_build" { return "Offline demo build" }
     if key == "demo_lang_sub" { return "Changes apply right away for this demo session." }
-    if key == "demo_games_hint" { return "Tap a game row to open its folder in Files." }
+    if key == "demo_games_hint" { return "Tap a game row for favourites, hidden, rename, collections and its folder." }
     if key == "demo_keys_info" { return "Demo keys are checked in this session only. They are never saved to a PC or sent anywhere. You can type any sample text to try the form." }
     if key == "demo_access_key" { return "Access key" }
     if key == "demo_secret_key" { return "Secret key" }
@@ -109,7 +109,7 @@ fn dtr_pl(key: str) -> str {
     if key == "demo_settings_note" { return "Przykładowe dane zostają na tym telefonie. Aplikacja nie korzysta z helpera na PC, połączenia z Xboxem ani automatycznych aktualizacji." }
     if key == "demo_about_build" { return "Wersja demonstracyjna offline" }
     if key == "demo_lang_sub" { return "Zmiana działa od razu dla tej sesji demo." }
-    if key == "demo_games_hint" { return "Dotknij wiersza gry, aby otworzyć jej folder w Plikach." }
+    if key == "demo_games_hint" { return "Dotknij wiersza gry, aby zarządzać ulubionymi, ukrywaniem, nazwą i kolekcjami lub otworzyć folder." }
     if key == "demo_keys_info" { return "Klucze w demo działają tylko w tej sesji. Nie są zapisywane na PC ani nigdzie wysyłane. Możesz wpisać dowolny przykładowy tekst, aby wypróbować formularz." }
     if key == "demo_access_key" { return "Klucz dostępu" }
     if key == "demo_secret_key" { return "Klucz tajny" }
@@ -121,7 +121,7 @@ fn dtr_pl(key: str) -> str {
     if key == "a11y_back" { return "Wstecz" }
     if key == "a11y_job_menu" { return "Menu zadania: {1}" }
     if key == "a11y_job_remove" { return "Usu? z kolejki: {1}" }
-    if key == "demo_swipe_hint" { return "Przesu? kafelek zadania w lewo, aby je usun??." }
+    if key == "demo_swipe_hint" { return "Przesuń kafelek zadania w lewo, aby je usunąć." }
     if key == "a11y_actions_for" { return "Opcje: {1}" }
     if key == "toast_already_q" { return "Już w kolejce: {1}" }
     if key == "toast_added_q" { return "Dodano do kolejki demo: {1}" }
@@ -149,7 +149,7 @@ fn dtr_de(key: str) -> str {
     if key == "demo_settings_note" { return "Beispieldaten bleiben auf diesem Telefon. Kein PC-Helper, keine Xbox-Verbindung und keine automatischen Updates." }
     if key == "demo_about_build" { return "Offline-Demoversion" }
     if key == "demo_lang_sub" { return "Änderungen gelten sofort für diese Demositzung." }
-    if key == "demo_games_hint" { return "Tippe auf eine Spielzeile, um ihren Ordner in Dateien zu öffnen." }
+    if key == "demo_games_hint" { return "Tippe auf eine Spielzeile für Favoriten, Ausblenden, Namen, Sammlungen und den Ordner." }
     if key == "demo_keys_info" { return "Demo-Schlüssel gelten nur für diese Sitzung. Sie werden nicht auf einem PC gespeichert und nirgendwohin gesendet." }
     if key == "demo_access_key" { return "Zugriffsschlüssel" }
     if key == "demo_secret_key" { return "Geheimer Schlüssel" }
@@ -189,7 +189,7 @@ fn dtr_es(key: str) -> str {
     if key == "demo_settings_note" { return "Los datos de ejemplo se quedan en este teléfono. No se usa el helper de PC, ni conexión a Xbox ni actualizaciones automáticas." }
     if key == "demo_about_build" { return "Versión demo sin conexión" }
     if key == "demo_lang_sub" { return "Los cambios se aplican al instante en esta sesión de demostración." }
-    if key == "demo_games_hint" { return "Toca un juego para abrir su carpeta en Archivos." }
+    if key == "demo_games_hint" { return "Toca un juego para favoritos, ocultar, renombrar, colecciones o abrir su carpeta." }
     if key == "demo_keys_info" { return "Las claves de la demo solo valen para esta sesión. No se guardan en un PC ni se envían a ningún sitio." }
     if key == "demo_access_key" { return "Clave de acceso" }
     if key == "demo_secret_key" { return "Clave secreta" }
@@ -229,7 +229,7 @@ fn dtr_fr(key: str) -> str {
     if key == "demo_settings_note" { return "Les données d'exemple restent sur ce téléphone. Aucun helper PC, aucune connexion Xbox et aucune mise à jour automatique." }
     if key == "demo_about_build" { return "Version de démonstration hors ligne" }
     if key == "demo_lang_sub" { return "Les changements s'appliquent immédiatement pour cette session de démo." }
-    if key == "demo_games_hint" { return "Touchez un jeu pour ouvrir son dossier dans Fichiers." }
+    if key == "demo_games_hint" { return "Touchez une ligne de jeu pour favoris, masquage, renommage, collections ou dossier." }
     if key == "demo_keys_info" { return "Les clés de démo ne valent que pour cette session. Elles ne sont enregistrées sur aucun PC et envoyées nulle part." }
     if key == "demo_access_key" { return "Clé d'accès" }
     if key == "demo_secret_key" { return "Clé secrète" }
@@ -241,7 +241,7 @@ fn dtr_fr(key: str) -> str {
     if key == "a11y_back" { return "Retour" }
     if key == "a11y_job_menu" { return "Menu de la tâche : {1}" }
     if key == "a11y_job_remove" { return "Retirer de la file : {1}" }
-    if key == "demo_swipe_hint" { return "Faites glisser une t?che vers la gauche pour la retirer." }
+    if key == "demo_swipe_hint" { return "Faites glisser une tâche vers la gauche pour la retirer." }
     if key == "a11y_actions_for" { return "Actions pour {1}" }
     if key == "toast_already_q" { return "Déjà dans la file : {1}" }
     if key == "toast_added_q" { return "Ajouté à la file de démo : {1}" }
@@ -269,7 +269,7 @@ fn dtr_hu(key: str) -> str {
     if key == "demo_settings_note" { return "A mintaadatok ezen a telefonon maradnak. Nincs PC-helper, Xbox-kapcsolat vagy automatikus frissítés." }
     if key == "demo_about_build" { return "Offline demó verzió" }
     if key == "demo_lang_sub" { return "A változtatás azonnal érvényes erre a demó munkamenetre." }
-    if key == "demo_games_hint" { return "Érintsd meg a játék sorát a mappájának megnyitásához a Fájlokban." }
+    if key == "demo_games_hint" { return "Érintsd meg a játéksort a kedvenc, rejtés, név, gyűjtemény beállításaihoz vagy a mappa megnyitásához." }
     if key == "demo_keys_info" { return "A demó kulcsok csak erre a munkamenetre érvényesek. Nem mentődnek PC-re, és semmilyen címre nem küldődnek." }
     if key == "demo_access_key" { return "Hozzáférési kulcs" }
     if key == "demo_secret_key" { return "Titkos kulcs" }
@@ -280,8 +280,8 @@ fn dtr_hu(key: str) -> str {
     if key == "a11y_up_folder" { return "Egy mappával feljebb" }
     if key == "a11y_back" { return "Vissza" }
     if key == "a11y_job_menu" { return "Feladat menüje: {1}" }
-    if key == "a11y_job_remove" { return "Elt?vol?t?s a sorb?l: {1}" }
-    if key == "demo_swipe_hint" { return "H?zz egy feladatot balra az elt?vol?t?s?hoz." }
+    if key == "a11y_job_remove" { return "Eltávolítás a sorból: {1}" }
+    if key == "demo_swipe_hint" { return "Húzz egy feladatot balra az eltávolításához." }
     if key == "a11y_actions_for" { return "Műveletek ehhez: {1}" }
     if key == "toast_already_q" { return "Már a sorban van: {1}" }
     if key == "toast_added_q" { return "Hozzáadva a demó sorhoz: {1}" }
@@ -309,7 +309,7 @@ fn dtr_it(key: str) -> str {
     if key == "demo_settings_note" { return "I dati di esempio restano su questo telefono. Nessun helper su PC, nessuna connessione a Xbox e nessun aggiornamento automatico." }
     if key == "demo_about_build" { return "Build dimostrativa offline" }
     if key == "demo_lang_sub" { return "Le modifiche valgono subito per questa sessione demo." }
-    if key == "demo_games_hint" { return "Tocca un gioco per aprire la sua cartella in File." }
+    if key == "demo_games_hint" { return "Tocca una riga del gioco per preferiti, nascosti, rinomina, raccolte o aprire la cartella." }
     if key == "demo_keys_info" { return "Le chiavi demo valgono solo per questa sessione. Non vengono salvate su PC né inviate da nessuna parte." }
     if key == "demo_access_key" { return "Chiave di accesso" }
     if key == "demo_secret_key" { return "Chiave segreta" }
@@ -349,7 +349,7 @@ fn dtr_pt(key: str) -> str {
     if key == "demo_settings_note" { return "Os dados de exemplo ficam neste telefone. Nenhum helper no PC, conexão com Xbox ou atualização automática é usado." }
     if key == "demo_about_build" { return "Versão demo offline" }
     if key == "demo_lang_sub" { return "As mudanças valem na hora para esta sessão de demonstração." }
-    if key == "demo_games_hint" { return "Toque em um jogo para abrir a pasta dele em Arquivos." }
+    if key == "demo_games_hint" { return "Toque em um jogo para favoritos, ocultar, renomear, coleções ou abrir a pasta." }
     if key == "demo_keys_info" { return "As chaves da demo valem só nesta sessão. Não são salvas em PC nem enviadas para lugar algum." }
     if key == "demo_access_key" { return "Chave de acesso" }
     if key == "demo_secret_key" { return "Chave secreta" }
@@ -361,7 +361,7 @@ fn dtr_pt(key: str) -> str {
     if key == "a11y_back" { return "Voltar" }
     if key == "a11y_job_menu" { return "Menu da tarefa: {1}" }
     if key == "a11y_job_remove" { return "Remover da fila: {1}" }
-    if key == "demo_swipe_hint" { return "Deslize uma tarefa para a esquerda para remov?-la." }
+    if key == "demo_swipe_hint" { return "Deslize uma tarefa para a esquerda para removê-la." }
     if key == "a11y_actions_for" { return "Ações para {1}" }
     if key == "toast_already_q" { return "Já está na fila: {1}" }
     if key == "toast_added_q" { return "Adicionado à fila de demonstração: {1}" }
@@ -389,7 +389,7 @@ fn dtr_ru(key: str) -> str {
     if key == "demo_settings_note" { return "Примеры данных хранятся только на этом телефоне. Не используются помощник на ПК, подключение к Xbox и автообновления." }
     if key == "demo_about_build" { return "Автономная демо-версия" }
     if key == "demo_lang_sub" { return "Изменения действуют сразу для этой демо-сессии." }
-    if key == "demo_games_hint" { return "Нажмите на строку игры, чтобы открыть её папку в Файлах." }
+    if key == "demo_games_hint" { return "Коснитесь строки игры для избранного, скрытия, переименования, коллекций или открытия папки." }
     if key == "demo_keys_info" { return "Демо-ключи действуют только в этой сессии. Они не сохраняются на ПК и никуда не отправляются." }
     if key == "demo_access_key" { return "Ключ доступа" }
     if key == "demo_secret_key" { return "Секретный ключ" }
@@ -400,8 +400,8 @@ fn dtr_ru(key: str) -> str {
     if key == "a11y_up_folder" { return "На папку выше" }
     if key == "a11y_back" { return "Назад" }
     if key == "a11y_job_menu" { return "Меню задачи: {1}" }
-    if key == "a11y_job_remove" { return "??????? ?? ???????: {1}" }
-    if key == "demo_swipe_hint" { return "???????? ?????? ?????, ????? ??????? ??." }
+    if key == "a11y_job_remove" { return "Удалить из очереди: {1}" }
+    if key == "demo_swipe_hint" { return "Проведите задачу влево, чтобы удалить её." }
     if key == "a11y_actions_for" { return "Действия для {1}" }
     if key == "toast_already_q" { return "Уже в очереди: {1}" }
     if key == "toast_added_q" { return "Добавлено в демо-очередь: {1}" }
@@ -429,7 +429,7 @@ fn dtr_tr(key: str) -> str {
     if key == "demo_settings_note" { return "Örnek veriler bu telefonda kalır. PC yardımcısı, Xbox bağlantısı veya otomatik güncelleme kullanılmaz." }
     if key == "demo_about_build" { return "Çevrimdışı demo sürümü" }
     if key == "demo_lang_sub" { return "Değişiklikler bu demo oturumu için hemen geçerlidir." }
-    if key == "demo_games_hint" { return "Oyunun klasörünü Dosyalar'da açmak için satırına dokunun." }
+    if key == "demo_games_hint" { return "Favori, gizleme, yeniden adlandırma, koleksiyon veya klasör için oyun satırına dokunun." }
     if key == "demo_keys_info" { return "Demo anahtarları yalnızca bu oturumda geçerlidir. PC'ye kaydedilmez ve hiçbir yere gönderilmez." }
     if key == "demo_access_key" { return "Erişim anahtarı" }
     if key == "demo_secret_key" { return "Gizli anahtar" }
@@ -440,8 +440,8 @@ fn dtr_tr(key: str) -> str {
     if key == "a11y_up_folder" { return "Üst klasöre çık" }
     if key == "a11y_back" { return "Geri" }
     if key == "a11y_job_menu" { return "Görev menüsü: {1}" }
-    if key == "a11y_job_remove" { return "Kuyruktan kald?r: {1}" }
-    if key == "demo_swipe_hint" { return "Bir g?revi kald?rmak i?in sola kayd?r?n." }
+    if key == "a11y_job_remove" { return "Kuyruktan kaldır: {1}" }
+    if key == "demo_swipe_hint" { return "Bir görevi kaldırmak için sola kaydırın." }
     if key == "a11y_actions_for" { return "Şunun için işlemler: {1}" }
     if key == "toast_already_q" { return "Zaten kuyrukta: {1}" }
     if key == "toast_added_q" { return "Demo kuyruğuna eklendi: {1}" }
@@ -469,7 +469,7 @@ fn dtr_zh(key: str) -> str {
     if key == "demo_settings_note" { return "示例数据仅保留在此手机上。不使用电脑助手、Xbox 连接或自动更新。" }
     if key == "demo_about_build" { return "离线演示版本" }
     if key == "demo_lang_sub" { return "更改立即生效，仅用于本次演示会话。" }
-    if key == "demo_games_hint" { return "点按游戏行可在“文件”中打开其文件夹。" }
+    if key == "demo_games_hint" { return "点按游戏行可进行收藏、隐藏、重命名、加入集合或打开文件夹。" }
     if key == "demo_keys_info" { return "演示密钥仅在本次会话中有效，不会保存到电脑，也不会发送到任何地方。" }
     if key == "demo_access_key" { return "访问密钥" }
     if key == "demo_secret_key" { return "私密密钥" }
@@ -480,8 +480,8 @@ fn dtr_zh(key: str) -> str {
     if key == "a11y_up_folder" { return "上一级文件夹" }
     if key == "a11y_back" { return "返回" }
     if key == "a11y_job_menu" { return "任务菜单：{1}" }
-    if key == "a11y_job_remove" { return "???????{1}" }
-    if key == "demo_swipe_hint" { return "?????????????" }
+    if key == "a11y_job_remove" { return "从队列中移除: {1}" }
+    if key == "demo_swipe_hint" { return "向左滑动任务卡片将其移除。" }
     if key == "a11y_actions_for" { return "操作：{1}" }
     if key == "toast_already_q" { return "已在队列中：{1}" }
     if key == "toast_added_q" { return "已加入演示队列：{1}" }

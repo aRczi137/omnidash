@@ -1,0 +1,347 @@
+namespace omnidash
+
+// UI for GameMarks ("game_org", "game_rename", "marks_reload") and diagnostics modals.
+
+fn chip_label_fit(s: str, max_b: u64) -> str {
+    let c = "${s.trim()}"
+    if c.len() <= max_b { return c }
+    let n = c.floor_char_boundary(max_b)
+    "${c[0..n]}..."
+}
+
+// Returns flat [start0, end0, start1, end1, ...] index pairs into labels for wrapped chip lines.
+fn chip_wrap_ranges(labels: Vec<str>, actives: Vec<bool>, max_w: f32, mut v: ui.View<Msg>) -> Vec<u64> {
+    let pairs = Vec.new<u64>()
+    if labels.len() == 0u64 { return pairs }
+    let ws = Vec.new<f32>()
+    for i in 0..labels.len() {
+        let act = if i < actives.len() { actives[i] } else { false }
+        let face = ui.Font.sized(12.5, if act { F_SEMI } else { F_MED })
+        ws.push(std.num.max<f32>(60.0, v.measure_text(labels[i], face) + 22.0))
+    }
+    let ls = 0u64
+    let lw = 0.0
+    for i in 0..labels.len() {
+        let gap = if i == ls { 0.0 } else { 8.0 }
+        if i > ls && lw + gap + ws[i] > max_w {
+            pairs.push(ls)
+            pairs.push(i)
+            ls = i
+            lw = ws[i]
+        } else {
+            lw += gap + ws[i]
+        }
+    }
+    pairs.push(ls)
+    pairs.push(labels.len())
+    pairs
+}
+
+fn chip_wrap_height(pairs: Vec<u64>, max_lines: u64) -> f32 {
+    let n = pairs.len() / 2u64
+    if n == 0u64 || max_lines == 0u64 { return 0.0 }
+    let vis = if n > max_lines { max_lines } else { n }
+    vis.to_f32() * 48.0 - 4.0
+}
+
+fn draw_chip_pairs(mut v: ui.View<Msg>, labels: Vec<str>, actives: Vec<bool>, msgs: Vec<Msg>, pairs: Vec<u64>) {
+    v.col("chiplines", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+        let nl = pairs.len() / 2u64
+        for li in 0..nl {
+            v.row("cl_${li}", ui.Box { w: .Hug, h: .Hug, gap: 8.0 }) { mut v =>
+                for ii in pairs[li * 2u64]..pairs[li * 2u64 + 1u64] {
+                    let act = if ii < actives.len() { actives[ii] } else { false }
+                    if ii < msgs.len() {
+                        uc_chip(mut v, "c_${ii}", labels[ii], act, msgs[ii])
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn modal_card_h(vp_h: f32) -> f32 {
+    std.num.min<f32>(std.num.max<f32>(280.0, vp_h - 32.0), 700.0)
+}
+
+fn modal_inner_w(vp_w: f32) -> f32 {
+    std.num.max<f32>(150.0, vp_w - 84.0)
+}
+
+fn in_game_now(s: Model) -> bool {
+    s.guide_title_id.len() > 0u64 && s.guide_title_id != "00000000"
+}
+
+fn draw_game_org_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    let ch = modal_card_h(v.vp().h)
+    let mw = modal_inner_w(v.vp().w)
+    match game_org_current(s) {
+        .None => {
+            v.col("m_game_org", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+                v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+                    v.text_box("t", tr(s.lang, "games_none_t"), .Fill, .Hug, v.style(ts_text(17.5, F_SEMI, DC_TEXT)))
+                    dev_btn_ghost(mut v, "close", tr(s.lang, "close"), .Fill, dev_min48(40.0), .ModalClose)
+                }
+            }
+        }
+        .Some(g) => {
+            let ix_for_folder = game_org_pos(s)
+            v.col("m_game_org", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+                v.col("card", ui.Box { w: .Fill, h: .Fixed { pt: ch }, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+                    v.text_box("t", g.name, .Fill, .Hug, v.style(ts_text(18.0, F_SEMI, DC_TEXT)))
+                    v.describe_heading()
+                    // FQN root.m_game_org.card.body.inner.new_col
+                    v.scroll("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                        v.col("inner", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                            let meta = if g.tid.len() > 0u64 { "${content_kind_label(s.lang, g.ctype, g.folder)}, ID ${g.tid}" } else { content_kind_label(s.lang, g.ctype, g.folder) }
+                            v.text_box("meta", meta, .Fill, .Hug, v.style(ts_text(12.0, F_MED, DC_MUTED)))
+                            if !DEMO_BUILD && s.marks_error.len() > 0u64 {
+                                v.text_box("merr", s.marks_error, .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_WARN)))
+                                dev_btn_secondary(mut v, "mretry", tr(s.lang, "retry"), .Fill, dev_min48(40.0), .MarksRetry)
+                            }
+
+                            if g.fav {
+                                dev_btn_primary(mut v, "fav_on", tr(s.lang, "gm_fav_on"), .Fill, dev_min48(44.0), .GameMarkFav)
+                            } else {
+                                dev_btn_secondary(mut v, "fav_off", tr(s.lang, "gm_fav_off"), .Fill, dev_min48(44.0), .GameMarkFav)
+                            }
+                            if g.hidden {
+                                dev_btn_primary(mut v, "hid_on", tr(s.lang, "gm_hide_on"), .Fill, dev_min48(44.0), .GameMarkHide)
+                            } else {
+                                dev_btn_secondary(mut v, "hid_off", tr(s.lang, "gm_hide_off"), .Fill, dev_min48(44.0), .GameMarkHide)
+                            }
+                            v.text_box("hidenote", tr(s.lang, "gm_hide_note"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+
+                            dev_btn_secondary(mut v, "ren", tr(s.lang, "gm_rename_btn"), .Fill, dev_min48(44.0), .GameRenameOpen)
+
+                            ui_divider(mut v, "d_col")
+                            v.text("col_t", tr(s.lang, "gm_col_t"), v.style(ts_eyebrow(DC_TEXT2)))
+                            v.text_box("col_note", tr(s.lang, "gm_col_note"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                            if s.marks_collections.len() == 0u64 {
+                                v.text_box("col_none", tr(s.lang, "gm_col_none"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                            } else {
+                                let labels = Vec.new<str>()
+                                let actives = Vec.new<bool>()
+                                let msgs = Vec.new<Msg>()
+                                for ci in 0..s.marks_collections.len() {
+                                    labels.push(chip_label_fit(s.marks_collections[ci].name, 48u64))
+                                    actives.push(game_in_collection(s, g, s.marks_collections[ci].id))
+                                    msgs.push(.GameColToggle { ix: ci })
+                                }
+                                let pairs = chip_wrap_ranges(labels, actives, mw, mut v)
+                                draw_chip_pairs(mut v, labels, actives, msgs, pairs)
+                            }
+                            s.new_col_ed.declare(mut v, "new_col", tr(s.lang, "gm_new_col_ph"), ts_field())
+                            dev_btn_secondary(mut v, "addcol", tr(s.lang, "gm_new_col_add"), .Fill, dev_min48(44.0), .GameNewColAdd)
+
+                            if s.marks_action_busy {
+                                v.text_box("busy", tr(s.lang, "gm_saving"), .Fill, .Hug, v.style(ts_text(11.5, F_MED, DC_WARN)))
+                            }
+
+                            if g.folder {
+                                ui_divider(mut v, "d_xex")
+                                v.text("lx_t", tr(s.lang, "gm_launch_t"), v.style(ts_eyebrow(DC_TEXT2)))
+                                v.text_box("lx_note", tr(s.lang, "gm_launch_note"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                                let xlabels = Vec.new<str>()
+                                let xact = Vec.new<bool>()
+                                let xmsgs = Vec.new<Msg>()
+                                xlabels.push(tr(s.lang, "gm_launch_auto"))
+                                xact.push(g.launch_file.len() == 0u64 || g.launch_file == "default.xex")
+                                xmsgs.push(.GameLaunchPick { ix: -1i64 })
+                                for xi in 0..s.game_xex_files.len() {
+                                    let fnm = s.game_xex_files[xi].clone()
+                                    xlabels.push(chip_label_fit(fnm, 56u64))
+                                    xact.push(ascii_lower(fnm) == ascii_lower(g.launch_file))
+                                    xmsgs.push(.GameLaunchPick { ix: xi.to_i64() })
+                                }
+                                let xpairs = chip_wrap_ranges(xlabels, xact, mw, mut v)
+                                draw_chip_pairs(mut v, xlabels, xact, xmsgs, xpairs)
+                                if s.game_xex_loading {
+                                    v.text_box("xld", tr(s.lang, "gm_launch_loading"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                                } else if s.game_xex_error.len() > 0u64 {
+                                    v.text_box("xerr", s.game_xex_error, .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_WARN)))
+                                    dev_btn_secondary(mut v, "xretry", tr(s.lang, "retry"), .Fill, dev_min48(40.0), .GameXexRetry)
+                                } else if s.game_xex_files.len() == 0u64 {
+                                    v.text_box("xnone", tr(s.lang, "gm_launch_empty"), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                                }
+                            }
+
+                            ui_divider(mut v, "d_bot")
+                            if ix_for_folder >= 0i64 {
+                                dev_btn_primary(mut v, "open_folder", tr(s.lang, "m_open_folder"), .Fill, dev_min48(46.0), .GameOpenFolder { ix: ix_for_folder.to_u64() })
+                            }
+                            if s.marks_dirty && !DEMO_BUILD {
+                                dev_btn_secondary(mut v, "apply_m", tr(s.lang, "gm_reload_btn"), .Fill, dev_min48(44.0), .MarksReloadAsk)
+                            }
+                            dev_btn_ghost(mut v, "close_b", tr(s.lang, "close"), .Fill, dev_min48(40.0), .ModalClose)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn draw_game_rename_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    v.col("m_game_rename", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        // FQN root.m_game_rename.card.name
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.text("t", tr(s.lang, "gm_rename_title"), v.style(ts_text(18.0, F_SEMI, DC_TEXT)))
+            v.describe_heading()
+            v.text_box("hint", tr(s.lang, "gm_rename_hint"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+            s.game_rename_ed.declare(mut v, "name", tr(s.lang, "gm_rename_title"), ts_field())
+            v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(44.0), .GameRenameCancel)
+                dev_btn_primary(mut v, "ok", tr(s.lang, "save"), .Fill, dev_min48(44.0), .ModalOk)
+            }
+        }
+    }
+}
+
+fn draw_marks_reload_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    v.col("m_marks_reload", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.text("t", tr(s.lang, "gm_reload_title"), v.style(ts_text(18.0, F_SEMI, DC_TEXT)))
+            v.describe_heading()
+            v.text_box("b", tr(s.lang, "gm_reload_body"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+            v.row("btns", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                dev_btn_secondary(mut v, "cancel", tr(s.lang, "cancel"), .Fill, dev_min48(45.0), .ModalClose)
+                dev_btn_primary(mut v, "ok", tr(s.lang, "gm_reload_confirm"), .Fill, dev_min48(45.0), .ModalOk)
+            }
+        }
+    }
+}
+
+fn draw_library_diag_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    let ch = modal_card_h(v.vp().h)
+    v.col("m_lib_diag", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Fixed { pt: ch }, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                v.text_box("t", tr(s.lang, "diag_title"), .Fill, .Hug, v.style(ts_text(17.5, F_SEMI, DC_TEXT)))
+                v.describe_heading()
+                dev_icon_btn(mut v, "x", IC_X, tr(s.lang, "close"), .ModalClose)
+            }
+            v.scroll("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.col("inner", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                    if s.lib_diag_loading && s.lib_diag_items.len() == 0u64 {
+                        v.text_box("ld", tr(s.lang, "diag_loading"), .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT2)))
+                    }
+                    if s.lib_diag_error.len() > 0u64 {
+                        v.col("err", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(ts_tile()) }) { mut v =>
+                            v.text_box("em", s.lib_diag_error, .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_ERROR)))
+                            if in_game_now(s) {
+                                v.text_box("fg", tr(s.lang, "ftp_in_game_note"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                            }
+                            dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, dev_min48(44.0), .LibraryDiagRefresh)
+                        }
+                    }
+                    if s.lib_diag_autoscan_off {
+                        v.col("as_off", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 14.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.3)), pad: ui.Insets.xy(12.0, 10.0) }) }) { mut v =>
+                            v.text_box("t", tr(s.lang, "diag_autoscan_off_note"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT)))
+                        }
+                    }
+                    if !s.lib_diag_loading && s.lib_diag_error.len() == 0u64 {
+                        v.text_box("what", tr(s.lang, "diag_what_shown"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_MUTED)))
+                        if s.lib_diag_items.len() == 0u64 {
+                            v.text_box("none", tr(s.lang, "diag_none"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT)))
+                        }
+                    }
+                    for i in 0..s.lib_diag_items.len() {
+                        let d = s.lib_diag_items[i]
+                        v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 4.0, pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 6.0, specified: true } }) { mut v =>
+                            v.text_box("nm", d.name, .Fill, .Hug, v.style(ts_text(14.0, F_SEMI, DC_TEXT)))
+                            if d.ftp_path.len() > 0u64 {
+                                v.text_box("fp", d.ftp_path, .Fill, .Hug, v.style(ts_mono(11.0, DC_MUTED)))
+                            }
+                            v.text_box("rs", diag_reason_text(s.lang, d.reason, d.detail, d.exes), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                            if d.reason == "skipped_name" && d.detail.len() > 0u64 {
+                                v.text_box("det", d.detail, .Fill, .Hug, v.style(ts_mono(10.5, DC_MUTED)))
+                            }
+                            ui_divider(mut v, "dv")
+                        }
+                    }
+                    if s.lib_diag_scan_text.len() > 0u64 {
+                        v.text("sp_t", tr(s.lang, "diag_scan_paths_t"), v.style(ts_text(12.0, F_SEMI, DC_TEXT2)))
+                        v.text_box("sp_v", s.lib_diag_scan_text, .Fill, .Hug, v.style(ts_mono(11.5, DC_MUTED)))
+                    }
+                    dev_btn_secondary(mut v, "refresh", tr(s.lang, "refresh"), .Fill, dev_min48(42.0), .LibraryDiagRefresh)
+                }
+            }
+        }
+    }
+}
+
+fn draw_queue_diag_modal(s: Model, mut v: ui.View<Msg>) {
+    let mb = v.style(uc_modal_back_style())
+    let ch = modal_card_h(v.vp().h)
+    let has_res = s.qd_res is .Some(_) && !s.qd_loading && s.qd_error.len() == 0u64
+    v.col("m_queue_diag", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Fixed { pt: ch }, gap: 10.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
+            v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+                v.text_box("t", tr(s.lang, "q_diag_title"), .Fill, .Hug, v.style(ts_text(17.5, F_SEMI, DC_TEXT)))
+                v.describe_heading()
+                dev_icon_btn(mut v, "x", IC_X, tr(s.lang, "close"), .ModalClose)
+            }
+            v.scroll("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.col("inner", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                    v.text_box("jn", s.qd_name, .Fill, .Hug, v.style(ts_text(14.5, F_SEMI, DC_TEXT)))
+                    if s.qd_loading {
+                        v.text_box("ld", tr(s.lang, "q_diag_loading"), .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT2)))
+                    } else if s.qd_error.len() > 0u64 {
+                        v.text_box("em", s.qd_error, .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_ERROR)))
+                        if in_game_now(s) {
+                            v.text_box("fg", tr(s.lang, "ftp_in_game_note"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                        }
+                        dev_btn_primary(mut v, "retry", tr(s.lang, "retry"), .Fill, dev_min48(44.0), .QueueDiagRetry)
+                    } else {
+                        match s.qd_res.clone() {
+                            .None => {}
+                            .Some(res) => {
+                                v.col("cause", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: v.style(ts_tile()) }) { mut v =>
+                                    v.text_box("ct", queue_diag_hint_text(s.lang, res.hint, res.outcome), .Fill, .Hug, v.style(ts_body_wrap(13.0, DC_TEXT)))
+                                    v.text_box("oc", "${tr(s.lang, "q_diag_outcome_t")}: ${res.outcome} (${outcome_label(s.lang, res.outcome)})", .Fill, .Hug, v.style(ts_mono(11.0, DC_MUTED)))
+                                }
+                                if res.result_text.len() > 0u64 || res.detail_text.len() > 0u64 {
+                                    v.text("cs_t", tr(s.lang, "q_diag_console_says"), v.style(ts_eyebrow(DC_TEXT2)))
+                                    v.col("cs_b", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: v.style(ts_tile()) }) { mut v =>
+                                        if res.result_text.len() > 0u64 {
+                                            v.text_box("rt", res.result_text, .Fill, .Hug, v.style(ts_body_wrap(12.5, DC_TEXT)))
+                                        }
+                                        if res.detail_text.len() > 0u64 {
+                                            v.text_box("dt", res.detail_text, .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                                        }
+                                    }
+                                }
+                                if res.xbox_records.len() > 0u64 {
+                                    v.text("xr_t", tr(s.lang, "q_diag_xbox_recent"), v.style(ts_eyebrow(DC_TEXT2)))
+                                    for ri in 0..res.xbox_records.len() {
+                                        let r = res.xbox_records[ri]
+                                        v.col_ix(ri, ui.Box { w: .Fill, h: .Hug, gap: 3.0, pad: ui.Insets { left: 0.0, top: 2.0, right: 0.0, bottom: 6.0, specified: true } }) { mut v =>
+                                            v.text_box("rn", "${r.name} (${outcome_label(s.lang, r.outcome)})", .Fill, .Hug, v.style(ts_text(12.0, F_MED, DC_TEXT)))
+                                            if r.detail.len() > 0u64 {
+                                                v.text_box("rd", safe_text_prefix(r.detail, 200u64), .Fill, .Hug, v.style(ts_body_wrap(11.5, DC_MUTED)))
+                                            }
+                                        }
+                                    }
+                                }
+                                if res.log_lines.len() > 0u64 {
+                                    v.text("lg_t", tr(s.lang, "q_diag_log_t"), v.style(ts_eyebrow(DC_TEXT2)))
+                                    for li in 0..res.log_lines.len() {
+                                        v.text_box("ll_${li}", res.log_lines[li], .Fill, .Hug, v.style(ui.Style { font: ui.Font { line_height: 15.0, ..ui.Font.sized(10.5, F_MONO) }, color: .Some(tc(DC_TEXT2)) }))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if has_res {
+                dev_btn_primary(mut v, "copy", tr(s.lang, "q_copy_report"), .Fill, dev_min48(44.0), .QueueCopyReport)
+            }
+        }
+    }
+}

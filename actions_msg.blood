@@ -34,6 +34,8 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             s.console_detail = compute_console_detail(s)
             if s.ftp_error_code.len() > 0u64 { s.ftp_error = ftp_list_error_text(s.lang, s.ftp_error_code, "") }
             if s.games_error_code.len() > 0u64 { s.games_error = ftp_error_text(s.lang, s.games_error_code, "") }
+            if s.lib_diag_error_code.len() > 0u64 && s.lib_diag_error.len() > 0u64 { s.lib_diag_error = friendly_api_error(s.lang, s.lib_diag_error_code, "") }
+            if s.qd_error_code.len() > 0u64 && s.qd_error.len() > 0u64 { s.qd_error = friendly_api_error(s.lang, s.qd_error_code, "") }
         }
         .OnboardNext => {
             if s.onboard_step == 0u64 { s.onboard_step = 1u64 }
@@ -174,6 +176,7 @@ fn app_on_message(mut s: Model, move msg: Msg) {
         }
         .GamesRefresh => {
             s.req_kind = "games_refresh"
+            s.marks_req = true
         }
         .GamesDrive { ix } => {
             s.games_drive = game_drive_prefix_at(ix)
@@ -353,6 +356,24 @@ fn app_on_message(mut s: Model, move msg: Msg) {
             } else if m == "job_remove" {
                 set_action(mut s, "queue_remove", s.pending_remove_item, s.pending_remove_file, 0i64, false)
                 s.modal = ""
+            } else if m == "marks_reload" {
+                if s.marks_action_busy {
+                    set_toast(mut s, tr(s.lang, "gm_saving"), false)
+                } else if s.marks_reload_busy {
+                    s.modal = ""
+                } else if DEMO_BUILD {
+                    s.marks_dirty = false
+                    s.modal = ""
+                    set_toast(mut s, tr(s.lang, "gm_demo_local"), true)
+                } else {
+                    s.modal = ""
+                    s.marks_reload_req = true
+                    s.marks_reload_busy = true
+                }
+            } else if m == "game_rename" {
+                let txt = "${s.game_rename_ed.value.trim()}"
+                s.modal = "game_org"
+                mark_request(mut s, "rename", true, txt, "")
             }
         }
         .CancelXfer => {
@@ -401,6 +422,151 @@ fn app_on_message(mut s: Model, move msg: Msg) {
         }
         .UpdateHelperNow => {
             if s.helper_state == H_ONLINE { s.helper_upd_req = true }
+        }
+        .GameOrgOpen { ix } => {
+            if ix < s.games_list.len() {
+                let u = ix
+                s.game_org_idx = u.to_i64()
+                s.game_org_gidx = s.games_list[u].idx
+                s.game_xex_files.clear()
+                s.game_xex_error = ""
+                s.game_xex_loading = false
+                s.game_xex_path = s.games_list[u].path.clone()
+                s.modal = "game_org"
+                if s.games_list[u].folder {
+                    if DEMO_BUILD {
+                        s.game_xex_files.push("default.xex")
+                        s.game_xex_files.push("launch.xex")
+                    } else {
+                        s.xex_list_req = s.game_xex_path.clone()
+                    }
+                }
+            }
+        }
+        .GameMarkFav => {
+            match game_org_current(s) {
+                .Some(g) => mark_request(mut s, "fav", !g.fav, "", ""),
+                .None => {}
+            }
+        }
+        .GameMarkHide => {
+            match game_org_current(s) {
+                .Some(g) => mark_request(mut s, "hide", !g.hidden, "", ""),
+                .None => {}
+            }
+        }
+        .GameRenameOpen => {
+            match game_org_current(s) {
+                .Some(g) => {
+                    ed_set_text(mut s.game_rename_ed, g.name)
+                    s.modal = "game_rename"
+                }
+                .None => {}
+            }
+        }
+        .GameRenameCancel => {
+            if s.modal == "game_rename" { s.modal = "game_org" }
+        }
+        .GameColToggle { ix } => {
+            if ix < s.marks_collections.len() {
+                match game_org_current(s) {
+                    .Some(g) => {
+                        let cid = s.marks_collections[ix].id.clone()
+                        let on = !game_in_collection(s, g, cid)
+                        mark_request(mut s, "collection", on, "", cid)
+                    }
+                    .None => {}
+                }
+            }
+        }
+        .GameNewColAdd => {
+            let nm = "${s.new_col_ed.value.trim()}"
+            if nm.len() == 0u64 {
+                set_toast(mut s, tr(s.lang, "gm_err_bad_col"), false)
+            } else {
+                mark_request(mut s, "collection", true, nm, "")
+            }
+        }
+        .GameLaunchPick { ix } => {
+            match game_org_current(s) {
+                .Some(g) => {
+                    if !g.folder {
+                        set_toast(mut s, tr(s.lang, "gm_err_not_folder"), false)
+                    } else if ix < 0i64 {
+                        mark_request(mut s, "launch", true, "", "")
+                    } else if ix.to_u64() < s.game_xex_files.len() {
+                        let f = s.game_xex_files[ix.to_u64()].clone()
+                        mark_request(mut s, "launch", true, f, "")
+                    }
+                }
+                .None => {}
+            }
+        }
+        .GameXexRetry => {
+            match game_org_current(s) {
+                .Some(g) => {
+                    if g.folder {
+                        s.game_xex_path = g.path.clone()
+                        s.game_xex_error = ""
+                        if !DEMO_BUILD {
+                            s.game_xex_loading = true
+                            s.xex_list_req = g.path.clone()
+                        }
+                    }
+                }
+                .None => {}
+            }
+        }
+        .GamesTag { ix } => {
+            if ix == -1i64 {
+                s.games_tag_filter = "all"
+            } else if ix == -2i64 {
+                s.games_tag_filter = "fav"
+            } else if ix == -3i64 {
+                s.games_tag_filter = "hidden"
+            } else if ix >= 0i64 && ix.to_u64() < s.marks_collections.len() {
+                s.games_tag_filter = "col:${s.marks_collections[ix.to_u64()].id}"
+            }
+        }
+        .MarksReloadAsk => {
+            if !s.marks_reload_busy { s.modal = "marks_reload" }
+        }
+        .MarksRetry => {
+            s.marks_error = ""
+            if DEMO_BUILD {
+                s.marks_loaded = true
+            } else {
+                s.marks_loaded = false
+                s.marks_req = true
+            }
+        }
+        .LibraryDiagOpen => {
+            s.modal = "library_diag"
+            library_diag_begin(mut s)
+        }
+        .LibraryDiagRefresh => {
+            library_diag_begin(mut s)
+        }
+        .QueueDiag { ix } => {
+            if ix < s.queue_jobs.len() {
+                let u = ix
+                s.qd_item = s.queue_jobs[u].item.clone()
+                s.qd_file = s.queue_jobs[u].file.clone()
+                s.qd_name = s.queue_jobs[u].name.clone()
+                s.modal = "queue_diag"
+                queue_diag_begin(mut s)
+            }
+        }
+        .QueueDiagRetry => {
+            queue_diag_begin(mut s)
+        }
+        .QueueCopyReport => {
+            match s.qd_res.clone() {
+                .Some(res) => {
+                    s.copy_pending = build_queue_report(s.lang, s.qd_name, APP_VERSION_NAME, s.helper_version, res)
+                }
+                .None => {}
+            }
         }
     }
 }

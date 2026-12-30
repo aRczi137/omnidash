@@ -79,11 +79,12 @@ Z Kinetics bierzemy tylko wzorce, które komunikują zmianę stanu:
 - Liczniki jako jedna linia pod tytułem.
 - Każde zadanie to osobna, zaokrąglona tabletka: nazwa, pasek postępu i stan tekstem. Bez pierścieni postępu i bez menu trzech kropek.
 - Przesunięcie tabletki w lewo odsłania „Usuń” (84 dp). Zadanie z błędem odsłania „Ponów” i „Usuń” (168 dp). Po wybraniu „Usuń” pojawia się potwierdzenie Tak/Nie.
+- Failed/missing jobs also show a "Check reason" button in a separate non-draggable row below the card so single taps are not claimed by swipe-to-reveal.
 - Aktywny transfer jako pierwsza tabletka z większym paskiem.
 
 **Gry**
-- Lista wierszy: ikona gry bez tła, nazwa, typ i ID, folder po prawej. Bez kwadratowych chipów.
-- Pasek filtrów z pełną nazwą i przewijaniem z podpowiedzią.
+- List rows show bare game icon, name, kind, ID, optional Favourite/Hidden badges and a visual folder icon on the right. Tapping a row opens game options; opening the folder in Files is an explicit button inside the modal.
+- Drive chips stay above a measured, wrapped chip strip (All, Favourites, Hidden, collections) inside a bounded scroll strip, with a Library diagnostics button below. A pending-marks banner above the list opens the Omni360 reload confirmation.
 
 **Pliki**
 - Nagłówek: tytuł, ścieżka, potem jeden przycisk „Dodaj” z menu (folder, upload). Odświeżanie w menu. Zębatka zostaje jedna.

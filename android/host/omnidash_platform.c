@@ -48,6 +48,7 @@ static jmethodID od_mid_haptic = NULL;
 static jmethodID od_mid_upd_start = NULL;
 static jmethodID od_mid_upd_cancel = NULL;
 static jmethodID od_mid_upd_install = NULL;
+static jmethodID od_mid_copy = NULL;
 
 static JNIEnv *od_env(int *attached) {
     *attached = 0;
@@ -81,6 +82,8 @@ static bool od_lazy_init(JNIEnv *env) {
         od_mid_upd_start = (*env)->GetStaticMethodID(env, od_cls, "updateStartStatic", "(Ljava/lang/String;Ljava/lang/String;)V");
         od_mid_upd_cancel = (*env)->GetStaticMethodID(env, od_cls, "updateCancelStatic", "()V");
         od_mid_upd_install = (*env)->GetStaticMethodID(env, od_cls, "updateInstallStatic", "(Ljava/lang/String;)Z");
+        od_mid_copy = (*env)->GetStaticMethodID(env, od_cls, "copyTextStatic", "(Ljava/lang/String;)Ljava/lang/String;");
+        if (!od_mid_copy && (*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     }
     if (!od_app_ctx) {
         if (!od_cls_thread) {
@@ -236,6 +239,37 @@ OD_EXPORT int omnidash_ui_save_download(const uint8_t *name, size_t name_len, co
         if (jdata) (*env)->DeleteLocalRef(env, jdata);
     }
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    od_release_env(attached);
+    return ok;
+}
+
+OD_EXPORT int omnidash_ui_copy_text(const uint8_t *text, size_t text_len) {
+    if (!text || text_len == 0 || text_len > (256u * 1024u)) return 0;
+    char *buf = (char *)malloc(text_len + 1);
+    if (!buf) return 0;
+    for (size_t i = 0; i < text_len; i++) {
+        unsigned char c = text[i];
+        // NewStringUTF cannot contain embedded NUL bytes.
+        if (c == 0) c = ' ';
+        buf[i] = (char)c;
+    }
+    buf[text_len] = '\0';
+    int attached = 0;
+    JNIEnv *env = od_env(&attached);
+    if (!env) { free(buf); return 0; }
+    od_lazy_init(env);
+    int ok = 0;
+    if (od_cls && od_mid_copy) {
+        jstring jin = (*env)->NewStringUTF(env, buf);
+        if (jin) {
+            jstring res = (jstring)(*env)->CallStaticObjectMethod(env, od_cls, od_mid_copy, jin);
+            ok = (res != NULL && (*env)->GetStringLength(env, res) > 0) ? 1 : 0;
+            if (res) (*env)->DeleteLocalRef(env, res);
+            (*env)->DeleteLocalRef(env, jin);
+        }
+    }
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    free(buf);
     od_release_env(attached);
     return ok;
 }

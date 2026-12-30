@@ -133,6 +133,12 @@ fn qc_job_row_dev(s: Model, mut v: ui.View<Msg>, i: u64) {
             .Some(.QueueSwipe { ix: i.to_i64(), kind: k, dx: ev.dx.to_i64() })
         })
     }
+    // Outside the draggable card container so on_drag never claims single taps.
+    if bad {
+        v.row("qdiag_${j.item}", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 4.0, top: 0.0, right: 4.0, bottom: 0.0, specified: true } }) { mut v =>
+            dev_btn_secondary(mut v, "check", tr(s.lang, "q_diag_btn"), .Fill, dev_min48(40.0), .QueueDiag { ix: i })
+        }
+    }
 }
 
 fn draw_queue_dev(s: Model, mut v: ui.View<Msg>) {

@@ -10,8 +10,8 @@ OmniDash puts your Xbox 360 on your phone. It is an Android app for consoles run
 
 - **Start**: check whether the console is online, what is running, and how the current download is going.
 - **Store**: search the game catalog and send titles to the download queue on your PC.
-- **Queue**: follow progress, retry failed jobs, and clear finished ones.
-- **Console games**: browse what is installed on the console and jump to its folder.
+- **Queue**: follow progress, retry failed jobs, and clear finished ones. Failed or missing jobs have a **Check reason** button that reads console queue records and DebugInfo.txt and lets you copy a clean report without pairing tokens.
+- **Console games**: browse installed games, filter by drive, favourites, hidden or collections, and tap a row for game options: favourite, hide on TV, rename, collections, launch file and **Open folder** in Files. Marks save on PC and apply on TV via a confirmed Omni360 reload. A diagnostics button explains folders found over FTP that are not listed as games.
 - **Files**: browse, upload, download, rename, move, copy, merge, and delete files and folders (including non-empty folders) over FTP. FTP has to be enabled in Omni360 first.
 - **Updates**: update OmniDash and the PC helper from GitHub Releases.
 

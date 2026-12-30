@@ -11,7 +11,9 @@ const ED_KEYS_ACCESS: u64 = 4u64
 const ED_KEYS_SECRET: u64 = 5u64
 const ED_RENAME: u64 = 6u64
 const ED_MKDIR: u64 = 7u64
-const ED_SLOTS: u64 = 8u64
+const ED_GAME_RENAME: u64 = 8u64
+const ED_NEW_COL: u64 = 9u64
+const ED_SLOTS: u64 = 10u64
 
 fn ed_field_id(slot: u64) -> ui.Id {
     if slot == ED_HOST {
@@ -35,6 +37,14 @@ fn ed_field_id(slot: u64) -> ui.Id {
     if slot == ED_RENAME {
         return ui.key("root").child("m_rename").child("card").child("name")
     }
+    if slot == ED_GAME_RENAME {
+        // FQN root.m_game_rename.card.name
+        return ui.key("root").child("m_game_rename").child("card").child("name")
+    }
+    if slot == ED_NEW_COL {
+        // FQN root.m_game_org.card.body.inner.new_col
+        return ui.key("root").child("m_game_org").child("card").child("body").child("inner").child("new_col")
+    }
     ui.key("root").child("m_mkdir").child("card").child("name")
 }
 
@@ -47,6 +57,8 @@ fn slot_of_field_id(id: ui.Id) -> i64 {
     if id == ed_field_id(ED_KEYS_SECRET) { return ED_KEYS_SECRET.to_i64() }
     if id == ed_field_id(ED_RENAME) { return ED_RENAME.to_i64() }
     if id == ed_field_id(ED_MKDIR) { return ED_MKDIR.to_i64() }
+    if id == ed_field_id(ED_GAME_RENAME) { return ED_GAME_RENAME.to_i64() }
+    if id == ed_field_id(ED_NEW_COL) { return ED_NEW_COL.to_i64() }
     -1i64
 }
 
@@ -67,6 +79,8 @@ fn ed_receive_all(mut s: Model, ev: ui.engine.HostEvent, text: [u8]) -> bool {
     if s.keys_secret_ed.receive_checked(ed_field_id(ED_KEYS_SECRET), ev, text) is .Applied { hit = true }
     if s.rename_ed.receive_checked(ed_field_id(ED_RENAME), ev, text) is .Applied { hit = true }
     if s.mkdir_ed.receive_checked(ed_field_id(ED_MKDIR), ev, text) is .Applied { hit = true }
+    if s.game_rename_ed.receive_checked(ed_field_id(ED_GAME_RENAME), ev, text) is .Applied { hit = true }
+    if s.new_col_ed.receive_checked(ed_field_id(ED_NEW_COL), ev, text) is .Applied { hit = true }
     hit
 }
 
@@ -80,6 +94,8 @@ fn ed_set_slot_text(mut s: Model, slot: i64, text: str) {
     else if slot == ED_KEYS_SECRET.to_i64() { ed_set_text(mut s.keys_secret_ed, text) }
     else if slot == ED_RENAME.to_i64() { ed_set_text(mut s.rename_ed, text) }
     else if slot == ED_MKDIR.to_i64() { ed_set_text(mut s.mkdir_ed, text) }
+    else if slot == ED_GAME_RENAME.to_i64() { ed_set_text(mut s.game_rename_ed, text) }
+    else if slot == ED_NEW_COL.to_i64() { ed_set_text(mut s.new_col_ed, text) }
 }
 
 fn ed_overlay_focused(mut surf: ui.android.Surface<Msg>, focused: ui.Id) -> bool {
@@ -104,5 +120,7 @@ fn ed_write_slot(mut s: Model, surf: ui.android.Surface<Msg>, slot: i64, id: ui.
     if slot == 5i64 { return s.keys_secret_ed.write(surf, id, mut buf) }
     if slot == 6i64 { return s.rename_ed.write(surf, id, mut buf) }
     if slot == 7i64 { return s.mkdir_ed.write(surf, id, mut buf) }
+    if slot == 8i64 { return s.game_rename_ed.write(surf, id, mut buf) }
+    if slot == 9i64 { return s.new_col_ed.write(surf, id, mut buf) }
     0u64
 }

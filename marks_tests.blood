@@ -1,0 +1,397 @@
+namespace omnidash
+
+test "editor field slots round trip including new modal editors" {
+    assert ED_SLOTS == 10u64
+    assert ED_GAME_RENAME != ED_NEW_COL
+    for s in 0..ED_SLOTS {
+        assert slot_of_field_id(ed_field_id(s)) == s.to_i64()
+    }
+}
+
+@derive(std.Json)
+struct MarkBodyProbe {
+    idx: i64 = 0i64
+    kind: str = ""
+    on: bool = false
+    text: str = ""
+    cid: str = ""
+}
+
+fn test_game(idx: i64, tid: str, name: str, folder: bool) -> ApiGame {
+    ApiGame { idx: idx, tid: tid.clone(), name: name.clone(), path: "/Hdd1/Games/${name}", folder: folder }
+}
+
+test "marks, library diag and queue diag json parse full partial and reject malformed" {
+    let marks_raw = "{\"ok\":true,\"dirty\":true,\"collections\":[{\"id\":\"00000001\",\"name\":\"Co-op\"}],\"members\":[{\"cid\":\"00000001\",\"tid\":\"4D5307E6\",\"orig\":\"Halo 3\"}]}"
+    match parse_api_marks(marks_raw) {
+        .Some(m) => {
+            assert m.ok && m.dirty && m.collections.len() == 1u64 && m.members.len() == 1u64
+            assert m.collections[0].id == "00000001" && m.collections[0].name == "Co-op"
+            assert m.members[0].cid == "00000001" && m.members[0].orig == "Halo 3"
+        }
+        .None => assert false
+    }
+    match parse_api_marks("{\"ok\":true}") {
+        .Some(m) => assert m.collections.len() == 0u64 && m.members.len() == 0u64 && !m.dirty
+        .None => assert false
+    }
+    assert parse_api_marks("not json") is .None
+
+    let ld_raw = "{\"ok\":true,\"autoscan_off\":true,\"scan_paths\":[{\"path\":\"Hdd1:\\\\Games\"}],\"shelf_paths\":[{\"path\":\"Hdd1:\\\\Ports\"}],\"items\":[{\"name\":\"p\",\"ftp_path\":\"/Hdd1/Ports/p\",\"kind\":\"folder\",\"reason\":\"shelf_folder\",\"detail\":\"ports\",\"exes\":\"default.xex\"}]}"
+    match parse_api_library_diag(ld_raw) {
+        .Some(d) => {
+            assert d.ok && d.autoscan_off && d.scan_paths.len() == 1u64 && d.shelf_paths.len() == 1u64
+            assert d.items.len() == 1u64 && d.items[0].reason == "shelf_folder" && d.items[0].exes == "default.xex"
+            assert d.scan_paths[0].path == "Hdd1:\\Games"
+        }
+        .None => assert false
+    }
+    assert parse_api_library_diag("{broken") is .None
+
+    let qd_raw = "{\"ok\":true,\"found\":true,\"outcome\":6,\"hint\":\"no_space\",\"result_text\":\"Out of space\",\"detail_text\":\"Free 2 GB\",\"xbox_records\":[{\"name\":\"Halo\",\"kind\":\"game\",\"outcome\":6,\"result\":\"r\",\"detail\":\"d\"}],\"log_lines\":[\"line1\",\"line2\"]}"
+    match parse_api_queue_diag(qd_raw) {
+        .Some(q) => {
+            assert q.ok && q.found && q.outcome == 6i64 && q.hint == "no_space"
+            assert q.xbox_records.len() == 1u64 && q.xbox_records[0].outcome == 6i64 && q.log_lines.len() == 2u64
+        }
+        .None => assert false
+    }
+    match parse_api_queue_diag("{\"ok\":true,\"found\":false,\"hint\":\"none\"}") {
+        .Some(q) => assert !q.found && q.outcome == 0i64 && q.xbox_records.len() == 0u64
+        .None => assert false
+    }
+    assert parse_api_queue_diag("nope") is .None
+}
+
+test "game tag filter all fav hidden collections orig name search and drive" {
+    let m = default_model()
+    let g0 = test_game(10i64, "4D5307E6", "Halo PL", true)
+    g0.orig_name = "Halo 3"
+    let g1 = test_game(20i64, "584108A9", "Crashers", true)
+    g1.fav = true
+    let g2 = test_game(30i64, "00000003", "Secret Game", true)
+    g2.hidden = true
+    let g3 = test_game(40i64, "00000004", "Renamed Show", true)
+    g3.orig_name = "Original Name"
+    m.games_list.push(g0.clone())
+    m.games_list.push(g1.clone())
+    m.games_list.push(g2.clone())
+    m.games_list.push(g3.clone())
+    m.marks_collections.push(ApiMarkCol { id: "c1", name: "Co-op" })
+    m.marks_members.push(ApiMarkMember { cid: "c1", tid: "4D5307E6", orig: "Halo 3" })
+    m.marks_members.push(ApiMarkMember { cid: "c1", tid: "00000004", orig: "Original Name" })
+    // Give g0 orig_name so collection orig matching uses orig_name, plus a member matched via name fallback.
+    m.games_list[0].orig_name = "Halo 3"
+    m.marks_members.push(ApiMarkMember { cid: "c2", tid: "00000003", orig: "Secret Game" })
+
+    assert games_filtered_count(m) == 4u64
+    assert game_matches_tag_filter(m, g1, "fav") && !game_matches_tag_filter(m, g0, "fav")
+    assert game_matches_tag_filter(m, g2, "hidden") && !game_matches_tag_filter(m, g1, "hidden")
+    assert game_matches_tag_filter(m, g0, "col:c1")
+    assert !game_matches_tag_filter(m, g1, "col:c1")
+    assert game_matches_tag_filter(m, g3, "col:c1")
+    assert game_matches_tag_filter(m, g2, "col:c2")
+
+    assert game_matches_full_filter(m.games_list[3], "original", "all", "all", m.marks_members)
+    assert game_matches_full_filter(m.games_list[0], "halo", "all", "all", m.marks_members)
+    assert !game_matches_full_filter(m.games_list[3], "renamed", "/Usb0/", "all", m.marks_members)
+
+    m.games_tag_filter = "fav"
+    assert games_filtered_count(m) == 1u64
+    m.games_tag_filter = "hidden"
+    assert games_filtered_count(m) == 1u64
+    m.games_tag_filter = "col:c1"
+    assert games_filtered_count(m) == 2u64
+    // Tag filter chip messages map to expected Model.games_tag_filter values.
+    app_on_message(mut m, .GamesTag { ix: -2i64 })
+    assert m.games_tag_filter == "fav"
+    app_on_message(mut m, .GamesTag { ix: -3i64 })
+    assert m.games_tag_filter == "hidden"
+    app_on_message(mut m, .GamesTag { ix: 0i64 })
+    assert m.games_tag_filter == "col:c1"
+    app_on_message(mut m, .GamesTag { ix: -1i64 })
+    assert m.games_tag_filter == "all"
+    app_on_message(mut m, .GamesTag { ix: 999i64 })
+    assert m.games_tag_filter == "all"
+}
+
+test "diag_reason_text all reasons all languages non-empty and distinct in en and pl" {
+    let reasons = ["shelf_folder", "marked_hidden", "content_type_folder", "skipped_name", "unpacked_archive", "no_executable", "outside_scan_paths", "not_picked"]
+    let details = ["ports", "", "000B0000", "hex", "", "", "", ""]
+    assert reasons.len() == 8u64
+    for li in 0..11u64 {
+        let lang = lang_code_at(li)
+        for i in 0..8u64 {
+            let s = diag_reason_text(lang, reasons[i], details[i], "")
+            assert s.len() > 10u64
+            if lang == "en-ca" || lang == "pl" {
+                for j in 0..i {
+                    assert s != diag_reason_text(lang, reasons[j], details[j], "")
+                }
+            }
+        }
+        // All skipped_name details map to distinct non-empty explanations.
+        let d_hex = diag_reason_text(lang, "skipped_name", "hex", "")
+        let d_dol = diag_reason_text(lang, "skipped_name", "dollar", "")
+        let d_dat = diag_reason_text(lang, "skipped_name", "data", "")
+        assert d_hex != d_dol && d_hex != d_dat && d_dol != d_dat
+    }
+    assert diag_reason_text("pl", "outside_scan_paths", "", "custom.xex, default.xex").contains("custom.xex")
+    assert content_type_kind_label("pl", "000B0000") != content_type_kind_label("pl", "00000002")
+    assert content_type_kind_label("pl", "00009000").len() > 0u64
+    assert content_type_kind_label("pl", "00007000").len() > 0u64
+    assert shelf_kind_label("pl", "ports") == "Porty"
+    assert shelf_kind_label("pl", "emulators") == "Emulatory"
+}
+
+test "queue_diag_hint_text all hints distinct and outcome labels across languages" {
+    let hints = ["keys", "no_space", "archive", "http404", "rate_limit", "network", "already_installed", "partial", "failed_generic", "none"]
+    for li in 0..11u64 {
+        let lang = lang_code_at(li)
+        for i in 0..hints.len() {
+            let s = queue_diag_hint_text(lang, hints[i], 4i64)
+            assert s.len() > 10u64
+            if lang == "en-ca" {
+                for j in 0..i {
+                    assert s != queue_diag_hint_text(lang, hints[j], 4i64)
+                }
+            }
+        }
+        for oc in 0..8i64 {
+            assert outcome_label(lang, oc).len() > 0u64
+        }
+    }
+    assert outcome_label("pl", 6i64) == tr("pl", "q_out_nospace")
+    assert outcome_label("en-ca", 5i64) == "Keys rejected"
+    assert outcome_label("en-ca", 99i64) == "99"
+}
+
+test "friendly_api_error and mark_error_text localize all mark and reload error codes" {
+    let codes = ["bad_idx", "bad_name", "not_folder_game", "bad_file", "bad_collection", "collections_full", "reload_not_dashboard", "reload_failed"]
+    for li in 0..11u64 {
+        let lang = lang_code_at(li)
+        for i in 0..codes.len() {
+            let s = mark_error_text(lang, codes[i], "raw helper text")
+            assert s.len() > 0u64 && s != "raw helper text" && s != codes[i]
+            assert friendly_api_error(lang, codes[i], "raw helper text") == s
+            if lang == "pl" || lang == "en-ca" {
+                for j in 0..i {
+                    assert s != mark_error_text(lang, codes[j], "raw helper text")
+                }
+            }
+        }
+    }
+    assert friendly_api_error("pl", "bad_name", "") == tr("pl", "gm_err_bad_name")
+    assert friendly_api_error("en-ca", "reload_not_dashboard", "") == tr("en-ca", "gm_err_reload_not_dash")
+    assert mark_error_text("pl", "ftp_unreachable", "") == tr("pl", "ftp_err_unreachable")
+    assert friendly_api_error("pl", "backup_failed", "") == tr("pl", "gm_err_backup")
+    assert friendly_api_error("en-ca", "bad_kind", "") == tr("en-ca", "api_err_generic")
+}
+
+test "queue report and copy edge never leak token or exceed record caps" {
+    let m = default_model()
+    ed_set_text(mut m.token_ed, "secret-token-123")
+    let recs = Vec.new<ApiXboxRecord>()
+    for i in 0..25i64 {
+        recs.push(ApiXboxRecord { name: "Rec${i}", kind: "game", outcome: 4i64, result: "r", detail: "d" })
+    }
+    let logs = Vec.new<str>()
+    for i in 0..25i64 {
+        logs.push("log-line-${i}")
+    }
+    let res = ApiQueueDiag {
+        ok: true,
+        found: true,
+        outcome: 4i64,
+        hint: "archive",
+        result_text: "Extract failed",
+        detail_text: "CRC mismatch",
+        xbox_records: recs,
+        log_lines: logs,
+    }
+    let rep = build_queue_report("en-ca", "Broken Game", APP_VERSION_NAME, "0.9.0", res)
+    assert rep.contains("Broken Game") && rep.contains("Hint: archive") && rep.contains("CRC mismatch")
+    assert rep.contains("OmniDash ") && rep.contains("Helper 0.9.0")
+    assert rep.contains("Rec9") && !rep.contains("Rec10") && !rep.contains("Rec11")
+    assert rep.contains("log-line-19") && !rep.contains("log-line-20") && !rep.contains("log-line-21")
+    assert !rep.contains("secret-token-123") && !rep.contains("?k=") && !rep.contains("k=secret")
+
+    // Pure reducer sets copy_pending; pump performs JNI copy. Token on Model never enters report.
+    m.modal = "queue_diag"
+    m.qd_name = "Broken Game"
+    m.qd_res = .Some(res)
+    app_on_message(mut m, .QueueCopyReport)
+    assert m.copy_pending.len() > 0u64
+    assert m.copy_pending.contains("Broken Game") && m.copy_pending.contains("Hint: archive")
+    assert !m.copy_pending.contains("secret-token-123")
+
+    // Multibyte UTF-8 prefix never slices mid-codepoint.
+    let u = safe_text_prefix("ąężółćąężółć", 5u64)
+    assert u.len() <= 5u64 && u.len() >= 4u64
+}
+
+test "mark update body JSON exact fields and game_org flow end to end pure" {
+    let b = build_mark_update_body(42i64, "rename", true, "A \"B\"\\C", "c\"1")
+    match try std.json.decode<MarkBodyProbe>(b) {
+        .Ok(p) => {
+            assert p.idx == 42i64 && p.kind == "rename" && p.on && p.text == "A \"B\"\\C" && p.cid == "c\"1"
+        }
+        .Err(_) => assert false
+    }
+
+    let m = default_model()
+    let g = test_game(42i64, "4D5307E6", "Shown Name", true)
+    g.orig_name = "Original Halo"
+    m.games_list.push(g.clone())
+    m.games_list.push(test_game(7i64, "00000007", "Second", false))
+
+    // Tap row 0 -> game_org modal, .xex fetch requested for folder game path.
+    app_on_message(mut m, .GameOrgOpen { ix: 0u64 })
+    assert m.modal == "game_org" && m.game_org_idx == 0i64 && m.game_org_gidx == 42i64
+    assert m.xex_list_req == g.path
+    assert game_org_pos(m) == 0i64
+
+    // Stale .xex response ignored; matching tag filters dirs and non-xex files case-insensitively.
+    assert !apply_game_xex_result(mut m, "/Other", 2u8, 200u16, "{\"ok\":true,\"entries\":[]}")
+    assert m.game_xex_files.len() == 0u64
+    assert apply_game_xex_result(mut m, g.path, 2u8, 200u16, "{\"ok\":true,\"entries\":[{\"name\":\"sub\",\"path\":\"/a/sub\",\"dir\":true},{\"name\":\"readme.txt\",\"path\":\"/a/readme.txt\"},{\"name\":\"custom.xex\",\"path\":\"/a/custom.xex\"},{\"name\":\"default.XEX\",\"path\":\"/a/default.XEX\"}]}")
+    assert m.game_xex_files.len() == 2u64 && m.game_xex_files[0] == "custom.xex" && !m.game_xex_loading
+
+    // Fav toggle uses ApiGame.idx (42), NOT loop position (0).
+    app_on_message(mut m, .GameMarkFav)
+    assert m.mark_op_req && m.marks_action_busy && m.mark_op_idx == 42i64 && m.mark_op_kind == "fav" && m.mark_op_on
+    assert m.modal == "game_org"
+    // Concurrent tap while busy is ignored so writes cannot race.
+    app_on_message(mut m, .GameMarkHide)
+    assert m.mark_op_kind == "fav" && m.mark_op_idx == 42i64
+    assert apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true,\"cid\":\"\"}")
+    assert m.games_list[0].fav && !m.marks_action_busy && m.marks_dirty && m.marks_req && m.modal == "game_org"
+    assert m.toast_text == tr(m.lang, "gm_saved_pending")
+
+    // Rename prefill, save returns to game_org, server 200 applies shown name and keeps orig_name.
+    app_on_message(mut m, .GameRenameOpen)
+    assert m.modal == "game_rename" && m.game_rename_ed.value == "Shown Name"
+    assert m.game_rename_ed.value != ""
+    ed_set_text(mut m.game_rename_ed, "New Halo Name")
+    app_on_message(mut m, .ModalOk)
+    assert m.modal == "game_org" && m.mark_op_kind == "rename" && m.mark_op_text == "New Halo Name"
+    let _ = apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true}")
+    assert m.games_list[0].name == "New Halo Name" && game_orig_name(m.games_list[0]) == "Original Halo"
+
+    // Reopen modal game via back nav from rename.
+    app_on_message(mut m, .GameRenameOpen)
+    assert m.modal == "game_rename"
+    assert handle_back_nav(mut m) && m.modal == "game_org"
+    assert handle_back_nav(mut m) && m.modal.len() == 0u64
+
+    // Collections membership toggle and blank new collection guard.
+    m.modal = "game_org"
+    m.marks_collections.push(ApiMarkCol { id: "colA", name: "Co-op" })
+    app_on_message(mut m, .GameColToggle { ix: 0u64 })
+    assert m.mark_op_kind == "collection" && m.mark_op_cid == "colA" && m.mark_op_on
+    let _ = apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true}")
+    assert game_in_collection(m, m.games_list[0], "colA")
+    app_on_message(mut m, .GameColToggle { ix: 0u64 })
+    assert m.mark_op_on == false
+    let _ = apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true}")
+    assert !game_in_collection(m, m.games_list[0], "colA")
+
+    m.mark_op_req = false
+    ed_set_text(mut m.new_col_ed, "   ")
+    app_on_message(mut m, .GameNewColAdd)
+    assert !m.mark_op_req && !m.toast_ok
+    ed_set_text(mut m.new_col_ed, "Kampania")
+    app_on_message(mut m, .GameNewColAdd)
+    assert m.mark_op_req && m.mark_op_kind == "collection" && m.mark_op_cid.len() == 0u64 && m.mark_op_text == "Kampania"
+    assert apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true,\"cid\":\"colNew\"}")
+    assert m.new_col_ed.value.len() == 0u64
+
+    // Launch file pickers: only folder games, auto sends empty text, xex chip sends filename.
+    app_on_message(mut m, .GameLaunchPick { ix: 0i64 })
+    assert m.mark_op_kind == "launch" && m.mark_op_text == "custom.xex"
+    let _ = apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true}")
+    assert m.games_list[0].launch_file == "custom.xex"
+    app_on_message(mut m, .GameLaunchPick { ix: -1i64 })
+    assert m.mark_op_kind == "launch" && m.mark_op_text.len() == 0u64
+    let _ = apply_marks_update_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":true}")
+    assert m.games_list[0].launch_file.len() == 0u64
+
+    // Open folder from modal navigates to Files tab and closes modal.
+    app_on_message(mut m, .GameOpenFolder { ix: 0u64 })
+    assert m.tab == 4u64 && m.modal == "" && m.ftp_path == g.path
+
+    // Error result maps code through mark_error_text and clears busy.
+    app_on_message(mut m, .GameOrgOpen { ix: 1u64 })
+    assert m.game_org_gidx == 7i64
+    m.games_list[1].folder = false
+    app_on_message(mut m, .GameLaunchPick { ix: 0i64 })
+    assert !m.mark_op_req || m.mark_op_kind != "launch"
+    app_on_message(mut m, .GameMarkHide)
+    assert m.mark_op_kind == "hide"
+    assert !apply_marks_update_result(mut m, 2u8, 400u16, "{\"ok\":false,\"code\":\"not_folder_game\",\"message\":\"raw\"}")
+    assert !m.marks_action_busy && m.marks_error == tr("en-ca", "gm_err_not_folder")
+}
+
+test "marks reload confirm, marks json, library diag and queue diag state flows" {
+    let m = default_model()
+    m.lang = "de"
+    m.marks_dirty = true
+    app_on_message(mut m, .MarksReloadAsk)
+    assert m.modal == "marks_reload"
+    app_on_message(mut m, .ModalOk)
+    assert m.modal == "" && m.marks_reload_req && m.marks_reload_busy
+    assert !apply_marks_reload_result(mut m, 2u8, 409u16, "{\"ok\":false,\"code\":\"reload_not_dashboard\",\"message\":\"not dash\"}")
+    assert !m.marks_reload_busy && m.marks_dirty
+    assert m.toast_text == tr("de", "gm_err_reload_not_dash") && m.marks_error == tr("de", "gm_err_reload_not_dash")
+
+    app_on_message(mut m, .MarksReloadAsk)
+    app_on_message(mut m, .ModalOk)
+    assert m.marks_reload_busy
+    assert apply_marks_reload_result(mut m, 2u8, 200u16, "{\"ok\":true,\"reloaded\":true,\"dirty\":false}")
+    assert !m.marks_reload_busy && !m.marks_dirty && m.marks_req
+
+    assert apply_marks_result(mut m, 2u8, 200u16, "{\"ok\":true,\"dirty\":false,\"collections\":[{\"id\":\"1\",\"name\":\"A\"}],\"members\":[]}")
+    assert m.marks_loaded && m.marks_collections.len() == 1u64 && !m.marks_loading
+    assert !apply_marks_result(mut m, 2u8, 503u16, "{\"ok\":false,\"code\":\"ftp_unreachable\",\"message\":\"down\"}")
+    assert m.marks_error.len() > 0u64
+
+    // Library diagnostics open / fetch / refresh error mapping.
+    app_on_message(mut m, .LibraryDiagOpen)
+    assert m.modal == "library_diag" && m.lib_diag_loading && m.lib_diag_req
+    assert apply_lib_diag_result(mut m, 2u8, 200u16, "{\"ok\":true,\"autoscan_off\":true,\"scan_paths\":[{\"path\":\"/Hdd1/Games\"},{\"path\":\"/Usb0/Games\"}],\"items\":[{\"name\":\"x\",\"ftp_path\":\"/Hdd1/Ports/x\",\"reason\":\"shelf_folder\",\"detail\":\"ports\",\"exes\":\"default.xex\"}]}")
+    assert !m.lib_diag_loading && m.lib_diag_autoscan_off && m.lib_diag_items.len() == 1u64
+    assert m.lib_diag_scan_text == "/Hdd1/Games, /Usb0/Games" && m.lib_diag_error.len() == 0u64
+    app_on_message(mut m, .LibraryDiagRefresh)
+    assert m.lib_diag_req && m.lib_diag_loading
+    assert !apply_lib_diag_result(mut m, 2u8, 500u16, "{\"ok\":false,\"code\":\"ftp_unreachable\",\"message\":\"offline\"}")
+    assert m.lib_diag_error_code == "ftp_unreachable" && m.lib_diag_error == ftp_error_text(m.lang, "ftp_unreachable", "")
+    assert !apply_lib_diag_result(mut m, 3u8, 0u16, "")
+    assert m.lib_diag_error == tr(m.lang, "err_no_reply_action") && m.lib_diag_error_code == "ftp_unreachable"
+
+    // Queue diag stores identity strings so queue refresh reorder cannot point at wrong job.
+    m.queue_jobs.push(ApiJob { name: "Job A", item: "it-a", file: "a.zip", state: "failed" })
+    m.queue_jobs.push(ApiJob { name: "Job B", item: "it-b", file: "b.zip", state: "missing" })
+    app_on_message(mut m, .QueueDiag { ix: 0u64 })
+    assert m.modal == "queue_diag" && m.qd_loading && m.qd_req
+    assert m.qd_item == "it-a" && m.qd_file == "a.zip" && m.qd_name == "Job A"
+    assert !apply_queue_diag_result(mut m, queue_diag_tag("it-b", "b.zip"), 2u8, 200u16, "{\"ok\":true,\"hint\":\"none\"}")
+    assert m.qd_loading && m.qd_res is .None
+    let qt = queue_diag_tag(m.qd_item, m.qd_file)
+    assert apply_queue_diag_result(mut m, qt, 2u8, 200u16, "{\"ok\":true,\"found\":true,\"outcome\":6,\"hint\":\"no_space\",\"result_text\":\"No space\",\"log_lines\":[\"l1\"]}")
+    assert !m.qd_loading && m.qd_error.len() == 0u64
+    assert m.qd_res is .Some(_)
+    app_on_message(mut m, .QueueCopyReport)
+    assert m.copy_pending.contains("Job A") && m.copy_pending.contains("Hint: no_space")
+    app_on_message(mut m, .QueueDiagRetry)
+    assert m.qd_loading && m.qd_req && m.qd_res is .None
+    app_on_message(mut m, .ModalClose)
+    assert m.modal.len() == 0u64
+
+    // Demo local mark helper mutates locally without network flags or dirty banner.
+    let dm = default_model()
+    demo_seed(mut dm)
+    demo_apply_mark_local(mut dm, 0u64, "fav", true, "", "")
+    assert dm.games_list[0].fav && !dm.marks_dirty && !dm.mark_op_req
+    demo_apply_mark_local(mut dm, 0u64, "hide", true, "", "")
+    assert dm.games_list[0].hidden
+}

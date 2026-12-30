@@ -167,7 +167,7 @@ fn draw_power_modal(s: Model, mut v: ui.View<Msg>) {
     let mb = v.style(uc_modal_back_style())
     let is_off = s.pending_power_action == "poweroff"
     let title = if is_off { tr(s.lang, "power_confirm_off_title") } else { tr(s.lang, "power_confirm_restart_title") }
-    let body_txt = if is_off { tr(s.lang, "power_confirm_off_body") } else { tr(s.lang, "power_confirm_restart_body") }
+    let body_txt = power_confirm_body(s.lang, s.pending_power_action, in_game_now(s))
     v.col("m_power", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: mb }) { mut v =>
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, style: v.style(uc_dialog_card_style()) }) { mut v =>
             v.row("h", ui.Box { w: .Fill, h: .Hug, gap: 11.0, align: .Center }) { mut v =>

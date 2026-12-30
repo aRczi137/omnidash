@@ -192,19 +192,39 @@ fn ftp_parent_of_req_ok(s: Model) -> bool {
 }
 
 fn game_matches_filter(g: ApiGame, q_lower: str, drive_prefix: str) -> bool {
+    game_matches_full_filter(g, q_lower, drive_prefix, "all", [])
+}
+
+fn game_matches_tag_members(g: ApiGame, tag_filter: str, marks_members: Vec<ApiMarkMember>) -> bool {
+    if tag_filter.len() == 0u64 || tag_filter == "all" { return true }
+    if tag_filter == "fav" { return g.fav }
+    if tag_filter == "hidden" { return g.hidden }
+    if tag_filter.starts_with("col:") {
+        let cid = tag_filter[4..tag_filter.len()]
+        if cid.len() == 0u64 || g.tid.len() == 0u64 { return false }
+        let orig = game_orig_name(g)
+        for m in marks_members {
+            if m.cid == cid && m.tid == g.tid && (m.orig == orig || m.orig == g.name) { return true }
+        }
+        return false
+    }
+    false
+}
+
+fn game_matches_full_filter(g: ApiGame, q_lower: str, drive_prefix: str, tag_filter: str, marks_members: Vec<ApiMarkMember>) -> bool {
     if drive_prefix.len() > 0u64 && drive_prefix != "all" && !g.path.contains(drive_prefix) { return false }
     if q_lower.len() > 0u64 {
         let hay = ascii_lower(g.name)
-        if !hay.contains(q_lower) { return false }
+        if !hay.contains(q_lower) && !ascii_lower(g.orig_name).contains(q_lower) { return false }
     }
-    true
+    game_matches_tag_members(g, tag_filter, marks_members)
 }
 
 fn games_filtered_count(s: Model) -> u64 {
     let q_lower = ascii_lower(s.games_q_ed.value.trim())
     let c = 0u64
     for g in s.games_list {
-        if game_matches_filter(g, q_lower, s.games_drive) { c += 1u64 }
+        if game_matches_full_filter(g, q_lower, s.games_drive, s.games_tag_filter, s.marks_members) { c += 1u64 }
     }
     c
 }
@@ -463,6 +483,116 @@ fn start_games_job(mut s: Model, force: bool, now_ns: u64) -> bool needs { DashN
     let target = dash_target(s, "/api/dash/games", extra)
     let ok = push_job(mut s, false, "games", "", "GET", target, std.bytes.of_str("").view_of(), 16u64 * 1024u64 * 1024u64, 40000u64, 0u64, now_ns)
     if !ok { s.games_loading = false }
+    ok
+}
+
+fn start_marks_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    if job_kind_running(s, "marks_get") { return true }
+    if !conn_inputs_ok(s) {
+        s.marks_loading = false
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    s.marks_loading = true
+    s.marks_error = ""
+    let target = dash_target(s, "/api/dash/marks", "")
+    let ok = push_job(mut s, false, "marks_get", "", "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 25000u64, 0u64, now_ns)
+    if !ok { s.marks_loading = false }
+    ok
+}
+
+fn start_marks_update_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    if job_kind_running(s, "marks_update") { return true }
+    if !conn_inputs_ok(s) {
+        s.marks_action_busy = false
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    let body_s = build_mark_update_body(s.mark_op_idx, s.mark_op_kind, s.mark_op_on, s.mark_op_text, s.mark_op_cid)
+    let b = std.bytes.of_str(body_s)
+    let target = dash_target(s, "/api/dash/marks/update", "")
+    let tag = s.mark_op_kind.clone()
+    let ok = push_job(mut s, false, "marks_update", tag, "POST", target, b.view_of(), 4u64 * 1024u64 * 1024u64, 45000u64, 0u64, now_ns)
+    if !ok {
+        s.marks_action_busy = false
+        set_toast(mut s, tr(s.lang, "err_pool_busy"), false)
+    }
+    ok
+}
+
+fn start_marks_reload_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    if job_kind_running(s, "marks_reload") { return true }
+    if !conn_inputs_ok(s) {
+        s.marks_reload_busy = false
+        set_toast(mut s, tr(s.lang, "err_bad_inputs_short"), false)
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    let b = std.bytes.of_str("{}")
+    let target = dash_target(s, "/api/dash/marks/reload", "")
+    let ok = push_job(mut s, false, "marks_reload", "", "POST", target, b.view_of(), 4u64 * 1024u64 * 1024u64, 150000u64, 0u64, now_ns)
+    if !ok {
+        s.marks_reload_busy = false
+        set_toast(mut s, tr(s.lang, "err_pool_busy"), false)
+    }
+    ok
+}
+
+fn start_game_xex_list_job(mut s: Model, path: str, now_ns: u64) -> bool needs { DashNet } {
+    if job_tag_running(s, "game_xex_list", path) { return true }
+    if path != s.game_xex_path { return true }
+    if !conn_inputs_ok(s) {
+        s.game_xex_loading = false
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    s.game_xex_loading = true
+    s.game_xex_error = ""
+    let target = dash_target(s, "/api/dash/ftp/list", "path=${url_encode(path)}")
+    let ok = push_job(mut s, false, "game_xex_list", path, "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 25000u64, 0u64, now_ns)
+    if !ok { s.game_xex_loading = false }
+    ok
+}
+
+fn start_lib_diag_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    if job_kind_running(s, "lib_diag") { return true }
+    if !conn_inputs_ok(s) {
+        s.lib_diag_loading = false
+        s.lib_diag_error_code = "ftp_unreachable"
+        s.lib_diag_error = friendly_api_error(s.lang, "ftp_unreachable", "")
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    s.lib_diag_loading = true
+    let target = dash_target(s, "/api/dash/library/diagnose", "refresh=1")
+    let ok = push_job(mut s, false, "lib_diag", "", "GET", target, std.bytes.of_str("").view_of(), 16u64 * 1024u64 * 1024u64, 120000u64, 0u64, now_ns)
+    if !ok {
+        s.lib_diag_loading = false
+        s.lib_diag_error = tr(s.lang, "err_pool_busy")
+    }
+    ok
+}
+
+fn start_queue_diag_job(mut s: Model, now_ns: u64) -> bool needs { DashNet } {
+    let tag = queue_diag_tag(s.qd_item, s.qd_file)
+    if job_tag_running(s, "queue_diag", tag) { return true }
+    if !conn_inputs_ok(s) {
+        s.qd_loading = false
+        s.qd_error_code = "ftp_unreachable"
+        s.qd_error = friendly_api_error(s.lang, "ftp_unreachable", "")
+        return true
+    }
+    if s.reqs.len() >= MAX_GENERAL_POOL { return false }
+    s.qd_loading = true
+    s.qd_error = ""
+    s.qd_error_code = ""
+    let extra = "item=${url_encode(s.qd_item)}&file=${url_encode(s.qd_file)}&name=${url_encode(s.qd_name)}"
+    let target = dash_target(s, "/api/dash/queue/diagnose", extra)
+    let ok = push_job(mut s, false, "queue_diag", tag, "GET", target, std.bytes.of_str("").view_of(), 8u64 * 1024u64 * 1024u64, 45000u64, 0u64, now_ns)
+    if !ok {
+        s.qd_loading = false
+        s.qd_error = tr(s.lang, "err_pool_busy")
+    }
     ok
 }
 
@@ -845,7 +975,7 @@ fn enqueue_visible_art(mut s: Model) {
         let cnt = 0u64
         for gi in 0..s.games_list.len() {
             if cnt >= 48u64 { break }
-            if !game_matches_filter(s.games_list[gi], q_lower, s.games_drive) { continue }
+            if !game_matches_full_filter(s.games_list[gi], q_lower, s.games_drive, s.games_tag_filter, s.marks_members) { continue }
             icon_want(mut s, s.games_list[gi].idx)
             cnt += 1u64
         }

@@ -241,6 +241,43 @@ public final class OmnidashActivity extends Activity {
         return a != null ? a.saveToDownloads(name, data) : null;
     }
 
+    // Called from native on a Blood pump thread. Waits up to 2 s for the main thread
+    // to finish setPrimaryClip and returns "ok" on success, null on failure.
+    public static String copyTextStatic(final String text) {
+        final OmnidashActivity a = current;
+        if (a == null || text == null || text.length() > 262144) return null;
+        final java.util.concurrent.atomic.AtomicBoolean ok = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        final Runnable task = new Runnable() {
+            @Override public void run() {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("OmniDash", text));
+                        ok.set(true);
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    latch.countDown();
+                }
+            }
+        };
+        try {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                task.run();
+            } else {
+                if (a.mainHandler != null) {
+                    a.mainHandler.post(task);
+                } else {
+                    a.runOnUiThread(task);
+                }
+                latch.await(2L, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        } catch (Throwable ignored) {
+        }
+        return ok.get() ? "ok" : null;
+    }
+
     public static void pickUploadStatic() {
         OmnidashActivity a = current;
         if (a != null) a.pickFileToUpload();

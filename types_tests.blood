@@ -37,6 +37,21 @@ test "queue, ftp and games json parse with missing optional fields" {
     assert parse_api_catalog("not json") is .None
 }
 
+test "game json parses new game marks fields and defaults them when absent" {
+    match parse_api_games("{\"ok\":true,\"games\":[{\"idx\":7,\"tid\":\"4D5307E6\",\"name\":\"Halo Custom\",\"orig_name\":\"Halo 3\",\"fav\":true,\"hidden\":true,\"launch_file\":\"mod.xex\"},{\"idx\":8,\"tid\":\"00000008\",\"name\":\"Plain\"}]}") {
+        .Some(g) => {
+            assert g.games.len() == 2u64
+            let a = g.games[0]
+            assert a.idx == 7i64 && a.fav && a.hidden && a.orig_name == "Halo 3" && a.launch_file == "mod.xex"
+            assert game_orig_name(a) == "Halo 3"
+            let b = g.games[1]
+            assert !b.fav && !b.hidden && b.orig_name.len() == 0u64 && b.launch_file.len() == 0u64
+            assert game_orig_name(b) == "Plain"
+        }
+        .None => assert false
+    }
+}
+
 test "saved settings round trip preserves host token auto refresh lang and onboarding" {
     let enc = settings_encode("192.168.1.50:36061", "tok_123-abc", false, "de", true, false, "v0.3.0")
     match settings_decode(enc) {

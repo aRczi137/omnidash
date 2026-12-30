@@ -23,12 +23,22 @@ fn gc_row_dev(s: Model, mut v: ui.View<Msg>, gi: u64, show_div: bool) {
                         v.text("tid", "ID ${g.tid}", v.style(ts_mono(11.5, DC_MUTED)))
                     }
                 }
+                if g.fav || g.hidden {
+                    v.row("badges", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                        if g.fav {
+                            v.text("bf", tr(s.lang, "gm_badge_fav"), v.style(ts_text(11.0, F_SEMI, DC_GREEN_HI)))
+                        }
+                        if g.hidden {
+                            v.text("bh", tr(s.lang, "gm_badge_hidden"), v.style(ts_text(11.0, F_SEMI, DC_WARN)))
+                        }
+                    }
+                }
             }
             ui_icon(mut v, "go", IC_FOLDER_OPEN, 18.0, DC_MUTED)
         }
         if show_div { ui_divider(mut v, "d") }
     }
-    v.on_click(.GameOpenFolder { ix: gi })
+    v.on_click(.GameOrgOpen { ix: gi })
 }
 
 fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
@@ -60,12 +70,52 @@ fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
                 }
             }
 
+            let tag_labels = Vec.new<str>()
+            let tag_act = Vec.new<bool>()
+            let tag_msgs = Vec.new<Msg>()
+            tag_labels.push(tr(s.lang, "all"))
+            tag_act.push(s.games_tag_filter == "all")
+            tag_msgs.push(.GamesTag { ix: -1i64 })
+            tag_labels.push(tr(s.lang, "gm_tab_fav"))
+            tag_act.push(s.games_tag_filter == "fav")
+            tag_msgs.push(.GamesTag { ix: -2i64 })
+            tag_labels.push(tr(s.lang, "gm_tab_hidden"))
+            tag_act.push(s.games_tag_filter == "hidden")
+            tag_msgs.push(.GamesTag { ix: -3i64 })
+            for ci in 0..s.marks_collections.len() {
+                let cname = s.marks_collections[ci].name.clone()
+                let cid = s.marks_collections[ci].id.clone()
+                tag_labels.push(if cname.len() > 0u64 { chip_label_fit(cname, 48u64) } else { chip_label_fit(cid, 48u64) })
+                tag_act.push(s.games_tag_filter == "col:${cid}")
+                tag_msgs.push(.GamesTag { ix: ci.to_i64() })
+            }
+            let tag_max_w = std.num.max<f32>(140.0, v.vp().w - 40.0)
+            let tag_pairs = chip_wrap_ranges(tag_labels, tag_act, tag_max_w, mut v)
+            let tag_h = chip_wrap_height(tag_pairs, 3u64)
+            if tag_h > 0.0 {
+                v.scroll("tag_scroll", ui.Box { w: .Fill, h: .Fixed { pt: tag_h } }) { mut v =>
+                    draw_chip_pairs(mut v, tag_labels, tag_act, tag_msgs, tag_pairs)
+                }
+            }
+
             if s.games_loaded_once && s.games_error.len() == 0u64 {
                 // Numbers in Plex Mono, source label in Sans, separated by spacing (no middle dot).
                 let src_txt = if s.games_source == "library" { tr(s.lang, "src_library") } else { tr(s.lang, "src_ftp") }
                 v.row("meta", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
                     v.text("nums", "${games_filtered_count(s)} / ${s.games_list.len()}", v.style(ts_mono(11.5, DC_TEXT2)))
                     v.text("src", src_txt, v.style(ts_text(11.5, F_MED, DC_MUTED)))
+                }
+            }
+            dev_btn_secondary(mut v, "diag_btn", tr(s.lang, "diag_open_btn"), .Fill, dev_min48(40.0), .LibraryDiagOpen)
+        }
+
+        if s.marks_dirty {
+            v.col("marks_pend_wrap", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 20.0, top: 4.0, right: 20.0, bottom: 2.0, specified: true } }) { mut v =>
+                v.col("marks_pend", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: v.style(ui.Style { bg: .Some(tc(DC_TINT_AMBER)), radius: 16.0, border_w: 1.0, border: .Some(tca(DC_WARN, 0.32)), pad: ui.Insets.xy(14.0, 12.0) }) }) { mut v =>
+                    v.text_box("t", tr(s.lang, "gm_pending_t"), .Fill, .Hug, v.style(ts_text(14.0, F_SEMI, DC_TEXT)))
+                    v.text_box("b", tr(s.lang, "gm_pending_b"), .Fill, .Hug, v.style(ts_body_wrap(12.0, DC_TEXT2)))
+                    dev_btn_primary(mut v, "apply", tr(s.lang, "gm_reload_btn"), .Fill, dev_min48(44.0), .MarksReloadAsk)
+                    dev_btn_secondary(mut v, "ref_g", tr(s.lang, "refresh"), .Fill, dev_min48(40.0), .GamesRefresh)
                 }
             }
         }
@@ -101,7 +151,7 @@ fn draw_games_dev(s: Model, mut v: ui.View<Msg>) {
                     v.col("games_surface", ui.Box { w: .Fill, h: .Hug, style: v.style(dev_list_surface_style()) }) { mut v =>
                         let drawn = 0u64
                         for gi in 0..s.games_list.len() {
-                            if game_matches_filter(s.games_list[gi], q_lower, s.games_drive) {
+                            if game_matches_full_filter(s.games_list[gi], q_lower, s.games_drive, s.games_tag_filter, s.marks_members) {
                                 gc_row_dev(s, mut v, gi, drawn + 1u64 < total_g)
                                 drawn += 1u64
                             }

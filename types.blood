@@ -83,6 +83,10 @@ struct ApiGame {
     folder: bool = false
     size: i64 = 0i64
     has_icon: bool = false
+    fav: bool = false
+    hidden: bool = false
+    orig_name: str = ""
+    launch_file: str = ""
 }
 
 @derive(std.Json)
@@ -211,6 +215,127 @@ fn parse_api_ftp_list(raw: str) -> Option<ApiFtpList> {
 
 fn parse_api_games(raw: str) -> Option<ApiGames> {
     match try std.json.decode<ApiGames>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+@derive(std.Json)
+struct ApiMarkCol {
+    id: str = ""
+    name: str = ""
+}
+
+@derive(std.Json)
+struct ApiMarkMember {
+    cid: str = ""
+    tid: str = ""
+    orig: str = ""
+}
+
+@derive(std.Json)
+struct ApiMarks {
+    ok: bool = false
+    dirty: bool = false
+    collections: Vec<ApiMarkCol> = []
+    members: Vec<ApiMarkMember> = []
+}
+
+@derive(std.Json)
+struct ApiMarksUpdate {
+    ok: bool = false
+    dirty: bool = false
+    cid: str = ""
+    code: str = ""
+    message: str = ""
+}
+
+@derive(std.Json)
+struct ApiMarksReload {
+    ok: bool = false
+    reloaded: bool = false
+    dirty: bool = false
+    code: str = ""
+    message: str = ""
+}
+
+@derive(std.Json)
+struct ApiDiagPath {
+    path: str = ""
+}
+
+@derive(std.Json)
+struct ApiDiagItem {
+    name: str = ""
+    ftp_path: str = ""
+    kind: str = ""
+    tid: str = ""
+    in_cache: bool = false
+    reason: str = ""
+    detail: str = ""
+    exes: str = ""
+}
+
+@derive(std.Json)
+struct ApiLibraryDiag {
+    ok: bool = false
+    autoscan_off: bool = false
+    scan_paths: Vec<ApiDiagPath> = []
+    shelf_paths: Vec<ApiDiagPath> = []
+    items: Vec<ApiDiagItem> = []
+}
+
+@derive(std.Json)
+struct ApiXboxRecord {
+    name: str = ""
+    kind: str = ""
+    outcome: i64 = 0i64
+    result: str = ""
+    detail: str = ""
+}
+
+@derive(std.Json)
+struct ApiQueueDiag {
+    ok: bool = false
+    found: bool = false
+    outcome: i64 = 0i64
+    hint: str = ""
+    result_text: str = ""
+    detail_text: str = ""
+    xbox_records: Vec<ApiXboxRecord> = []
+    log_lines: Vec<str> = []
+}
+
+fn parse_api_marks(raw: str) -> Option<ApiMarks> {
+    match try std.json.decode<ApiMarks>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_marks_update(raw: str) -> Option<ApiMarksUpdate> {
+    match try std.json.decode<ApiMarksUpdate>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_marks_reload(raw: str) -> Option<ApiMarksReload> {
+    match try std.json.decode<ApiMarksReload>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_library_diag(raw: str) -> Option<ApiLibraryDiag> {
+    match try std.json.decode<ApiLibraryDiag>(raw) {
+        .Ok(v) => .Some(v)
+        .Err(_) => .None
+    }
+}
+
+fn parse_api_queue_diag(raw: str) -> Option<ApiQueueDiag> {
+    match try std.json.decode<ApiQueueDiag>(raw) {
         .Ok(v) => .Some(v)
         .Err(_) => .None
     }

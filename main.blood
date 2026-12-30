@@ -126,6 +126,23 @@ pub enum Msg {
     UpdateHelperNow
     PowerAsk { action: u8 }
     ShotAsk
+    GameOrgOpen { ix: u64 }
+    GameMarkFav
+    GameMarkHide
+    GameRenameOpen
+    GameRenameCancel
+    GameColToggle { ix: u64 }
+    GameNewColAdd
+    GameLaunchPick { ix: i64 }
+    GameXexRetry
+    GamesTag { ix: i64 }
+    MarksReloadAsk
+    MarksRetry
+    LibraryDiagOpen
+    LibraryDiagRefresh
+    QueueDiag { ix: u64 }
+    QueueDiagRetry
+    QueueCopyReport
 }
 
 @derive(Copy, Eq)
@@ -174,6 +191,7 @@ struct CheckResult {
     keys_saved: bool = false
     guide_present: bool = false
     guide_title_id: str = ""
+    guide_home_power: bool = false
     guide_playtime: bool = false
     guide_session_seconds: i64 = 0i64
     guide_total_seconds: i64 = 0i64
@@ -229,6 +247,7 @@ struct DashQueue {
 @derive(std.Json)
 struct DashGuide {
     title_id: str = ""
+    home_power: bool = false
     playtime: bool = false
     session_seconds: i64 = 0i64
     total_seconds: i64 = 0i64
@@ -282,6 +301,7 @@ struct Model {
     temp_case: i64 = 0i64
     guide_present: bool = false
     guide_title_id: str = ""
+    guide_home_power: bool = false
     guide_playtime: bool = false
     guide_session_seconds: i64 = 0i64
     guide_total_seconds: i64 = 0i64
@@ -469,6 +489,49 @@ struct Model {
     helper_upd_req: bool = false
     update_dl_code: i64 = 0i64
     update_local_code: i64 = 0i64
+    game_rename_ed: ui.android.Editor
+    new_col_ed: ui.android.Editor
+    marks_loaded: bool = false
+    marks_loading: bool = false
+    marks_error: str = ""
+    marks_dirty: bool = false
+    marks_req: bool = false
+    marks_collections: Vec<ApiMarkCol> = []
+    marks_members: Vec<ApiMarkMember> = []
+    game_org_idx: i64 = -1i64
+    game_org_gidx: i64 = -1i64
+    game_xex_files: Vec<str> = []
+    game_xex_loading: bool = false
+    game_xex_error: str = ""
+    game_xex_path: str = ""
+    xex_list_req: str = ""
+    marks_action_busy: bool = false
+    marks_reload_busy: bool = false
+    marks_reload_req: bool = false
+    mark_op_req: bool = false
+    mark_op_idx: i64 = 0i64
+    mark_op_kind: str = ""
+    mark_op_on: bool = false
+    mark_op_text: str = ""
+    mark_op_cid: str = ""
+    games_tag_filter: str = "all"
+    games_soft_refresh: bool = false
+    lib_diag_items: Vec<ApiDiagItem> = []
+    lib_diag_loading: bool = false
+    lib_diag_error: str = ""
+    lib_diag_error_code: str = ""
+    lib_diag_autoscan_off: bool = false
+    lib_diag_scan_text: str = ""
+    lib_diag_req: bool = false
+    qd_item: str = ""
+    qd_file: str = ""
+    qd_name: str = ""
+    qd_loading: bool = false
+    qd_error: str = ""
+    qd_error_code: str = ""
+    qd_res: Option<ApiQueueDiag> = .None
+    qd_req: bool = false
+    copy_pending: str = ""
 }
 
 struct State {
@@ -672,6 +735,7 @@ priv fn interpret_reply(raw: [u8]) -> CheckResult {
     }
     let guide_present = false
     let guide_title_id = ""
+    let guide_home_power = false
     let guide_playtime = false
     let guide_session_seconds = 0i64
     let guide_total_seconds = 0i64
@@ -684,6 +748,7 @@ priv fn interpret_reply(raw: [u8]) -> CheckResult {
         .Some(g) => {
             guide_present = true
             guide_title_id = g.title_id.clone()
+            guide_home_power = g.home_power
             guide_playtime = g.playtime
             guide_session_seconds = g.session_seconds
             guide_total_seconds = g.total_seconds
@@ -763,6 +828,7 @@ priv fn interpret_reply(raw: [u8]) -> CheckResult {
         keys_saved: reply.keys_saved
         guide_present: guide_present
         guide_title_id: guide_title_id
+        guide_home_power: guide_home_power
         guide_playtime: guide_playtime
         guide_session_seconds: guide_session_seconds
         guide_total_seconds: guide_total_seconds
@@ -837,6 +903,7 @@ priv fn apply_result(mut s: Model, res: CheckResult) {
     s.temp_case = res.temp_case
     s.guide_present = res.guide_present
     s.guide_title_id = res.guide_title_id.clone()
+    s.guide_home_power = res.guide_home_power
     s.guide_playtime = res.guide_playtime
     s.guide_session_seconds = res.guide_session_seconds
     s.guide_total_seconds = res.guide_total_seconds
@@ -1014,8 +1081,10 @@ priv fn push_part(out: str, label: str, n: i64) -> str {
 }
 
 fn power_ready(s: Model) -> bool {
+    // guide_present is set only from fresh helper Guide telemetry (5 s window).
+    // Home (title 00000000) additionally needs a plugin advertising home_power (pwv>=2).
     s.helper_state == H_ONLINE && s.console_state == C_ONLINE && s.guide_present
-        && s.guide_title_id.len() > 0u64 && s.guide_title_id != "00000000"
+        && (s.guide_home_power || s.guide_title_id != "00000000")
 }
 
 fn fmt_playtime(secs: i64) -> str {
@@ -1418,6 +1487,16 @@ impl ui.App<Msg> for Model {
                 draw_power_modal(s, mut v)
             } else if s.modal == "ftp_add" {
                 draw_ftp_add_modal(s, mut v)
+            } else if s.modal == "game_org" {
+                draw_game_org_modal(s, mut v)
+            } else if s.modal == "game_rename" {
+                draw_game_rename_modal(s, mut v)
+            } else if s.modal == "marks_reload" {
+                draw_marks_reload_modal(s, mut v)
+            } else if s.modal == "library_diag" {
+                draw_library_diag_modal(s, mut v)
+            } else if s.modal == "queue_diag" {
+                draw_queue_diag_modal(s, mut v)
             }
 
             uc_xfer_overlay(s, mut v)
@@ -1526,6 +1605,8 @@ pub fn android_open(_snapshot: [u8]) -> u64 {
         keys_secret_ed: new_typed_editor("", "Secret key", .Password, .Done)
         rename_ed: new_typed_editor("", "New name", .Plain, .Done)
         mkdir_ed: new_typed_editor("", "Folder name", .Plain, .Done)
+        game_rename_ed: new_typed_editor("", "Game name", .Plain, .Done)
+        new_col_ed: new_typed_editor("", "Collection name", .Plain, .Done)
     }
     tex_pool_init(mut m_init)
     if DEMO_BUILD { demo_seed(mut m_init) }
@@ -1747,21 +1828,30 @@ test "valid helper JSON becomes online helper and console state" {
     assert res.queue_total == 0i64 && !res.qcur_present
 }
 
-test "power controls need an online console with a running game" {
+test "power controls need online console, fresh guide telemetry and home_power on Home" {
     let s = default_model()
     s.console_state = C_ONLINE
     s.helper_state = H_ONLINE
     assert !power_ready(s)
     s.guide_present = true
     s.guide_title_id = "00000000"
+    s.guide_home_power = false
     assert !power_ready(s)
-    s.guide_title_id = "4D5307E6"
+    s.guide_home_power = true
     assert power_ready(s)
+    s.guide_title_id = "4D5307E6"
+    s.guide_home_power = false
+    assert power_ready(s)
+    s.guide_title_id = "00000000"
+    s.guide_home_power = true
     s.helper_state = H_OFFLINE
     assert !power_ready(s)
     s.helper_state = H_ONLINE
     s.console_state = C_IDLE
     assert !power_ready(s)
+    assert power_confirm_body("en-ca", "restart", false) == tr("en-ca", "power_confirm_restart_home_body")
+    assert power_confirm_body("en-ca", "restart", true) == tr("en-ca", "power_confirm_restart_body")
+    assert power_confirm_body("pl", "poweroff", false) == tr("pl", "power_confirm_off_body")
 }
 
 test "power wait clears only when the console leaves Online or the title changes" {
@@ -1865,6 +1955,8 @@ fn default_model() -> Model {
         keys_secret_ed: new_typed_editor("", "Secret", .Password, .Done),
         rename_ed: new_typed_editor("", "Name", .Plain, .Done),
         mkdir_ed: new_typed_editor("", "Folder", .Plain, .Done),
+        game_rename_ed: new_typed_editor("", "Game name", .Plain, .Done),
+        new_col_ed: new_typed_editor("", "Collection", .Plain, .Done),
         onboarded: true,
     }
 }

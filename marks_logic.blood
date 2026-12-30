@@ -1,0 +1,460 @@
+namespace omnidash
+
+// Pure helpers and JSON appliers for GameMarks, library diagnostics and queue diagnostics.
+// No socket/file/WindowHost effects here so VM tests cover them directly.
+
+fn game_orig_name(g: ApiGame) -> str {
+    if g.orig_name.len() > 0u64 { return g.orig_name.clone() }
+    g.name.clone()
+}
+
+fn game_in_collection(s: Model, g: ApiGame, cid: str) -> bool {
+    if cid.len() == 0u64 || g.tid.len() == 0u64 { return false }
+    let orig = game_orig_name(g)
+    for m in s.marks_members {
+        if m.cid == cid && m.tid == g.tid && (m.orig == orig || m.orig == g.name) { return true }
+    }
+    false
+}
+
+fn game_matches_tag_filter(s: Model, g: ApiGame, tag: str) -> bool {
+    game_matches_tag_members(g, tag, s.marks_members)
+}
+
+fn shelf_kind_label(lang: str, s: str) -> str {
+    let k = ascii_lower(s.trim())
+    if k == "ports" { return tr(lang, "diag_shelf_ports") }
+    if k == "apps" { return tr(lang, "diag_shelf_apps") }
+    if k == "homebrew" { return tr(lang, "diag_shelf_homebrew") }
+    if k == "emulators" { return tr(lang, "diag_shelf_emulators") }
+    if s.len() > 0u64 { return s.clone() }
+    tr(lang, "diag_shelf_apps")
+}
+
+fn content_type_kind_label(lang: str, ctype: str) -> str {
+    let c = ascii_upper(ctype.trim())
+    if c == "000B0000" { return tr(lang, "diag_ct_tu") }
+    if c == "00000002" { return tr(lang, "diag_ct_dlc") }
+    if c == "00009000" { return tr(lang, "diag_ct_avatar") }
+    if c == "00000001" { return tr(lang, "diag_ct_save") }
+    if c == "00010000" { return tr(lang, "diag_ct_profile") }
+    if c == "00020000" { return tr(lang, "diag_ct_pic") }
+    if c == "00030000" { return tr(lang, "diag_ct_theme") }
+    if c == "00040000" { return tr(lang, "diag_ct_cache") }
+    if c == "00080000" { return tr(lang, "diag_ct_demo") }
+    if c == "00090000" { return tr(lang, "diag_ct_video") }
+    if c == "000C0000" { return tr(lang, "diag_ct_trailer") }
+    if c == "000D0000" { return tr(lang, "diag_ct_arcade") }
+    if c == "00007000" || c == "00001000" || c == "00005000" { return tr(lang, "diag_ct_game") }
+    tr(lang, "diag_ct_other")
+}
+
+fn diag_reason_text(lang: str, reason: str, detail: str, exes: str) -> str {
+    let base = diag_reason_base(lang, reason, detail)
+    let ex = "${exes.trim()}"
+    if ex.len() > 0u64 { return "${base} ${tr(lang, "diag_exes_label")} ${ex}" }
+    base
+}
+
+priv fn diag_reason_base(lang: str, reason: str, detail: str) -> str {
+    if reason == "shelf_folder" {
+        return tr1(lang, "diag_reason_shelf", shelf_kind_label(lang, detail))
+    }
+    if reason == "marked_hidden" { return tr(lang, "diag_reason_hidden") }
+    if reason == "content_type_folder" {
+        let ct = content_type_kind_label(lang, detail)
+        let d = "${detail.trim()}"
+        if d.len() > 0u64 { return tr1(lang, "diag_reason_ctype", "${ct} (${d})") }
+        return tr1(lang, "diag_reason_ctype", ct)
+    }
+    if reason == "skipped_name" {
+        if detail == "dollar" { return tr(lang, "diag_reason_skip_dollar") }
+        if detail == "data" { return tr(lang, "diag_reason_skip_data") }
+        return tr(lang, "diag_reason_skip_hex")
+    }
+    if reason == "unpacked_archive" { return tr(lang, "diag_reason_archive") }
+    if reason == "no_executable" { return tr(lang, "diag_reason_noexe") }
+    if reason == "outside_scan_paths" { return tr(lang, "diag_reason_outside") }
+    if reason == "not_picked" { return tr(lang, "diag_reason_notpicked") }
+    tr(lang, "diag_reason_other")
+}
+
+fn outcome_label(lang: str, outcome: i64) -> str {
+    if outcome == 1i64 { return tr(lang, "q_out_installed") }
+    if outcome == 2i64 { return tr(lang, "q_out_already") }
+    if outcome == 3i64 { return tr(lang, "q_out_partial") }
+    if outcome == 4i64 { return tr(lang, "q_out_failed") }
+    if outcome == 5i64 { return tr(lang, "q_out_keys") }
+    if outcome == 6i64 { return tr(lang, "q_out_nospace") }
+    if outcome == 7i64 { return tr(lang, "q_out_cancelled") }
+    if outcome == 0i64 { return tr(lang, "q_out_none") }
+    "${outcome}"
+}
+
+fn queue_diag_hint_text(lang: str, hint: str, outcome: i64) -> str {
+    if hint == "keys" { return tr(lang, "q_hint_keys") }
+    if hint == "no_space" { return tr(lang, "q_hint_no_space") }
+    if hint == "archive" { return tr(lang, "q_hint_archive") }
+    if hint == "http404" { return tr(lang, "q_hint_http404") }
+    if hint == "rate_limit" { return tr(lang, "q_hint_rate_limit") }
+    if hint == "network" { return tr(lang, "q_hint_network") }
+    if hint == "already_installed" { return tr(lang, "q_hint_already") }
+    if hint == "partial" { return tr(lang, "q_hint_partial") }
+    if hint == "failed_generic" { return tr(lang, "q_hint_failed") }
+    if hint == "none" { return tr(lang, "q_hint_none") }
+    if outcome == 4i64 { return tr(lang, "q_hint_failed") }
+    tr(lang, "q_hint_none")
+}
+
+fn safe_text_prefix(s: str, max_b: u64) -> str {
+    if s.len() <= max_b { return s.clone() }
+    let n = s.floor_char_boundary(max_b)
+    s[0..n]
+}
+
+fn build_queue_report(lang: str, job_name: str, app_ver: str, helper_ver: str, res: ApiQueueDiag) -> str {
+    let out = std.bytes.Bytes.new()
+    let hv = if helper_ver.len() > 0u64 { helper_ver } else { "unknown" }
+    out.push_str("OmniDash queue diagnostics\n")
+    out.push_str("OmniDash ${app_ver}, Helper ${hv}\n")
+    out.push_str("Job: ${job_name}\n")
+    out.push_str("Hint: ${res.hint}\n")
+    out.push_str("Cause: ${queue_diag_hint_text(lang, res.hint, res.outcome)}\n")
+    out.push_str("Outcome: ${res.outcome} (${outcome_label(lang, res.outcome)})\n")
+    out.push_str("Result: ${safe_text_prefix(res.result_text, 400)}\n")
+    out.push_str("Detail: ${safe_text_prefix(res.detail_text, 400)}\n")
+    out.push_str("Recent console failure records:\n")
+    let nrec = std.num.min<u64>(res.xbox_records.len(), 10u64)
+    for i in 0..nrec {
+        let r = res.xbox_records[i]
+        out.push_str("- ${r.name} (${r.kind}) outcome=${r.outcome} (${outcome_label(lang, r.outcome)}): ${safe_text_prefix(r.result, 200)} ${safe_text_prefix(r.detail, 200)}\n")
+    }
+    out.push_str("DebugInfo.txt lines:\n")
+    let nlog = std.num.min<u64>(res.log_lines.len(), 20u64)
+    for i in 0..nlog {
+        out.push_str("- ${safe_text_prefix(res.log_lines[i], 300)}\n")
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn build_mark_update_body(idx: i64, kind: str, on: bool, text: str, cid: str) -> str {
+    "{\"idx\":${idx},\"kind\":${json_quote(kind)},\"on\":${on},\"text\":${json_quote(text)},\"cid\":${json_quote(cid)}}"
+}
+
+fn queue_diag_tag(item: str, file: str) -> str {
+    "${item}\n${file}"
+}
+
+fn is_xex_filename(name: str) -> bool {
+    let n = ascii_lower(name)
+    n.len() > 4u64 && n.ends_with(".xex")
+}
+
+fn game_org_pos(s: Model) -> i64 {
+    if s.game_org_gidx >= 0i64 {
+        for i in 0..s.games_list.len() {
+            if s.games_list[i].idx == s.game_org_gidx { return i.to_i64() }
+        }
+    }
+    if s.game_org_idx >= 0i64 && s.game_org_idx.to_u64() < s.games_list.len() { return s.game_org_idx }
+    -1i64
+}
+
+fn game_org_current(s: Model) -> Option<ApiGame> {
+    let p = game_org_pos(s)
+    if p < 0i64 || p.to_u64() >= s.games_list.len() { return .None }
+    .Some(s.games_list[p.to_u64()].clone())
+}
+
+fn mark_error_text(lang: str, code: str, msg: str) -> str {
+    friendly_api_error(lang, code, msg)
+}
+
+fn api_result_err_code(stage: u8, status: u16, body: str) -> str {
+    if stage != 2u8 { return "ftp_unreachable" }
+    err_code_of(parse_api_simple(body))
+}
+
+fn api_result_err_text(lang: str, stage: u8, status: u16, body: str) -> str {
+    if stage != 2u8 { return tr(lang, "err_no_reply_action") }
+    let e = parse_api_simple(body)
+    if e is .None {
+        if status == 200u16 { return tr(lang, "api_err_bad_json") }
+    }
+    friendly_api_error(lang, err_code_of(e), err_msg_of(lang, e, status))
+}
+
+fn library_diag_begin(mut s: Model) {
+    s.lib_diag_error = ""
+    s.lib_diag_error_code = ""
+    if DEMO_BUILD {
+        let items = Vec.new<ApiDiagItem>()
+        items.push(ApiDiagItem { name: "SegaPortsDemo", ftp_path: "/Hdd1/Ports/SegaPortsDemo", kind: "folder", reason: "shelf_folder", detail: "ports", exes: "default.xex" })
+        items.push(ApiDiagItem { name: "000B0000", ftp_path: "/Hdd1/Games/Halo 3/000B0000", kind: "folder", reason: "content_type_folder", detail: "000B0000" })
+        s.lib_diag_items = items
+        s.lib_diag_autoscan_off = false
+        s.lib_diag_scan_text = "/Hdd1/Games"
+        s.lib_diag_loading = false
+        return
+    }
+    s.lib_diag_loading = true
+    s.lib_diag_req = true
+}
+
+fn queue_diag_begin(mut s: Model) {
+    if s.qd_item.len() == 0u64 && s.qd_file.len() == 0u64 { return }
+    s.qd_res = .None
+    s.qd_error = ""
+    s.qd_error_code = ""
+    if DEMO_BUILD {
+        let recs = Vec.new<ApiXboxRecord>()
+        recs.push(ApiXboxRecord { name: s.qd_name.clone(), kind: "game", outcome: 6i64, result: "Not enough space", detail: "Demo sample" })
+        s.qd_res = .Some(ApiQueueDiag { ok: true, found: true, outcome: 6i64, hint: "no_space", result_text: "Not enough space on HDD1", xbox_records: recs, log_lines: ["Demo queue sample line"] })
+        s.qd_loading = false
+        return
+    }
+    s.qd_loading = true
+    s.qd_req = true
+}
+
+fn toggle_local_member(mut s: Model, tid: str, orig: str, cid: str, on: bool) {
+    if cid.len() == 0u64 || tid.len() == 0u64 { return }
+    let next = Vec.new<ApiMarkMember>()
+    for i in 0..s.marks_members.len() {
+        let m = s.marks_members[i]
+        if m.cid == cid && m.tid == tid && m.orig == orig {
+            continue
+        }
+        next.push(m.clone())
+    }
+    if on {
+        next.push(ApiMarkMember { cid: cid.clone(), tid: tid.clone(), orig: orig.clone() })
+    }
+    s.marks_members = next
+}
+
+fn mark_request(mut s: Model, kind: str, on: bool, text: str, cid: str) {
+    let pos = game_org_pos(s)
+    if pos < 0i64 || pos.to_u64() >= s.games_list.len() { return }
+    let u = pos.to_u64()
+    if DEMO_BUILD {
+        demo_apply_mark_local(mut s, u, kind, on, text, cid)
+        return
+    }
+    if s.marks_action_busy { return }
+    s.mark_op_idx = s.games_list[u].idx
+    s.mark_op_kind = kind.clone()
+    s.mark_op_on = on
+    s.mark_op_text = text.clone()
+    s.mark_op_cid = cid.clone()
+    s.mark_op_req = true
+    s.marks_action_busy = true
+    s.marks_error = ""
+}
+
+fn demo_apply_mark_local(mut s: Model, u: u64, kind: str, on: bool, text: str, cid: str) {
+    if u >= s.games_list.len() { return }
+    if kind == "fav" {
+        s.games_list[u].fav = on
+    } else if kind == "hide" {
+        s.games_list[u].hidden = on
+    } else if kind == "rename" {
+        let orig = game_orig_name(s.games_list[u])
+        if s.games_list[u].orig_name.len() == 0u64 { s.games_list[u].orig_name = orig.clone() }
+        let nm = "${text.trim()}"
+        s.games_list[u].name = if nm.len() == 0u64 || nm == orig { orig } else { nm }
+    } else if kind == "launch" {
+        s.games_list[u].launch_file = if text.len() == 0u64 || text == "default.xex" { "" } else { text.clone() }
+    } else if kind == "collection" {
+        let tid = s.games_list[u].tid.clone()
+        let orig = game_orig_name(s.games_list[u])
+        if cid.len() > 0u64 {
+            toggle_local_member(mut s, tid, orig, cid, on)
+        } else {
+            let t = "${text.trim()}"
+            if t.len() == 0u64 { return }
+            let found_cid = ""
+            for i in 0..s.marks_collections.len() {
+                if s.marks_collections[i].name == t { found_cid = s.marks_collections[i].id.clone() }
+            }
+            let target_cid = if found_cid.len() > 0u64 { found_cid } else {
+                let nc = s.marks_collections.len().to_i64() + 1i64
+                let id = "local_${nc}"
+                s.marks_collections.push(ApiMarkCol { id: id.clone(), name: t.clone() })
+                id
+            }
+            toggle_local_member(mut s, tid, orig, target_cid, true)
+            ed_set_text(mut s.new_col_ed, "")
+        }
+    }
+}
+
+// --- Pure JSON result appliers (called from handle_finished_job) ---
+
+fn apply_marks_result(mut s: Model, stage: u8, status: u16, body: str) -> bool {
+    s.marks_loading = false
+    s.marks_loaded = true
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_marks(body) {
+            .Some(m) => {
+                if m.ok {
+                    s.marks_collections = m.collections
+                    s.marks_members = m.members
+                    if !s.marks_action_busy {
+                        s.marks_dirty = m.dirty
+                    } else {
+                        s.marks_dirty = s.marks_dirty || m.dirty
+                    }
+                    s.marks_error = ""
+                    return true
+                }
+            }
+            .None => {}
+        }
+    }
+    s.marks_error = api_result_err_text(s.lang, stage, status, body)
+    false
+}
+
+fn apply_marks_update_result(mut s: Model, stage: u8, status: u16, body: str) -> bool {
+    s.marks_action_busy = false
+    s.mark_op_req = false
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_marks_update(body) {
+            .Some(r) => {
+                if r.ok {
+                for i in 0..s.games_list.len() {
+                    if s.games_list[i].idx == s.mark_op_idx {
+                        if s.mark_op_kind == "fav" {
+                            s.games_list[i].fav = s.mark_op_on
+                        } else if s.mark_op_kind == "hide" {
+                            s.games_list[i].hidden = s.mark_op_on
+                        } else if s.mark_op_kind == "rename" {
+                            let orig = game_orig_name(s.games_list[i])
+                            if s.games_list[i].orig_name.len() == 0u64 { s.games_list[i].orig_name = orig.clone() }
+                            let nm = "${s.mark_op_text.trim()}"
+                            s.games_list[i].name = if nm.len() == 0u64 || nm == orig { orig } else { nm }
+                        } else if s.mark_op_kind == "launch" {
+                            s.games_list[i].launch_file = if s.mark_op_text.len() == 0u64 || s.mark_op_text == "default.xex" { "" } else { s.mark_op_text.clone() }
+                        } else if s.mark_op_kind == "collection" {
+                            if s.mark_op_cid.len() > 0u64 {
+                                let tid = s.games_list[i].tid.clone()
+                                let orig = game_orig_name(s.games_list[i])
+                                toggle_local_member(mut s, tid, orig, s.mark_op_cid, s.mark_op_on)
+                            } else {
+                                ed_set_text(mut s.new_col_ed, "")
+                            }
+                        }
+                        break
+                    }
+                }
+                s.marks_dirty = s.marks_dirty || r.dirty
+                s.marks_error = ""
+                s.marks_req = true
+                s.games_soft_refresh = true
+                if s.mark_op_kind == "rename" && s.modal == "game_rename" { s.modal = "game_org" }
+                    set_toast(mut s, tr(s.lang, "gm_saved_pending"), true)
+                    return true
+                }
+            }
+            .None => {}
+        }
+    }
+    let msg = api_result_err_text(s.lang, stage, status, body)
+    s.marks_error = msg.clone()
+    set_toast(mut s, msg, false)
+    false
+}
+
+fn apply_marks_reload_result(mut s: Model, stage: u8, status: u16, body: str) -> bool {
+    s.marks_reload_busy = false
+    s.marks_reload_req = false
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_marks_reload(body) {
+            .Some(r) => {
+                if r.ok {
+                    s.marks_dirty = r.dirty
+                    s.marks_error = ""
+                    s.marks_req = true
+                    s.games_soft_refresh = true
+                    s.status_auto_ms = 12000i64
+                    set_toast(mut s, tr(s.lang, "gm_reload_sent"), true)
+                    return true
+                }
+            }
+            .None => {}
+        }
+    }
+    let msg = api_result_err_text(s.lang, stage, status, body)
+    s.marks_error = msg.clone()
+    set_toast(mut s, msg, false)
+    false
+}
+
+fn apply_game_xex_result(mut s: Model, tag: str, stage: u8, status: u16, body: str) -> bool {
+    if tag != s.game_xex_path { return false }
+    s.game_xex_loading = false
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_ftp_list(body) {
+            .Some(l) => {
+                let out = Vec.new<str>()
+                for e in l.entries {
+                    if !e.dir && is_xex_filename(e.name) { out.push(e.name.clone()) }
+                }
+                s.game_xex_files = out
+                s.game_xex_error = ""
+                return true
+            }
+            .None => {}
+        }
+    }
+    s.game_xex_error = api_result_err_text(s.lang, stage, status, body)
+    false
+}
+
+fn apply_lib_diag_result(mut s: Model, stage: u8, status: u16, body: str) -> bool {
+    s.lib_diag_loading = false
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_library_diag(body) {
+            .Some(d) => {
+                if d.ok {
+                    s.lib_diag_items = d.items
+                    s.lib_diag_autoscan_off = d.autoscan_off
+                    let paths = Vec.new<str>()
+                    for p in d.scan_paths {
+                        if p.path.trim().len() > 0u64 { paths.push(p.path.trim()) }
+                    }
+                    s.lib_diag_scan_text = std.text.join(paths, ", ")
+                    s.lib_diag_error = ""
+                    s.lib_diag_error_code = ""
+                    return true
+                }
+            }
+            .None => {}
+        }
+    }
+    s.lib_diag_error_code = api_result_err_code(stage, status, body)
+    s.lib_diag_error = api_result_err_text(s.lang, stage, status, body)
+    false
+}
+
+fn apply_queue_diag_result(mut s: Model, tag: str, stage: u8, status: u16, body: str) -> bool {
+    if tag != queue_diag_tag(s.qd_item, s.qd_file) { return false }
+    s.qd_loading = false
+    if stage == 2u8 && status == 200u16 {
+        match parse_api_queue_diag(body) {
+            .Some(q) => {
+                if q.ok {
+                    s.qd_res = .Some(q)
+                    s.qd_error = ""
+                    s.qd_error_code = ""
+                    return true
+                }
+            }
+            .None => {}
+        }
+    }
+    s.qd_error_code = api_result_err_code(stage, status, body)
+    s.qd_error = api_result_err_text(s.lang, stage, status, body)
+    false
+}

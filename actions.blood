@@ -223,6 +223,12 @@ fn ftp_error_text(lang: str, code: str, msg: str) -> str {
     tr(lang, "ftp_err_conn")
 }
 
+fn power_confirm_body(lang: str, action: str, in_game: bool) -> str {
+    if action == "poweroff" { return tr(lang, "power_confirm_off_body") }
+    if in_game { return tr(lang, "power_confirm_restart_body") }
+    tr(lang, "power_confirm_restart_home_body")
+}
+
 fn shot_saved_toast(lang: str, saved_name: str) -> str {
     if saved_name.len() > 0u64 { return tr1(lang, "ok_saved_dl", saved_name) }
     tr(lang, "ok_shot_saved")
@@ -257,6 +263,16 @@ fn friendly_api_error(lang: str, code: str, msg: str) -> str {
     if code == "power_pending" { return tr(lang, "err_power_pending") }
     if code == "bad_action" || code == "not_ready" || code == "unpaired" { return tr(lang, "err_power_failed") }
     if code == "screenshot_failed" { return tr(lang, "err_screenshot") }
+    if code == "bad_idx" { return tr(lang, "gm_err_bad_idx") }
+    if code == "bad_name" { return tr(lang, "gm_err_bad_name") }
+    if code == "not_folder_game" { return tr(lang, "gm_err_not_folder") }
+    if code == "bad_file" { return tr(lang, "gm_err_bad_file") }
+    if code == "bad_collection" { return tr(lang, "gm_err_bad_col") }
+    if code == "collections_full" { return tr(lang, "gm_err_col_full") }
+    if code == "reload_not_dashboard" { return tr(lang, "gm_err_reload_not_dash") }
+    if code == "reload_failed" { return tr(lang, "gm_err_reload_failed") }
+    if code == "backup_failed" { return tr(lang, "gm_err_backup") }
+    if code == "bad_kind" { return tr(lang, "api_err_generic") }
     let lower = ascii_lower(msg)
     if lower.contains("save your internet archive keys") || (lower.contains("keys") && !lower.contains("timed out")) {
         return tr(lang, "api_err_keys_missing")
@@ -318,6 +334,8 @@ fn sync_editor_placeholders(mut s: Model) {
     s.games_q_ed.placeholder = tr(s.lang, "ph_filter_games")
     s.rename_ed.placeholder = tr(s.lang, "ph_new_name")
     s.mkdir_ed.placeholder = tr(s.lang, "ph_folder_name")
+    s.game_rename_ed.placeholder = tr(s.lang, "gm_rename_title")
+    s.new_col_ed.placeholder = tr(s.lang, "gm_new_col_ph")
 }
 
 // Applies a scanned QR or omnidash:// deep-link payload. Pure model change:
@@ -361,6 +379,10 @@ fn conn_inputs_ok(s: Model) -> bool {
 }
 
 fn handle_back_nav(mut s: Model) -> bool {
+    if s.modal == "game_rename" {
+        s.modal = "game_org"
+        return true
+    }
     if s.modal.len() > 0u64 {
         s.modal = ""
         return true

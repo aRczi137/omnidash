@@ -33,6 +33,7 @@ extern service DashBridgeUI {
     fn update_start(url: [u8], sha: [u8]) -> i32 = "omnidash_update_start";
     fn update_cancel() -> i32 = "omnidash_update_cancel";
     fn update_install(path: [u8]) -> i32 = "omnidash_update_install";
+    fn copy_text(text: [u8]) -> i32 = "omnidash_ui_copy_text";
 }
 
 fn dbg_log(msg: str) needs { DashBridgeUI } {

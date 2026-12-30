@@ -1,6 +1,6 @@
 namespace omnidash
 
-// Generated from the translation catalog (363 keys x 11 languages).
+// Generated from the translation catalog (470 keys x 11 languages).
 // Languages and native names match Omni360's Languages/*.txt @name values.
 // Default language is en-ca (English (Canada)), matching the dashboard.
 const DEFAULT_LANG: str = "en-ca"
@@ -524,6 +524,113 @@ fn i18n_all_keys() -> Vec<str> {
     v.push("ftp_open_failed")
     v.push("ftp_err_folder_missing")
     v.push("ftp_in_game_note")
+    v.push("gm_tab_fav")
+    v.push("gm_tab_hidden")
+    v.push("gm_badge_fav")
+    v.push("gm_badge_hidden")
+    v.push("gm_fav_on")
+    v.push("gm_fav_off")
+    v.push("gm_hide_on")
+    v.push("gm_hide_off")
+    v.push("gm_hide_note")
+    v.push("gm_rename_btn")
+    v.push("gm_rename_title")
+    v.push("gm_rename_hint")
+    v.push("gm_col_t")
+    v.push("gm_col_note")
+    v.push("gm_col_none")
+    v.push("gm_new_col_ph")
+    v.push("gm_new_col_add")
+    v.push("gm_launch_t")
+    v.push("gm_launch_auto")
+    v.push("gm_launch_note")
+    v.push("gm_launch_loading")
+    v.push("gm_launch_empty")
+    v.push("gm_saving")
+    v.push("gm_saved_pending")
+    v.push("gm_demo_local")
+    v.push("gm_pending_t")
+    v.push("gm_pending_b")
+    v.push("gm_reload_btn")
+    v.push("gm_reload_title")
+    v.push("gm_reload_body")
+    v.push("gm_reload_confirm")
+    v.push("gm_reload_sent")
+    v.push("gm_err_bad_idx")
+    v.push("gm_err_bad_name")
+    v.push("gm_err_not_folder")
+    v.push("gm_err_bad_file")
+    v.push("gm_err_bad_col")
+    v.push("gm_err_col_full")
+    v.push("gm_err_reload_not_dash")
+    v.push("gm_err_reload_failed")
+    v.push("gm_err_backup")
+    v.push("power_confirm_restart_home_body")
+    v.push("diag_open_btn")
+    v.push("diag_title")
+    v.push("diag_loading")
+    v.push("diag_what_shown")
+    v.push("diag_autoscan_off_note")
+    v.push("diag_scan_paths_t")
+    v.push("diag_none")
+    v.push("diag_reason_shelf")
+    v.push("diag_shelf_ports")
+    v.push("diag_shelf_apps")
+    v.push("diag_shelf_homebrew")
+    v.push("diag_shelf_emulators")
+    v.push("diag_reason_hidden")
+    v.push("diag_reason_ctype")
+    v.push("diag_ct_tu")
+    v.push("diag_ct_dlc")
+    v.push("diag_ct_avatar")
+    v.push("diag_ct_save")
+    v.push("diag_ct_profile")
+    v.push("diag_ct_pic")
+    v.push("diag_ct_theme")
+    v.push("diag_ct_cache")
+    v.push("diag_ct_demo")
+    v.push("diag_ct_video")
+    v.push("diag_ct_trailer")
+    v.push("diag_ct_arcade")
+    v.push("diag_ct_game")
+    v.push("diag_ct_other")
+    v.push("diag_reason_skip_hex")
+    v.push("diag_reason_skip_dollar")
+    v.push("diag_reason_skip_data")
+    v.push("diag_reason_archive")
+    v.push("diag_reason_noexe")
+    v.push("diag_reason_outside")
+    v.push("diag_reason_notpicked")
+    v.push("diag_reason_other")
+    v.push("diag_exes_label")
+    v.push("q_diag_btn")
+    v.push("q_diag_title")
+    v.push("q_diag_loading")
+    v.push("q_diag_console_says")
+    v.push("q_diag_xbox_recent")
+    v.push("q_diag_log_t")
+    v.push("q_diag_outcome_t")
+    v.push("q_copy_report")
+    v.push("q_report_copied")
+    v.push("err_copy_clip")
+    v.push("q_hint_keys")
+    v.push("q_hint_no_space")
+    v.push("q_hint_archive")
+    v.push("q_hint_http404")
+    v.push("q_hint_rate_limit")
+    v.push("q_hint_network")
+    v.push("q_hint_already")
+    v.push("q_hint_partial")
+    v.push("q_hint_failed")
+    v.push("q_hint_none")
+    v.push("q_out_none")
+    v.push("q_out_installed")
+    v.push("q_out_already")
+    v.push("q_out_partial")
+    v.push("q_out_failed")
+    v.push("q_out_keys")
+    v.push("q_out_nospace")
+    v.push("q_out_cancelled")
     v
 }
 
@@ -845,7 +952,7 @@ fn tr_en(key: str) -> str {
     if key == "a11y_job_remove" { return "Remove from queue: {1}" }
     if key == "a11y_actions_for" { return "Actions for {1}" }
     if key == "q_swipe_hint" { return "Swipe a job left to remove it." }
-    if key == "games_hint" { return "Tap a game row to open its folder in Files." }
+    if key == "games_hint" { return "Tap a game row for favourites, hidden, rename, collections and its folder." }
     if key == "m_move_btn" { return "Move" }
     if key == "m_copy_btn" { return "Copy" }
     if key == "m_merge_btn" { return "Merge" }
@@ -886,11 +993,118 @@ fn tr_en(key: str) -> str {
     if key == "taking_screenshot" { return "Taking screenshot..." }
     if key == "ok_shot_saved" { return "Screenshot saved to Downloads." }
     if key == "err_screenshot" { return "Couldn't capture the console screen." }
-    if key == "power_need_live" { return "Enable guide-live in Omni360 to use power controls while a game is running." }
-    if key == "power_need_game" { return "Restart and turn off work while a game is running." }
+    if key == "power_need_live" { return "Enable guide-live in Omni360 to use restart and turn off from your phone." }
+    if key == "power_need_game" { return "Restart and turn off on Home need the updated Guide plugin in Omni360 on your console." }
     if key == "ftp_open_failed" { return "Cannot open folder" }
     if key == "ftp_err_folder_missing" { return "Folder not found on console. It may have been moved or deleted." }
     if key == "ftp_in_game_note" { return "A game is running on Xbox right now. FTP turns back on when you return to the Omni360 dashboard." }
+    if key == "gm_tab_fav" { return "Favourites" }
+    if key == "gm_tab_hidden" { return "Hidden" }
+    if key == "gm_badge_fav" { return "Favourite" }
+    if key == "gm_badge_hidden" { return "Hidden" }
+    if key == "gm_fav_on" { return "Favourite: yes" }
+    if key == "gm_fav_off" { return "Favourite: no" }
+    if key == "gm_hide_on" { return "Hidden in TV Games: yes" }
+    if key == "gm_hide_off" { return "Hidden in TV Games: no" }
+    if key == "gm_hide_note" { return "Hidden games leave Games and Home on TV. You still find them in the Hidden filter on TV and in this app." }
+    if key == "gm_rename_btn" { return "Change name" }
+    if key == "gm_rename_title" { return "Game name on TV" }
+    if key == "gm_rename_hint" { return "Leave empty or enter the original title to restore the original name." }
+    if key == "gm_col_t" { return "Collections" }
+    if key == "gm_col_note" { return "Selected collections contain this game. Tap a collection to add or remove it." }
+    if key == "gm_col_none" { return "No collections yet. Create one below." }
+    if key == "gm_new_col_ph" { return "New collection (e.g. Co-op)" }
+    if key == "gm_new_col_add" { return "Add collection" }
+    if key == "gm_launch_t" { return "Launch file" }
+    if key == "gm_launch_auto" { return "Automatic (default.xex)" }
+    if key == "gm_launch_note" { return "Executable used when starting this game from Games on TV." }
+    if key == "gm_launch_loading" { return "Reading .xex files in this folder..." }
+    if key == "gm_launch_empty" { return "No .xex files found here. Automatic launch will be used." }
+    if key == "gm_saving" { return "Saving on PC..." }
+    if key == "gm_saved_pending" { return "Saved on PC. Applies on TV after Omni360 reload." }
+    if key == "gm_demo_local" { return "Demo: changed on this phone only." }
+    if key == "gm_pending_t" { return "Pending changes for TV" }
+    if key == "gm_pending_b" { return "Marks are saved on PC and apply on TV after reloading Omni360. Do not toggle marks on Xbox between saving and reload: TV would overwrite the file from its old memory." }
+    if key == "gm_reload_btn" { return "Apply (reload Omni360)" }
+    if key == "gm_reload_title" { return "Reload Omni360 on TV?" }
+    if key == "gm_reload_body" { return "This applies pending marks and restarts only the Omni360 dashboard on TV. The console does NOT power off. It takes about 15-30 seconds. Do not toggle marks on Xbox TV between saving and reload: TV overwrites the file from its old memory." }
+    if key == "gm_reload_confirm" { return "Reload Omni360" }
+    if key == "gm_reload_sent" { return "Reload sent. Omni360 on TV restarts in about 15-30 seconds." }
+    if key == "gm_err_bad_idx" { return "This game is no longer in the library list. Refresh games and try again." }
+    if key == "gm_err_bad_name" { return "Name is empty or contains invalid characters. Use 1 to 64 visible characters without slashes." }
+    if key == "gm_err_not_folder" { return "Launch file override works only for folder games, not loose game packages." }
+    if key == "gm_err_bad_file" { return "Choose a .xex file that is inside this game's folder." }
+    if key == "gm_err_bad_col" { return "Collection name is empty or invalid, or that collection no longer exists." }
+    if key == "gm_err_col_full" { return "Too many collections in GameMarks.txt. Remove an unused collection on Xbox first." }
+    if key == "gm_err_reload_not_dash" { return "Console must be on the Omni360 home dashboard, not in a game, to apply marks." }
+    if key == "gm_err_reload_failed" { return "Could not restart Omni360 over FTP. Check FTP access on the console and try again." }
+    if key == "gm_err_backup" { return "Couldn't save a PC backup copy before editing GameMarks.txt. The file on console was not changed." }
+    if key == "power_confirm_restart_home_body" { return "The console restarts from the dashboard. You'll need to reconnect when it's back." }
+    if key == "diag_open_btn" { return "Hidden folders" }
+    if key == "diag_title" { return "Library diagnostics" }
+    if key == "diag_loading" { return "Scanning folders on console over FTP..." }
+    if key == "diag_what_shown" { return "Folders and packages found over FTP that are not ordinary games in the Games list, with the reason each one is skipped." }
+    if key == "diag_autoscan_off_note" { return "AutoScan is off. The console reads its library from cache until you run Settings > Library > Scan now on Xbox or reload Omni360." }
+    if key == "diag_scan_paths_t" { return "Scan folders in settings" }
+    if key == "diag_none" { return "No skipped or extra folders were found outside the visible Games list." }
+    if key == "diag_reason_shelf" { return "Belongs to the {1} shelf page on TV, not to Games library (Library.cache holds only games)." }
+    if key == "diag_shelf_ports" { return "Ports" }
+    if key == "diag_shelf_apps" { return "Apps" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emulators" }
+    if key == "diag_reason_hidden" { return "In Library.cache and hidden by GameMarks.txt. On TV it appears under Games, Hidden filter." }
+    if key == "diag_reason_ctype" { return "Content folder of type {1}, not a game. Title updates, DLC, saves and avatar items are not listed as games." }
+    if key == "diag_ct_tu" { return "Title update (TU)" }
+    if key == "diag_ct_dlc" { return "Downloadable content (DLC)" }
+    if key == "diag_ct_avatar" { return "Avatar item" }
+    if key == "diag_ct_save" { return "Saved game" }
+    if key == "diag_ct_profile" { return "Gamer profile" }
+    if key == "diag_ct_pic" { return "Gamer picture" }
+    if key == "diag_ct_theme" { return "Dashboard theme" }
+    if key == "diag_ct_cache" { return "System cache" }
+    if key == "diag_ct_demo" { return "Game demo" }
+    if key == "diag_ct_video" { return "Video" }
+    if key == "diag_ct_trailer" { return "Video trailer" }
+    if key == "diag_ct_arcade" { return "Arcade game" }
+    if key == "diag_ct_game" { return "Game content (full title)" }
+    if key == "diag_ct_other" { return "Other content type" }
+    if key == "diag_reason_skip_hex" { return "Folder name is hexadecimal. The scanner skips hex names such as TitleID or content-type folders." }
+    if key == "diag_reason_skip_dollar" { return "Folder name starts with $. The console scanner ignores names starting with $." }
+    if key == "diag_reason_skip_data" { return "Folder name ends with .data. The console scanner skips .data folders." }
+    if key == "diag_reason_archive" { return "Unextracted archive (ZIP, 7z, RAR). The scanner ignores archives and lists only unpacked files and STFS packages." }
+    if key == "diag_reason_noexe" { return "No .xex or .xbe executable and no game package found directly in this folder. Files may be deeper than scan depth or the copy may be incomplete." }
+    if key == "diag_reason_outside" { return "Has executables, but lies outside the scan folders configured in settings and outside shelf folders." }
+    if key == "diag_reason_notpicked" { return "Inside a scan folder and has executables, but is missing from Library.cache. Possible causes: nested too deep for scan depth, missing or unreadable XEX header, lone .xex at scan root without default.xex or matching folder name, or merged as a duplicate. Run Settings > Library > Scan now on Xbox." }
+    if key == "diag_reason_other" { return "Not listed as a game in the Omni360 Games library. Check the folder contents and run Scan now on Xbox." }
+    if key == "diag_exes_label" { return "Executables:" }
+    if key == "q_diag_btn" { return "Check reason" }
+    if key == "q_diag_title" { return "Queue error diagnosis" }
+    if key == "q_diag_loading" { return "Reading queue records and DebugInfo.txt from console over FTP..." }
+    if key == "q_diag_console_says" { return "Console message" }
+    if key == "q_diag_xbox_recent" { return "Recent failure records on console" }
+    if key == "q_diag_log_t" { return "Matching lines from DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Console outcome code" }
+    if key == "q_copy_report" { return "Copy report for author" }
+    if key == "q_report_copied" { return "Report copied to clipboard." }
+    if key == "err_copy_clip" { return "Could not copy to clipboard." }
+    if key == "q_hint_keys" { return "Internet Archive keys were rejected (HTTP 401/403). Check that valid access and secret keys are saved on PC and that your archive.org account has access to the item." }
+    if key == "q_hint_no_space" { return "Not enough free space on the target drive on Xbox. Free up space or choose another drive." }
+    if key == "q_hint_archive" { return "Archive is damaged, uses an unsupported method, failed CRC check, is a wrong game version, or had no default.xex after unpack. See raw details below." }
+    if key == "q_hint_http404" { return "Server does not have this file (HTTP 404). The link or item may have been removed or renamed." }
+    if key == "q_hint_rate_limit" { return "archive.org rate limit (HTTP 429, too many requests). Wait a while and retry." }
+    if key == "q_hint_network" { return "Connection timed out, dropped, or host could not be resolved. Network issue: retrying or resuming may help." }
+    if key == "q_hint_already" { return "Xbox reports that this game is already installed." }
+    if key == "q_hint_partial" { return "Only part of the files were unpacked or installed on the console (partial install)." }
+    if key == "q_hint_failed" { return "Xbox reported a failure for this item. See the console message, recent records and log lines below." }
+    if key == "q_hint_none" { return "No matching failure record in saved console logs. Xbox keeps only recent install and download records, or logs reset when Omni360 restarted. Any recent records and matching lines found are below." }
+    if key == "q_out_none" { return "No outcome" }
+    if key == "q_out_installed" { return "Installed" }
+    if key == "q_out_already" { return "Already installed" }
+    if key == "q_out_partial" { return "Partial" }
+    if key == "q_out_failed" { return "Failed" }
+    if key == "q_out_keys" { return "Keys rejected" }
+    if key == "q_out_nospace" { return "No space" }
+    if key == "q_out_cancelled" { return "Cancelled" }
     key.clone()
 }
 
@@ -1211,8 +1425,8 @@ fn tr_pl(key: str) -> str {
     if key == "a11y_back" { return "Wstecz" }
     if key == "a11y_job_remove" { return "Usu? z kolejki: {1}" }
     if key == "a11y_actions_for" { return "Opcje: {1}" }
-    if key == "q_swipe_hint" { return "Przesu? kafelek zadania w lewo, aby je usun??." }
-    if key == "games_hint" { return "Dotknij wiersza gry, aby otworzyć jej folder w Plikach." }
+    if key == "q_swipe_hint" { return "Przesuń kafelek zadania w lewo, aby je usunąć." }
+    if key == "games_hint" { return "Dotknij wiersza gry, aby zarządzać ulubionymi, ukrywaniem, nazwą i kolekcjami lub otworzyć folder." }
     if key == "m_move_btn" { return "Przenieś" }
     if key == "m_copy_btn" { return "Kopiuj" }
     if key == "m_merge_btn" { return "Scal" }
@@ -1253,11 +1467,118 @@ fn tr_pl(key: str) -> str {
     if key == "taking_screenshot" { return "Robię zrzut ekranu..." }
     if key == "ok_shot_saved" { return "Zrzut ekranu zapisany w Pobranych." }
     if key == "err_screenshot" { return "Nie udało się przechwycić ekranu konsoli." }
-    if key == "power_need_live" { return "Włącz guide-live w Omni360, aby korzystać ze sterowania zasilaniem podczas gry." }
-    if key == "power_need_game" { return "Restart i wyłączanie działają podczas gry." }
+    if key == "power_need_live" { return "Włącz guide-live w Omni360, aby móc restartować i wyłączać konsolę z telefonu." }
+    if key == "power_need_game" { return "Restart i wyłączanie na ekranie Start wymagają aktualizacji wtyczki w Omni360 na konsoli." }
     if key == "ftp_open_failed" { return "Nie można otworzyć folderu" }
     if key == "ftp_err_folder_missing" { return "Nie znaleziono folderu na konsoli. Mógł zostać przeniesiony lub usunięty." }
     if key == "ftp_in_game_note" { return "Na konsoli trwa gra. FTP wróci po powrocie do pulpitu Omni360." }
+    if key == "gm_tab_fav" { return "Ulubione" }
+    if key == "gm_tab_hidden" { return "Ukryte" }
+    if key == "gm_badge_fav" { return "Ulubiona" }
+    if key == "gm_badge_hidden" { return "Ukryta" }
+    if key == "gm_fav_on" { return "Ulubiona: tak" }
+    if key == "gm_fav_off" { return "Ulubiona: nie" }
+    if key == "gm_hide_on" { return "Ukryta w Grach na TV: tak" }
+    if key == "gm_hide_off" { return "Ukryta w Grach na TV: nie" }
+    if key == "gm_hide_note" { return "Ukryte gry znikają z listy Gry i ekranu Home na TV. Nadal zobaczysz je w filtrze Ukryte na TV i tutaj w aplikacji." }
+    if key == "gm_rename_btn" { return "Zmień nazwę" }
+    if key == "gm_rename_title" { return "Nazwa gry na TV" }
+    if key == "gm_rename_hint" { return "Zostaw puste albo wpisz oryginalny tytuł, aby przywrócić pierwotną nazwę." }
+    if key == "gm_col_t" { return "Kolekcje" }
+    if key == "gm_col_note" { return "Wybrane kolekcje mają tę grę. Dotknij kolekcji, aby dodać lub usunąć grę." }
+    if key == "gm_col_none" { return "Brak kolekcji. Utwórz pierwszą poniżej." }
+    if key == "gm_new_col_ph" { return "Nowa kolekcja (np. Co-op)" }
+    if key == "gm_new_col_add" { return "Dodaj kolekcję" }
+    if key == "gm_launch_t" { return "Plik startowy" }
+    if key == "gm_launch_auto" { return "Automatyczny (default.xex)" }
+    if key == "gm_launch_note" { return "Plik wykonywalny uruchamiany przy starcie tej gry z listy Gry na TV." }
+    if key == "gm_launch_loading" { return "Czytanie plików .xex w tym folderze..." }
+    if key == "gm_launch_empty" { return "Nie znaleziono tu plików .xex. Użyte zostanie uruchamianie automatyczne." }
+    if key == "gm_saving" { return "Zapisywanie na PC..." }
+    if key == "gm_saved_pending" { return "Zapisano na PC. Zadziała na TV po przeładowaniu Omni360." }
+    if key == "gm_demo_local" { return "Demo: zmieniono tylko w tym telefonie." }
+    if key == "gm_pending_t" { return "Zmiany czekają na zastosowanie na TV" }
+    if key == "gm_pending_b" { return "Oznaczenia są zapisane na PC i zadziałają na TV po przeładowaniu Omni360. Nie zmieniaj oznaczeń na Xbox między zapisem a przeładowaniem: TV nadpisze plik starą pamięcią." }
+    if key == "gm_reload_btn" { return "Zastosuj (przeładuj Omni360)" }
+    if key == "gm_reload_title" { return "Przeładować Omni360 na TV?" }
+    if key == "gm_reload_body" { return "To zastosuje oczekujące oznaczenia i uruchomi ponownie tylko pulpit Omni360 na TV. Konsola NIE wyłączy się. Potrwa to ok. 15-30 sekund. Nie zmieniaj oznaczeń na Xbox TV między zapisem a przeładowaniem: TV nadpisze plik ze starej pamięci." }
+    if key == "gm_reload_confirm" { return "Przeładuj Omni360" }
+    if key == "gm_reload_sent" { return "Wysłano przeładowanie. Omni360 na TV uruchomi się ponownie za ok. 15-30 sekund." }
+    if key == "gm_err_bad_idx" { return "Tej gry nie ma już na liście biblioteki. Odśwież gry i spróbuj ponownie." }
+    if key == "gm_err_bad_name" { return "Nazwa jest pusta albo zawiera niedozwolone znaki. Użyj od 1 do 64 widocznych znaków bez ukośników." }
+    if key == "gm_err_not_folder" { return "Wybor pliku startowego działa tylko dla gier w folderach, nie dla pojedynczych pakietów." }
+    if key == "gm_err_bad_file" { return "Wybierz plik .xex znajdujący się w folderze tej gry." }
+    if key == "gm_err_bad_col" { return "Nazwa kolekcji jest pusta lub błędna albo kolekcja już nie istnieje." }
+    if key == "gm_err_col_full" { return "Zbyt wiele kolekcji w GameMarks.txt. Usuń najpierw nieużywaną kolekcję na Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Aby zastosować oznaczenia, konsola musi być w głównym pulpicie Omni360, a nie w grze." }
+    if key == "gm_err_reload_failed" { return "Nie udało się zrestartować Omni360 przez FTP. Sprawdź dostęp FTP na konsoli i spróbuj ponownie." }
+    if key == "gm_err_backup" { return "Nie udało się zapisać kopii zapasowej na PC przed zmianą GameMarks.txt. Plik na konsoli nie został zmieniony." }
+    if key == "power_confirm_restart_home_body" { return "Konsola uruchomi się ponownie z pulpitu. Po powrocie połącz się jeszcze raz." }
+    if key == "diag_open_btn" { return "Niewidoczne foldery" }
+    if key == "diag_title" { return "Diagnostyka biblioteki" }
+    if key == "diag_loading" { return "Skanowanie folderów na konsoli przez FTP..." }
+    if key == "diag_what_shown" { return "Foldery i pakiety znalezione po FTP, które nie są zwykłymi grami na liście Gry, wraz z powodem pominięcia." }
+    if key == "diag_autoscan_off_note" { return "AutoScan jest wyłączony. Konsola czyta bibliotekę z cache, dopóki nie uruchomisz Settings > Library > Scan now na Xbox albo nie przeładujesz Omni360." }
+    if key == "diag_scan_paths_t" { return "Foldery skanowania w ustawieniach" }
+    if key == "diag_none" { return "Nie znaleziono pominiętych ani dodatkowych folderów poza widoczną listą gier." }
+    if key == "diag_reason_shelf" { return "Należy do półki {1} na TV, a nie do biblioteki Gry (Library.cache przechowuje tylko gry)." }
+    if key == "diag_shelf_ports" { return "Porty" }
+    if key == "diag_shelf_apps" { return "Aplikacje" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emulatory" }
+    if key == "diag_reason_hidden" { return "Jest w Library.cache i ukryta przez GameMarks.txt. Na TV jest w Grach, filtr Ukryte." }
+    if key == "diag_reason_ctype" { return "Folder zawartości typu {1}, a nie gra. Aktualizacje TU, DLC, zapisy i elementy awatara nie są pokazywane jako gry." }
+    if key == "diag_ct_tu" { return "Aktualizacja tytułu (TU)" }
+    if key == "diag_ct_dlc" { return "Zawartość do pobrania (DLC)" }
+    if key == "diag_ct_avatar" { return "Element awatara" }
+    if key == "diag_ct_save" { return "Zapis gry" }
+    if key == "diag_ct_profile" { return "Profil gracza" }
+    if key == "diag_ct_pic" { return "Obraz profilu" }
+    if key == "diag_ct_theme" { return "Motyw pulpitu" }
+    if key == "diag_ct_cache" { return "Pamięć podręczna systemu" }
+    if key == "diag_ct_demo" { return "Demo gry" }
+    if key == "diag_ct_video" { return "Wideo" }
+    if key == "diag_ct_trailer" { return "Zwiastun wideo" }
+    if key == "diag_ct_arcade" { return "Gra Arcade" }
+    if key == "diag_ct_game" { return "Zawartość pełnej gry" }
+    if key == "diag_ct_other" { return "Inny typ zawartości" }
+    if key == "diag_reason_skip_hex" { return "Nazwa folderu jest szesnastkowa. Skaner pomija nazwy hex, jak katalogi TitleID lub typu zawartości." }
+    if key == "diag_reason_skip_dollar" { return "Nazwa folderu zaczyna się od $. Skaner konsoli ignoruje nazwy zaczynające się od $." }
+    if key == "diag_reason_skip_data" { return "Nazwa folderu kończy się na .data. Skaner konsoli pomija foldery .data." }
+    if key == "diag_reason_archive" { return "Nierozpakowane archiwum (ZIP, 7z, RAR). Skaner ignoruje archiwa i pokazuje tylko rozpakowane pliki oraz pakiety STFS." }
+    if key == "diag_reason_noexe" { return "Brak pliku .xex, .xbe i pakietu gry bezpośrednio w tym folderze. Pliki mogą być głębiej niż głębokość skanu albo kopia jest niepełna." }
+    if key == "diag_reason_outside" { return "Ma pliki wykonywalne, ale leży poza folderami skanowania z ustawień i poza folderami półek." }
+    if key == "diag_reason_notpicked" { return "W folderze skanowania z plikami wykonywalnymi, ale brak w Library.cache. Możliwe przyczyny: za głęboko jak na głębokość skanu, brak lub błędny nagłówek XEX, pojedynczy .xex na poziomie skanu bez default.xex lub zgodnej nazwy folderu albo scalony duplikat. Uruchom Settings > Library > Scan now na Xbox." }
+    if key == "diag_reason_other" { return "Nie jest widoczne jako gra w bibliotece Gry Omni360. Sprawdź zawartość folderu i uruchom Scan now na Xbox." }
+    if key == "diag_exes_label" { return "Pliki wykonywalne:" }
+    if key == "q_diag_btn" { return "Sprawdź powód" }
+    if key == "q_diag_title" { return "Diagnostyka błędu kolejki" }
+    if key == "q_diag_loading" { return "Odczyt zapisów kolejki i pliku DebugInfo.txt z konsoli przez FTP..." }
+    if key == "q_diag_console_says" { return "Komunikat konsoli" }
+    if key == "q_diag_xbox_recent" { return "Ostatnie błędy zapisane na konsoli" }
+    if key == "q_diag_log_t" { return "Pasujące wiersze z DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Kod wyniku na konsoli" }
+    if key == "q_copy_report" { return "Skopiuj raport dla autora" }
+    if key == "q_report_copied" { return "Skopiowano raport do schowka." }
+    if key == "err_copy_clip" { return "Nie udało się skopiować do schowka." }
+    if key == "q_hint_keys" { return "Klucze Internet Archive zostały odrzucone (HTTP 401/403). Sprawdź, czy prawidłowe klucze dostępu i tajny są zapisane na PC i czy konto archive.org ma dostęp do pozycji." }
+    if key == "q_hint_no_space" { return "Za mało wolnego miejsca na docelowym dysku Xbox. Zwolnij miejsce albo wybierz inny dysk." }
+    if key == "q_hint_archive" { return "Archiwum jest uszkodzone, ma niewspieraną metodę, błąd CRC, złą wersję gry albo po rozpakowaniu brak default.xex. Zobacz surowe szczegóły poniżej." }
+    if key == "q_hint_http404" { return "Serwer nie ma tego pliku (HTTP 404). Link lub pozycja mogła zostać usunięta albo przemianowana." }
+    if key == "q_hint_rate_limit" { return "Limit zapytań archive.org (HTTP 429, za dużo żądań). Odczekaj chwilę i spróbuj ponownie." }
+    if key == "q_hint_network" { return "Przekroczenie limitu czasu połączenia, zerwanie połączenia lub brak rozwiązania nazwy hosta. Problem sieciowy: ponowienie lub wznowienie może pomóc." }
+    if key == "q_hint_already" { return "Xbox zgłasza, że ta gra jest już zainstalowana." }
+    if key == "q_hint_partial" { return "Tylko część plików została rozpakowana lub zainstalowana na konsoli (instalacja częściowa)." }
+    if key == "q_hint_failed" { return "Xbox zgłosił błąd dla tej pozycji. Zobacz komunikat konsoli, ostatnie wpisy i wiersze dziennika poniżej." }
+    if key == "q_hint_none" { return "Brak pasującego zapisu błędu w zapisanych logach konsoli. Xbox przechowuje tylko ostatnie instalacje i pobierania albo logi wyczyścił restart Omni360. Znalezione wpisy i wiersze poniżej." }
+    if key == "q_out_none" { return "Brak wyniku" }
+    if key == "q_out_installed" { return "Zainstalowano" }
+    if key == "q_out_already" { return "Już zainstalowano" }
+    if key == "q_out_partial" { return "Częściowo" }
+    if key == "q_out_failed" { return "Nieudane" }
+    if key == "q_out_keys" { return "Klucze odrzucone" }
+    if key == "q_out_nospace" { return "Brak miejsca" }
+    if key == "q_out_cancelled" { return "Anulowano" }
     tr_en(key)
 }
 
@@ -1579,7 +1900,7 @@ fn tr_de(key: str) -> str {
     if key == "a11y_job_remove" { return "Aus der Warteschlange entfernen: {1}" }
     if key == "a11y_actions_for" { return "Aktionen für {1}" }
     if key == "q_swipe_hint" { return "Wische eine Aufgabe nach links, um sie zu entfernen." }
-    if key == "games_hint" { return "Tippe auf eine Spielzeile, um ihren Ordner in Dateien zu öffnen." }
+    if key == "games_hint" { return "Tippe auf eine Spielzeile für Favoriten, Ausblenden, Namen, Sammlungen und den Ordner." }
     if key == "m_move_btn" { return "Verschieben" }
     if key == "m_copy_btn" { return "Kopieren" }
     if key == "m_merge_btn" { return "Zusammenführen" }
@@ -1620,11 +1941,118 @@ fn tr_de(key: str) -> str {
     if key == "taking_screenshot" { return "Screenshot wird aufgenommen..." }
     if key == "ok_shot_saved" { return "Screenshot in Downloads gespeichert." }
     if key == "err_screenshot" { return "Der Konsolenbildschirm konnte nicht aufgenommen werden." }
-    if key == "power_need_live" { return "Aktiviere guide-live in Omni360, um die Energieverwaltung während eines Spiels zu nutzen." }
-    if key == "power_need_game" { return "Neustart und Ausschalten funktionieren nur während eines Spiels." }
+    if key == "power_need_live" { return "Aktiviere guide-live in Omni360, um Neustart und Ausschalten vom Handy zu nutzen." }
+    if key == "power_need_game" { return "Neustart und Ausschalten auf Start benötigen das aktualisierte Guide-Plugin in Omni360 auf der Konsole." }
     if key == "ftp_open_failed" { return "Ordner kann nicht geöffnet werden" }
     if key == "ftp_err_folder_missing" { return "Ordner auf der Konsole nicht gefunden. Er wurde möglicherweise verschoben oder gelöscht." }
     if key == "ftp_in_game_note" { return "Auf der Konsole läuft gerade ein Spiel. FTP ist wieder aktiv, sobald du zum Omni360-Dashboard zurückkehrst." }
+    if key == "gm_tab_fav" { return "Favoriten" }
+    if key == "gm_tab_hidden" { return "Ausgeblendet" }
+    if key == "gm_badge_fav" { return "Favorit" }
+    if key == "gm_badge_hidden" { return "Ausgeblendet" }
+    if key == "gm_fav_on" { return "Favorit: ja" }
+    if key == "gm_fav_off" { return "Favorit: nein" }
+    if key == "gm_hide_on" { return "In TV-Spielen ausgeblendet: ja" }
+    if key == "gm_hide_off" { return "In TV-Spielen ausgeblendet: nein" }
+    if key == "gm_hide_note" { return "Ausgeblendete Spiele verschwinden auf dem TV aus Spielen und Start. Sie erscheinen weiterhin im Filter Ausgeblendet auf dem TV und hier in der App." }
+    if key == "gm_rename_btn" { return "Namen ändern" }
+    if key == "gm_rename_title" { return "Spielname auf dem TV" }
+    if key == "gm_rename_hint" { return "Leer lassen oder den Originaltitel eingeben, um den ursprünglichen Namen wiederherzustellen." }
+    if key == "gm_col_t" { return "Sammlungen" }
+    if key == "gm_col_note" { return "Markierte Chips enthalten dieses Spiel. Tippe auf eine Sammlung, um das Spiel hinzuzufügen oder zu entfernen." }
+    if key == "gm_col_none" { return "Noch keine Sammlungen. Erstelle unten eine." }
+    if key == "gm_new_col_ph" { return "Neue Sammlung (z. B. Koop)" }
+    if key == "gm_new_col_add" { return "Sammlung hinzufügen" }
+    if key == "gm_launch_t" { return "Startdatei" }
+    if key == "gm_launch_auto" { return "Automatisch (default.xex)" }
+    if key == "gm_launch_note" { return "Ausführbare Datei, die beim Start dieses Spiels über Spiele auf dem TV genutzt wird." }
+    if key == "gm_launch_loading" { return "Lese .xex-Dateien in diesem Ordner..." }
+    if key == "gm_launch_empty" { return "Keine .xex-Dateien gefunden. Es wird automatisch gestartet." }
+    if key == "gm_saving" { return "Speichern auf dem PC..." }
+    if key == "gm_saved_pending" { return "Auf dem PC gespeichert. Wirkt auf dem TV nach einem Neuladen von Omni360." }
+    if key == "gm_demo_local" { return "Demo: nur auf diesem Telefon geändert." }
+    if key == "gm_pending_t" { return "Ausstehende Änderungen für den TV" }
+    if key == "gm_pending_b" { return "Die Markierungen sind auf dem PC gespeichert und wirken auf dem TV nach dem Neuladen von Omni360. Ändere Markierungen nicht auf der Xbox zwischen Speichern und Neuladen, sonst überschreibt der TV die Datei mit seinem alten Speicherstand." }
+    if key == "gm_reload_btn" { return "Anwenden (Omni360 neu laden)" }
+    if key == "gm_reload_title" { return "Omni360 auf dem TV neu laden?" }
+    if key == "gm_reload_body" { return "Dies wendet offene Markierungen an und startet nur das Omni360-Dashboard auf dem TV neu. Die Konsole schaltet sich NICHT aus. Es dauert etwa 15-30 Sekunden. Ändere Markierungen auf dem Xbox-TV nicht zwischen Speichern und Neuladen: Der TV überschreibt die Datei aus dem alten Speicher." }
+    if key == "gm_reload_confirm" { return "Omni360 neu laden" }
+    if key == "gm_reload_sent" { return "Neuladen gesendet. Omni360 auf dem TV startet in etwa 15-30 Sekunden neu." }
+    if key == "gm_err_bad_idx" { return "Dieses Spiel ist nicht mehr in der Bibliotheksliste. Aktualisiere die Spiele und versuche es erneut." }
+    if key == "gm_err_bad_name" { return "Der Name ist leer oder enthält ungültige Zeichen. Nutze 1 bis 64 sichtbare Zeichen ohne Schrägstriche." }
+    if key == "gm_err_not_folder" { return "Die Startdatei lässt sich nur bei Ordnerspielen ändern, nicht bei einzelnen Paketen." }
+    if key == "gm_err_bad_file" { return "Wähle eine .xex-Datei aus dem Ordner dieses Spiels." }
+    if key == "gm_err_bad_col" { return "Der Sammlungsname ist leer oder ungültig, oder die Sammlung existiert nicht mehr." }
+    if key == "gm_err_col_full" { return "Zu viele Sammlungen in GameMarks.txt. Entferne zuerst eine ungenutzte Sammlung auf der Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Zum Anwenden der Markierungen muss die Konsole im Omni360-Hauptmenü sein, nicht in einem Spiel." }
+    if key == "gm_err_reload_failed" { return "Omni360 konnte nicht über FTP neu gestartet werden. Prüfe den FTP-Zugriff auf der Konsole und versuche es erneut." }
+    if key == "gm_err_backup" { return "Sicherungskopie auf dem PC vor der Änderung von GameMarks.txt konnte nicht gespeichert werden. Die Datei auf der Konsole blieb unverändert." }
+    if key == "power_confirm_restart_home_body" { return "Die Konsole startet vom Dashboard aus neu. Du musst dich nach dem Neustart erneut verbinden." }
+    if key == "diag_open_btn" { return "Versteckte Ordner" }
+    if key == "diag_title" { return "Bibliotheksdiagnose" }
+    if key == "diag_loading" { return "Scanne Ordner auf der Konsole über FTP..." }
+    if key == "diag_what_shown" { return "Ordner und Pakete, die per FTP gefunden wurden, aber keine normalen Spiele in der Spieleliste sind, jeweils mit Grund." }
+    if key == "diag_autoscan_off_note" { return "AutoScan ist aus. Die Konsole liest die Bibliothek aus dem Cache, bis du auf der Xbox Settings > Library > Scan now ausführst oder Omni360 neu lädst." }
+    if key == "diag_scan_paths_t" { return "Scan-Ordner in den Einstellungen" }
+    if key == "diag_none" { return "Es wurden keine übersprungenen oder zusätzlichen Ordner außerhalb der sichtbaren Spieleliste gefunden." }
+    if key == "diag_reason_shelf" { return "Gehört zur Regal-Seite {1} auf dem TV, nicht zur Bibliothek Spiele (Library.cache enthält nur Spiele)." }
+    if key == "diag_shelf_ports" { return "Ports" }
+    if key == "diag_shelf_apps" { return "Apps" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emulatoren" }
+    if key == "diag_reason_hidden" { return "Steht in Library.cache und ist durch GameMarks.txt ausgeblendet. Auf dem TV unter Spiele, Filter Ausgeblendet." }
+    if key == "diag_reason_ctype" { return "Inhaltsordner vom Typ {1}, kein Spiel. Titelupdates, DLC, Spielstände und Avatarelemente werden nicht als Spiele gelistet." }
+    if key == "diag_ct_tu" { return "Titelupdate (TU)" }
+    if key == "diag_ct_dlc" { return "Zusatzinhalt (DLC)" }
+    if key == "diag_ct_avatar" { return "Avatarelement" }
+    if key == "diag_ct_save" { return "Spielstand" }
+    if key == "diag_ct_profile" { return "Spielerprofil" }
+    if key == "diag_ct_pic" { return "Spielerbild" }
+    if key == "diag_ct_theme" { return "Dashboard-Design" }
+    if key == "diag_ct_cache" { return "Systemcache" }
+    if key == "diag_ct_demo" { return "Spieledemo" }
+    if key == "diag_ct_video" { return "Video" }
+    if key == "diag_ct_trailer" { return "Videotrailer" }
+    if key == "diag_ct_arcade" { return "Arcade-Spiel" }
+    if key == "diag_ct_game" { return "Spielinhalt (Vollversion)" }
+    if key == "diag_ct_other" { return "Anderer Inhaltstyp" }
+    if key == "diag_reason_skip_hex" { return "Der Ordnername ist hexadezimal. Der Scanner überspringt Hex-Namen wie TitleID- oder Inhaltstyp-Ordner." }
+    if key == "diag_reason_skip_dollar" { return "Der Ordnername beginnt mit $. Der Konsolen-Scanner ignoriert Namen, die mit $ beginnen." }
+    if key == "diag_reason_skip_data" { return "Der Ordnername endet mit .data. Der Konsolen-Scanner überspringt .data-Ordner." }
+    if key == "diag_reason_archive" { return "Unentpacktes Archiv (ZIP, 7z, RAR). Der Scanner ignoriert Archive und zeigt nur entpackte Dateien und STFS-Pakete." }
+    if key == "diag_reason_noexe" { return "Keine .xex- oder .xbe-Datei und kein Spielpaket direkt in diesem Ordner. Dateien liegen evtl. tiefer als die Scan-Tiefe oder die Kopie ist unvollständig." }
+    if key == "diag_reason_outside" { return "Enthält ausführbare Dateien, liegt aber außerhalb der Scan-Ordner aus den Einstellungen und außerhalb der Regalordner." }
+    if key == "diag_reason_notpicked" { return "Im Scan-Ordner mit ausführbaren Dateien, aber fehlt in Library.cache. Mögliche Gründe: tiefer als die Scan-Tiefe verschachtelt, fehlender oder unlesbarer XEX-Header, einzelne .xex im Scan-Hauptordner ohne default.xex oder passenden Ordnernamen, oder als Duplikat zusammengeführt. Führe Settings > Library > Scan now auf der Xbox aus." }
+    if key == "diag_reason_other" { return "Nicht als Spiel in der Omni360-Bibliothek gelistet. Prüfe den Ordnerinhalt und starte Scan now auf der Xbox." }
+    if key == "diag_exes_label" { return "Ausführbare Dateien:" }
+    if key == "q_diag_btn" { return "Ursache prüfen" }
+    if key == "q_diag_title" { return "Fehlerdiagnose der Warteschlange" }
+    if key == "q_diag_loading" { return "Lese Warteschlangendaten und DebugInfo.txt per FTP von der Konsole..." }
+    if key == "q_diag_console_says" { return "Meldung der Konsole" }
+    if key == "q_diag_xbox_recent" { return "Letzte Fehlereinträge auf der Konsole" }
+    if key == "q_diag_log_t" { return "Passende Zeilen aus DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Ergebniscode der Konsole" }
+    if key == "q_copy_report" { return "Bericht für Entwickler kopieren" }
+    if key == "q_report_copied" { return "Bericht in die Zwischenablage kopiert." }
+    if key == "err_copy_clip" { return "Kopieren in die Zwischenablage fehlgeschlagen." }
+    if key == "q_hint_keys" { return "Internet-Archive-Schlüssel wurden abgelehnt (HTTP 401/403). Prüfe, ob gültige Access- und Secret-Keys auf dem PC gespeichert sind und dein archive.org-Konto Zugriff hat." }
+    if key == "q_hint_no_space" { return "Nicht genug freier Speicher auf dem Ziellaufwerk der Xbox. Gib Speicher frei oder wähle ein anderes Laufwerk." }
+    if key == "q_hint_archive" { return "Archiv ist beschädigt, nutzt ein nicht unterstütztes Verfahren, hat CRC-Fehler, falsche Spielversion oder kein default.xex nach dem Entpacken. Details unten." }
+    if key == "q_hint_http404" { return "Server hat diese Datei nicht (HTTP 404). Link oder Eintrag wurden evtl. gelöscht oder umbenannt." }
+    if key == "q_hint_rate_limit" { return "archive.org-Anfragelimit (HTTP 429, zu viele Anfragen). Warte kurz und versuche es erneut." }
+    if key == "q_hint_network" { return "Verbindungstimeout, Verbindungsabbruch oder Hostname nicht auflösbar. Netzwerkproblem: Erneut versuchen oder fortsetzen kann helfen." }
+    if key == "q_hint_already" { return "Xbox meldet, dass dieses Spiel bereits installiert ist." }
+    if key == "q_hint_partial" { return "Nur ein Teil der Dateien wurde auf der Konsole entpackt oder installiert (Teilinstallation)." }
+    if key == "q_hint_failed" { return "Xbox meldete einen Fehler für diesen Eintrag. Siehe Konsolennachricht, letzte Einträge und Logzeilen unten." }
+    if key == "q_hint_none" { return "Kein passender Fehlereintrag in den gespeicherten Konsolenlogs. Xbox speichert nur letzte Installationen und Downloads, oder Logs wurden beim Neustart von Omni360 geleert. Gefundene Einträge unten." }
+    if key == "q_out_none" { return "Kein Ergebnis" }
+    if key == "q_out_installed" { return "Installiert" }
+    if key == "q_out_already" { return "Bereits installiert" }
+    if key == "q_out_partial" { return "Teilweise" }
+    if key == "q_out_failed" { return "Fehlgeschlagen" }
+    if key == "q_out_keys" { return "Schlüssel abgelehnt" }
+    if key == "q_out_nospace" { return "Kein Speicherplatz" }
+    if key == "q_out_cancelled" { return "Abgebrochen" }
     tr_en(key)
 }
 
@@ -1946,7 +2374,7 @@ fn tr_es(key: str) -> str {
     if key == "a11y_job_remove" { return "Quitar de la cola: {1}" }
     if key == "a11y_actions_for" { return "Acciones para {1}" }
     if key == "q_swipe_hint" { return "Desliza una tarea a la izquierda para quitarla." }
-    if key == "games_hint" { return "Toca un juego para abrir su carpeta en Archivos." }
+    if key == "games_hint" { return "Toca un juego para favoritos, ocultar, renombrar, colecciones o abrir su carpeta." }
     if key == "m_move_btn" { return "Mover" }
     if key == "m_copy_btn" { return "Copiar" }
     if key == "m_merge_btn" { return "Combinar" }
@@ -1987,11 +2415,118 @@ fn tr_es(key: str) -> str {
     if key == "taking_screenshot" { return "Tomando captura..." }
     if key == "ok_shot_saved" { return "Captura guardada en Descargas." }
     if key == "err_screenshot" { return "No se pudo capturar la pantalla de la consola." }
-    if key == "power_need_live" { return "Activa guide-live en Omni360 para usar los controles de energía mientras se ejecuta un juego." }
-    if key == "power_need_game" { return "Reiniciar y apagar solo funcionan durante un juego." }
+    if key == "power_need_live" { return "Activa guide-live en Omni360 para reiniciar y apagar desde el teléfono." }
+    if key == "power_need_game" { return "Reiniciar y apagar en Inicio requieren el complemento Guide actualizado en Omni360 en la consola." }
     if key == "ftp_open_failed" { return "No se puede abrir la carpeta" }
     if key == "ftp_err_folder_missing" { return "Carpeta no encontrada en la consola. Puede que se haya movido o eliminado." }
     if key == "ftp_in_game_note" { return "Hay un juego en ejecución en la consola. FTP vuelve a activarse al volver al panel de Omni360." }
+    if key == "gm_tab_fav" { return "Favoritos" }
+    if key == "gm_tab_hidden" { return "Ocultos" }
+    if key == "gm_badge_fav" { return "Favorito" }
+    if key == "gm_badge_hidden" { return "Oculto" }
+    if key == "gm_fav_on" { return "Favorito: sí" }
+    if key == "gm_fav_off" { return "Favorito: no" }
+    if key == "gm_hide_on" { return "Oculto en Juegos de TV: sí" }
+    if key == "gm_hide_off" { return "Oculto en Juegos de TV: no" }
+    if key == "gm_hide_note" { return "Los juegos ocultos salen de Juegos e Inicio en la TV. Siguen visibles en el filtro Ocultos de la TV y aquí en la aplicación." }
+    if key == "gm_rename_btn" { return "Cambiar nombre" }
+    if key == "gm_rename_title" { return "Nombre del juego en la TV" }
+    if key == "gm_rename_hint" { return "Déjalo vacío o escribe el título original para restaurar el nombre original." }
+    if key == "gm_col_t" { return "Colecciones" }
+    if key == "gm_col_note" { return "Las colecciones marcadas contienen este juego. Toca una colección para añadirlo o quitarlo." }
+    if key == "gm_col_none" { return "Aún no hay colecciones. Crea una abajo." }
+    if key == "gm_new_col_ph" { return "Nueva colección (p. ej. Cooperativo)" }
+    if key == "gm_new_col_add" { return "Añadir colección" }
+    if key == "gm_launch_t" { return "Archivo de inicio" }
+    if key == "gm_launch_auto" { return "Automático (default.xex)" }
+    if key == "gm_launch_note" { return "Ejecutable usado al iniciar este juego desde Juegos en la TV." }
+    if key == "gm_launch_loading" { return "Leyendo archivos .xex en esta carpeta..." }
+    if key == "gm_launch_empty" { return "No se encontraron archivos .xex. Se usará el inicio automático." }
+    if key == "gm_saving" { return "Guardando en el PC..." }
+    if key == "gm_saved_pending" { return "Guardado en el PC. Se aplica en la TV tras recargar Omni360." }
+    if key == "gm_demo_local" { return "Demo: cambiado solo en este teléfono." }
+    if key == "gm_pending_t" { return "Cambios pendientes para la TV" }
+    if key == "gm_pending_b" { return "Las marcas están guardadas en el PC y se aplican en la TV al recargar Omni360. No cambies marcas en Xbox entre guardar y recargar: la TV sobrescribiría el archivo desde su memoria antigua." }
+    if key == "gm_reload_btn" { return "Aplicar (recargar Omni360)" }
+    if key == "gm_reload_title" { return "¿Recargar Omni360 en la TV?" }
+    if key == "gm_reload_body" { return "Esto aplica las marcas pendientes y reinicia solo el panel Omni360 en la TV. La consola NO se apaga. Tarda unos 15-30 segundos. No cambies marcas en Xbox TV entre guardar y recargar: la TV sobrescribe el archivo desde su memoria antigua." }
+    if key == "gm_reload_confirm" { return "Recargar Omni360" }
+    if key == "gm_reload_sent" { return "Recarga enviada. Omni360 en la TV se reinicia en unos 15-30 segundos." }
+    if key == "gm_err_bad_idx" { return "Este juego ya no está en la lista de la biblioteca. Actualiza los juegos e inténtalo de nuevo." }
+    if key == "gm_err_bad_name" { return "El nombre está vacío o tiene caracteres no válidos. Usa de 1 a 64 caracteres visibles sin barras." }
+    if key == "gm_err_not_folder" { return "El archivo de inicio solo se puede elegir en juegos de carpeta, no en paquetes sueltos." }
+    if key == "gm_err_bad_file" { return "Elige un archivo .xex que esté dentro de la carpeta de este juego." }
+    if key == "gm_err_bad_col" { return "El nombre de la colección está vacío o no es válido, o la colección ya no existe." }
+    if key == "gm_err_col_full" { return "Demasiadas colecciones en GameMarks.txt. Elimina antes una colección sin usar en Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Para aplicar las marcas, la consola debe estar en el panel principal de Omni360, no en un juego." }
+    if key == "gm_err_reload_failed" { return "No se pudo reiniciar Omni360 por FTP. Comprueba el acceso FTP en la consola e inténtalo de nuevo." }
+    if key == "gm_err_backup" { return "No se pudo guardar una copia de seguridad en el PC antes de editar GameMarks.txt. El archivo de la consola no se cambió." }
+    if key == "power_confirm_restart_home_body" { return "La consola se reiniciará desde el menú principal. Tendrás que volver a conectarte cuando termine." }
+    if key == "diag_open_btn" { return "Carpetas ocultas" }
+    if key == "diag_title" { return "Diagnóstico de biblioteca" }
+    if key == "diag_loading" { return "Explorando carpetas en la consola por FTP..." }
+    if key == "diag_what_shown" { return "Carpetas y paquetes hallados por FTP que no son juegos normales en la lista Juegos, con el motivo de cada uno." }
+    if key == "diag_autoscan_off_note" { return "AutoScan está desactivado. La consola lee la biblioteca desde caché hasta que ejecutes Settings > Library > Scan now en Xbox o recargues Omni360." }
+    if key == "diag_scan_paths_t" { return "Carpetas de escaneo en ajustes" }
+    if key == "diag_none" { return "No se encontraron carpetas omitidas o adicionales fuera de la lista de juegos visible." }
+    if key == "diag_reason_shelf" { return "Pertenece a la estantería {1} en la TV, no a la biblioteca Juegos (Library.cache solo guarda juegos)." }
+    if key == "diag_shelf_ports" { return "Ports" }
+    if key == "diag_shelf_apps" { return "Apps" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emuladores" }
+    if key == "diag_reason_hidden" { return "Está en Library.cache y oculto por GameMarks.txt. En la TV aparece en Juegos, filtro Ocultos." }
+    if key == "diag_reason_ctype" { return "Carpeta de contenido de tipo {1}, no un juego. Actualizaciones TU, DLC, partidas y avatar no se muestran como juegos." }
+    if key == "diag_ct_tu" { return "Actualización de título (TU)" }
+    if key == "diag_ct_dlc" { return "Contenido descargable (DLC)" }
+    if key == "diag_ct_avatar" { return "Elemento de avatar" }
+    if key == "diag_ct_save" { return "Partida guardada" }
+    if key == "diag_ct_profile" { return "Perfil de jugador" }
+    if key == "diag_ct_pic" { return "Imagen de jugador" }
+    if key == "diag_ct_theme" { return "Tema del panel" }
+    if key == "diag_ct_cache" { return "Caché del sistema" }
+    if key == "diag_ct_demo" { return "Demo del juego" }
+    if key == "diag_ct_video" { return "Vídeo" }
+    if key == "diag_ct_trailer" { return "Tráiler de vídeo" }
+    if key == "diag_ct_arcade" { return "Juego arcade" }
+    if key == "diag_ct_game" { return "Contenido de juego completo" }
+    if key == "diag_ct_other" { return "Otro tipo de contenido" }
+    if key == "diag_reason_skip_hex" { return "El nombre de la carpeta es hexadecimal. El escáner omite nombres hex como carpetas de TitleID o tipo de contenido." }
+    if key == "diag_reason_skip_dollar" { return "El nombre de la carpeta empieza por $. El escáner de la consola ignora nombres que empiezan por $." }
+    if key == "diag_reason_skip_data" { return "El nombre de la carpeta termina en .data. El escáner de la consola omite carpetas .data." }
+    if key == "diag_reason_archive" { return "Archivo sin extraer (ZIP, 7z, RAR). El escáner ignora archivos comprimidos y solo muestra carpetas extraídas y paquetes STFS." }
+    if key == "diag_reason_noexe" { return "No hay .xex, .xbe ni paquete de juego directamente en esta carpeta. Puede estar más profundo que la profundidad de escaneo o la copia está incompleta." }
+    if key == "diag_reason_outside" { return "Tiene ejecutables, pero está fuera de las carpetas de escaneo de los ajustes y fuera de las carpetas de estanterías." }
+    if key == "diag_reason_notpicked" { return "Está en una carpeta de escaneo y tiene ejecutables, pero falta en Library.cache. Posibles causas: anidado más profundo que el escaneo, cabecera XEX ausente o ilegible, .xex suelto en la raíz sin default.xex o nombre coincidente, o fusionado como duplicado. Ejecuta Settings > Library > Scan now en Xbox." }
+    if key == "diag_reason_other" { return "No aparece como juego en la biblioteca Juegos de Omni360. Revisa el contenido de la carpeta y ejecuta Scan now en Xbox." }
+    if key == "diag_exes_label" { return "Ejecutables:" }
+    if key == "q_diag_btn" { return "Ver motivo" }
+    if key == "q_diag_title" { return "Diagnóstico de error de cola" }
+    if key == "q_diag_loading" { return "Leyendo registros de cola y DebugInfo.txt de la consola por FTP..." }
+    if key == "q_diag_console_says" { return "Mensaje de la consola" }
+    if key == "q_diag_xbox_recent" { return "Últimos fallos en la consola" }
+    if key == "q_diag_log_t" { return "Líneas coincidentes de DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Código de resultado en consola" }
+    if key == "q_copy_report" { return "Copiar informe para el autor" }
+    if key == "q_report_copied" { return "Informe copiado al portapapeles." }
+    if key == "err_copy_clip" { return "No se pudo copiar al portapapeles." }
+    if key == "q_hint_keys" { return "Las claves de Internet Archive fueron rechazadas (HTTP 401/403). Comprueba que hay claves válidas guardadas en el PC y que tu cuenta de archive.org tiene acceso." }
+    if key == "q_hint_no_space" { return "No hay espacio libre suficiente en el disco de destino de Xbox. Libera espacio o elige otro disco." }
+    if key == "q_hint_archive" { return "El archivo está dañado, usa un método no compatible, falló CRC, es una versión incorrecta o no tenía default.xex al extraer. Detalles abajo." }
+    if key == "q_hint_http404" { return "El servidor no tiene este archivo (HTTP 404). Puede que el enlace o elemento se haya borrado o renombrado." }
+    if key == "q_hint_rate_limit" { return "Límite de peticiones de archive.org (HTTP 429, demasiadas peticiones). Espera un poco y reintenta." }
+    if key == "q_hint_network" { return "Tiempo de espera agotado, conexión cortada o host no resuelto. Problema de red: reintentar o reanudar puede ayudar." }
+    if key == "q_hint_already" { return "Xbox indica que este juego ya está instalado." }
+    if key == "q_hint_partial" { return "Solo parte de los archivos se extrajo o instaló en la consola (instalación parcial)." }
+    if key == "q_hint_failed" { return "Xbox informó un fallo para este elemento. Revisa el mensaje de consola, los registros y el log abajo." }
+    if key == "q_hint_none" { return "No hay registro de fallo coincidente en los logs guardados de la consola. Xbox guarda solo instalaciones y descargas recientes, o los logs se reiniciaron al reiniciar Omni360. Lo encontrado aparece abajo." }
+    if key == "q_out_none" { return "Sin resultado" }
+    if key == "q_out_installed" { return "Instalado" }
+    if key == "q_out_already" { return "Ya instalado" }
+    if key == "q_out_partial" { return "Parcial" }
+    if key == "q_out_failed" { return "Fallido" }
+    if key == "q_out_keys" { return "Claves rechazadas" }
+    if key == "q_out_nospace" { return "Sin espacio" }
+    if key == "q_out_cancelled" { return "Cancelado" }
     tr_en(key)
 }
 
@@ -2312,8 +2847,8 @@ fn tr_fr(key: str) -> str {
     if key == "a11y_back" { return "Retour" }
     if key == "a11y_job_remove" { return "Retirer de la file : {1}" }
     if key == "a11y_actions_for" { return "Actions pour {1}" }
-    if key == "q_swipe_hint" { return "Faites glisser une t?che vers la gauche pour la retirer." }
-    if key == "games_hint" { return "Touchez un jeu pour ouvrir son dossier dans Fichiers." }
+    if key == "q_swipe_hint" { return "Faites glisser une tâche vers la gauche pour la retirer." }
+    if key == "games_hint" { return "Touchez une ligne de jeu pour favoris, masquage, renommage, collections ou dossier." }
     if key == "m_move_btn" { return "Déplacer" }
     if key == "m_copy_btn" { return "Copier" }
     if key == "m_merge_btn" { return "Fusionner" }
@@ -2354,11 +2889,118 @@ fn tr_fr(key: str) -> str {
     if key == "taking_screenshot" { return "Capture en cours..." }
     if key == "ok_shot_saved" { return "Capture enregistrée dans Téléchargements." }
     if key == "err_screenshot" { return "Impossible de capturer l'écran de la console." }
-    if key == "power_need_live" { return "Activez guide-live dans Omni360 pour utiliser les contrôles d'alimentation pendant une partie." }
-    if key == "power_need_game" { return "Le redémarrage et l'arrêt fonctionnent uniquement pendant un jeu." }
+    if key == "power_need_live" { return "Active guide-live dans Omni360 pour redémarrer et éteindre depuis le téléphone." }
+    if key == "power_need_game" { return "Le redémarrage et l'arrêt sur l'accueil nécessitent le plugin Guide à jour dans Omni360 sur la console." }
     if key == "ftp_open_failed" { return "Impossible d'ouvrir le dossier" }
     if key == "ftp_err_folder_missing" { return "Dossier introuvable sur la console. Il a peut-être été déplacé ou supprimé." }
     if key == "ftp_in_game_note" { return "Un jeu est en cours sur la console. Le FTP revient dès le retour au tableau de bord Omni360." }
+    if key == "gm_tab_fav" { return "Favoris" }
+    if key == "gm_tab_hidden" { return "Masqués" }
+    if key == "gm_badge_fav" { return "Favori" }
+    if key == "gm_badge_hidden" { return "Masqué" }
+    if key == "gm_fav_on" { return "Favori : oui" }
+    if key == "gm_fav_off" { return "Favori : non" }
+    if key == "gm_hide_on" { return "Masqué dans Jeux sur TV : oui" }
+    if key == "gm_hide_off" { return "Masqué dans Jeux sur TV : non" }
+    if key == "gm_hide_note" { return "Les jeux masqués quittent Jeux et l'accueil sur la TV. Vous les retrouvez dans le filtre Masqués sur la TV et ici dans l'application." }
+    if key == "gm_rename_btn" { return "Changer le nom" }
+    if key == "gm_rename_title" { return "Nom du jeu sur la TV" }
+    if key == "gm_rename_hint" { return "Laissez vide ou saisissez le titre original pour rétablir le nom d'origine." }
+    if key == "gm_col_t" { return "Collections" }
+    if key == "gm_col_note" { return "Les collections sélectionnées contiennent ce jeu. Touchez une collection pour l'ajouter ou le retirer." }
+    if key == "gm_col_none" { return "Aucune collection. Créez-en une ci-dessous." }
+    if key == "gm_new_col_ph" { return "Nouvelle collection (ex. Co-op)" }
+    if key == "gm_new_col_add" { return "Ajouter une collection" }
+    if key == "gm_launch_t" { return "Fichier de lancement" }
+    if key == "gm_launch_auto" { return "Automatique (default.xex)" }
+    if key == "gm_launch_note" { return "Exécutable lancé quand ce jeu démarre depuis Jeux sur la TV." }
+    if key == "gm_launch_loading" { return "Lecture des fichiers .xex du dossier..." }
+    if key == "gm_launch_empty" { return "Aucun fichier .xex trouvé. Le lancement automatique sera utilisé." }
+    if key == "gm_saving" { return "Enregistrement sur le PC..." }
+    if key == "gm_saved_pending" { return "Enregistré sur le PC. Actif sur la TV après rechargement d'Omni360." }
+    if key == "gm_demo_local" { return "Démo : modifié sur ce téléphone uniquement." }
+    if key == "gm_pending_t" { return "Modifications en attente pour la TV" }
+    if key == "gm_pending_b" { return "Les marques sont enregistrées sur le PC et s'appliquent sur la TV après rechargement d'Omni360. Ne modifiez pas les marques sur la Xbox entre l'enregistrement et le rechargement : la TV écraserait le fichier avec son ancienne mémoire." }
+    if key == "gm_reload_btn" { return "Appliquer (recharger Omni360)" }
+    if key == "gm_reload_title" { return "Recharger Omni360 sur la TV ?" }
+    if key == "gm_reload_body" { return "Cela applique les marques en attente et redémarre uniquement le tableau de bord Omni360 sur la TV. La console ne s'éteint PAS. Cela prend environ 15-30 secondes. Ne changez pas les marques sur la Xbox entre l'enregistrement et le rechargement : la TV écrase le fichier depuis son ancienne mémoire." }
+    if key == "gm_reload_confirm" { return "Recharger Omni360" }
+    if key == "gm_reload_sent" { return "Rechargement envoyé. Omni360 sur la TV redémarre dans environ 15-30 secondes." }
+    if key == "gm_err_bad_idx" { return "Ce jeu n'est plus dans la liste de la bibliothèque. Actualisez les jeux et réessayez." }
+    if key == "gm_err_bad_name" { return "Le nom est vide ou contient des caractères invalides. Utilisez 1 à 64 caractères visibles sans barres obliques." }
+    if key == "gm_err_not_folder" { return "Le fichier de lancement ne se choisit que pour les jeux en dossier, pas pour les paquets seuls." }
+    if key == "gm_err_bad_file" { return "Choisissez un fichier .xex situé dans le dossier de ce jeu." }
+    if key == "gm_err_bad_col" { return "Le nom de la collection est vide ou invalide, ou cette collection n'existe plus." }
+    if key == "gm_err_col_full" { return "Trop de collections dans GameMarks.txt. Supprimez d'abord une collection inutilisée sur la Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Pour appliquer les marques, la console doit être sur l'accueil Omni360, pas dans un jeu." }
+    if key == "gm_err_reload_failed" { return "Impossible de redémarrer Omni360 par FTP. Vérifiez l'accès FTP sur la console et réessayez." }
+    if key == "gm_err_backup" { return "Impossible d'enregistrer une copie de sauvegarde sur le PC avant la modification de GameMarks.txt. Le fichier sur la console n'a pas été modifié." }
+    if key == "power_confirm_restart_home_body" { return "La console redémarre depuis le tableau de bord. Il faudra vous reconnecter à son retour." }
+    if key == "diag_open_btn" { return "Dossiers non listés" }
+    if key == "diag_title" { return "Diagnostic de la bibliothèque" }
+    if key == "diag_loading" { return "Analyse des dossiers de la console par FTP..." }
+    if key == "diag_what_shown" { return "Dossiers et paquets trouvés par FTP qui ne sont pas des jeux normaux dans la liste Jeux, avec la raison de chacun." }
+    if key == "diag_autoscan_off_note" { return "AutoScan est désactivé. La console lit la bibliothèque depuis le cache jusqu'à Settings > Library > Scan now sur la Xbox ou un rechargement d'Omni360." }
+    if key == "diag_scan_paths_t" { return "Dossiers analysés dans les réglages" }
+    if key == "diag_none" { return "Aucun dossier ignoré ou supplémentaire trouvé hors de la liste de jeux visible." }
+    if key == "diag_reason_shelf" { return "Appartient à l'étagère {1} sur la TV, pas à la bibliothèque Jeux (Library.cache ne contient que des jeux)." }
+    if key == "diag_shelf_ports" { return "Ports" }
+    if key == "diag_shelf_apps" { return "Applications" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Émulateurs" }
+    if key == "diag_reason_hidden" { return "Dans Library.cache et masqué par GameMarks.txt. Sur la TV, il est dans Jeux, filtre Masqués." }
+    if key == "diag_reason_ctype" { return "Dossier de contenu de type {1}, pas un jeu. Mises à jour TU, DLC, sauvegardes et éléments d'avatar ne sont pas listés comme jeux." }
+    if key == "diag_ct_tu" { return "Mise à jour de titre (TU)" }
+    if key == "diag_ct_dlc" { return "Contenu téléchargeable (DLC)" }
+    if key == "diag_ct_avatar" { return "Élément d'avatar" }
+    if key == "diag_ct_save" { return "Sauvegarde" }
+    if key == "diag_ct_profile" { return "Profil de joueur" }
+    if key == "diag_ct_pic" { return "Image de joueur" }
+    if key == "diag_ct_theme" { return "Thème du tableau de bord" }
+    if key == "diag_ct_cache" { return "Cache système" }
+    if key == "diag_ct_demo" { return "Démo de jeu" }
+    if key == "diag_ct_video" { return "Vidéo" }
+    if key == "diag_ct_trailer" { return "Bande-annonce" }
+    if key == "diag_ct_arcade" { return "Jeu d'arcade" }
+    if key == "diag_ct_game" { return "Contenu de jeu complet" }
+    if key == "diag_ct_other" { return "Autre type de contenu" }
+    if key == "diag_reason_skip_hex" { return "Le nom du dossier est hexadécimal. Le scanner ignore les noms hex comme les dossiers TitleID ou de type de contenu." }
+    if key == "diag_reason_skip_dollar" { return "Le nom du dossier commence par $. Le scanner de la console ignore les noms commençant par $." }
+    if key == "diag_reason_skip_data" { return "Le nom du dossier se termine par .data. Le scanner de la console ignore les dossiers .data." }
+    if key == "diag_reason_archive" { return "Archive non extrait (ZIP, 7z, RAR). Le scanner ignore les archives et ne liste que les fichiers extraits et paquets STFS." }
+    if key == "diag_reason_noexe" { return "Aucun .xex, .xbe ni paquet de jeu directement dans ce dossier. Les fichiers sont peut-être plus profonds que la profondeur d'analyse ou la copie est incomplète." }
+    if key == "diag_reason_outside" { return "Contient des exécutables, mais hors des dossiers analysés dans les réglages et hors des dossiers d'étagères." }
+    if key == "diag_reason_notpicked" { return "Dans un dossier analysé avec exécutables, mais absent de Library.cache. Causes possibles : trop profond pour la profondeur d'analyse, en-tête XEX absent ou illisible, .xex seul à la racine sans default.xex ni nom de dossier correspondant, ou fusionné comme doublon. Lancez Settings > Library > Scan now sur la Xbox." }
+    if key == "diag_reason_other" { return "Non listé comme jeu dans la bibliothèque Jeux d'Omni360. Vérifiez le contenu du dossier et lancez Scan now sur la Xbox." }
+    if key == "diag_exes_label" { return "Exécutables :" }
+    if key == "q_diag_btn" { return "Vérifier la cause" }
+    if key == "q_diag_title" { return "Diagnostic d'erreur de file" }
+    if key == "q_diag_loading" { return "Lecture des enregistrements de file et de DebugInfo.txt via FTP..." }
+    if key == "q_diag_console_says" { return "Message de la console" }
+    if key == "q_diag_xbox_recent" { return "Derniers échecs sur la console" }
+    if key == "q_diag_log_t" { return "Lignes correspondantes de DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Code de résultat sur console" }
+    if key == "q_copy_report" { return "Copier le rapport pour l'auteur" }
+    if key == "q_report_copied" { return "Rapport copié dans le presse-papiers." }
+    if key == "err_copy_clip" { return "Impossible de copier dans le presse-papiers." }
+    if key == "q_hint_keys" { return "Les clés Internet Archive ont été refusées (HTTP 401/403). Vérifiez que des clés valides sont enregistrées sur le PC et que votre compte archive.org a accès." }
+    if key == "q_hint_no_space" { return "Pas assez d'espace libre sur le disque cible de la Xbox. Libérez de l'espace ou choisissez un autre disque." }
+    if key == "q_hint_archive" { return "Archive endommagé, méthode non prise en charge, erreur CRC, mauvaise version du jeu ou absence de default.xex après extraction. Détails ci-dessous." }
+    if key == "q_hint_http404" { return "Le serveur n'a pas ce fichier (HTTP 404). Le lien ou l'élément a peut-être été supprimé ou renommé." }
+    if key == "q_hint_rate_limit" { return "Limite de requêtes archive.org (HTTP 429, trop de requêtes). Patientez puis réessayez." }
+    if key == "q_hint_network" { return "Délai dépassé, connexion coupée ou hôte introuvable. Problème réseau : réessayer ou reprendre peut aider." }
+    if key == "q_hint_already" { return "La Xbox indique que ce jeu est déjà installé." }
+    if key == "q_hint_partial" { return "Seulement une partie des fichiers a été extraite ou installée sur la console (installation partielle)." }
+    if key == "q_hint_failed" { return "La Xbox a signalé un échec pour cet élément. Voir le message console, les enregistrements et le journal ci-dessous." }
+    if key == "q_hint_none" { return "Aucun échec correspondant dans les journaux conservés de la console. La Xbox ne garde que les installations et téléchargements récents, ou les journaux ont été réinitialisés au redémarrage d'Omni360. Les traces trouvées sont ci-dessous." }
+    if key == "q_out_none" { return "Aucun résultat" }
+    if key == "q_out_installed" { return "Installé" }
+    if key == "q_out_already" { return "Déjà installé" }
+    if key == "q_out_partial" { return "Partiel" }
+    if key == "q_out_failed" { return "Échec" }
+    if key == "q_out_keys" { return "Clés refusées" }
+    if key == "q_out_nospace" { return "Pas d'espace" }
+    if key == "q_out_cancelled" { return "Annulé" }
     tr_en(key)
 }
 
@@ -2677,10 +3319,10 @@ fn tr_hu(key: str) -> str {
     if key == "sec_conn" { return "Kapcsolat" }
     if key == "a11y_up_folder" { return "Egy mappával feljebb" }
     if key == "a11y_back" { return "Vissza" }
-    if key == "a11y_job_remove" { return "Elt?vol?t?s a sorb?l: {1}" }
+    if key == "a11y_job_remove" { return "Eltávolítás a sorból: {1}" }
     if key == "a11y_actions_for" { return "Műveletek ehhez: {1}" }
-    if key == "q_swipe_hint" { return "H?zz egy feladatot balra az elt?vol?t?s?hoz." }
-    if key == "games_hint" { return "Érintsd meg a játék sorát a mappájának megnyitásához a Fájlokban." }
+    if key == "q_swipe_hint" { return "Húzz egy feladatot balra az eltávolításához." }
+    if key == "games_hint" { return "Érintsd meg a játéksort a kedvenc, rejtés, név, gyűjtemény beállításaihoz vagy a mappa megnyitásához." }
     if key == "m_move_btn" { return "Áthelyezés" }
     if key == "m_copy_btn" { return "Másolás" }
     if key == "m_merge_btn" { return "Egyesítés" }
@@ -2721,11 +3363,118 @@ fn tr_hu(key: str) -> str {
     if key == "taking_screenshot" { return "Képernyőkép készítése..." }
     if key == "ok_shot_saved" { return "A képernyőkép mentve a Letöltésekbe." }
     if key == "err_screenshot" { return "Nem sikerült rögzíteni a konzol képernyőjét." }
-    if key == "power_need_live" { return "Kapcsold be a guide-live-ot az Omni360-ban, hogy játék közben használhasd a tápvezérlést." }
-    if key == "power_need_game" { return "Az újraindítás és kikapcsolás csak játék közben működik." }
+    if key == "power_need_live" { return "Kapcsold be a guide-live funkciót az Omni360-ban a telefonos újraindításhoz és kikapcsoláshoz." }
+    if key == "power_need_game" { return "A kezdőlap újraindításához és kikapcsolásához az Omni360 frissített Guide-bővítménye kell a konzolon." }
     if key == "ftp_open_failed" { return "A mappa nem nyitható meg" }
     if key == "ftp_err_folder_missing" { return "A mappa nem található a konzolon. Elképzelhető, hogy áthelyezték vagy törölték." }
     if key == "ftp_in_game_note" { return "A konzolon jelenleg egy játék fut. Az FTP akkor lesz újra elérhető, amikor visszatérsz az Omni360 kezdőlapjára." }
+    if key == "gm_tab_fav" { return "Kedvencek" }
+    if key == "gm_tab_hidden" { return "Rejtett" }
+    if key == "gm_badge_fav" { return "Kedvenc" }
+    if key == "gm_badge_hidden" { return "Rejtve" }
+    if key == "gm_fav_on" { return "Kedvenc: igen" }
+    if key == "gm_fav_off" { return "Kedvenc: nem" }
+    if key == "gm_hide_on" { return "Rejtve a TV Játékok listáján: igen" }
+    if key == "gm_hide_off" { return "Rejtve a TV Játékok listáján: nem" }
+    if key == "gm_hide_note" { return "A rejtett játékok eltűnnek a TV Játékok és Home nézetéből. A TV Rejtett szűrőjében és itt az alkalmazásban továbbra is megtalálhatók." }
+    if key == "gm_rename_btn" { return "Név módosítása" }
+    if key == "gm_rename_title" { return "Játék neve a TV-n" }
+    if key == "gm_rename_hint" { return "Hagyd üresen vagy írd be az eredeti címet az eredeti név visszaállításához." }
+    if key == "gm_col_t" { return "Gyűjtemények" }
+    if key == "gm_col_note" { return "A kijelölt bélyegek tartalmazzák ezt a játékot. Érintsd meg a gyűjteményt a hozzáadáshoz vagy eltávolításhoz." }
+    if key == "gm_col_none" { return "Még nincs gyűjtemény. Hozz létre egyet lent." }
+    if key == "gm_new_col_ph" { return "Új gyűjtemény (pl. Co-op)" }
+    if key == "gm_new_col_add" { return "Gyűjtemény hozzáadása" }
+    if key == "gm_launch_t" { return "Indítófájl" }
+    if key == "gm_launch_auto" { return "Automatikus (default.xex)" }
+    if key == "gm_launch_note" { return "A játék TV-n a Játékokból történő indításakor használt futtatható fájl." }
+    if key == "gm_launch_loading" { return "A mappa .xex fájljainak beolvasása..." }
+    if key == "gm_launch_empty" { return "Nem találhatók .xex fájlok. Automatikus indítás lesz használva." }
+    if key == "gm_saving" { return "Mentés a PC-n..." }
+    if key == "gm_saved_pending" { return "Elmentve a PC-n. A TV-n az Omni360 újratöltése után lép érvénybe." }
+    if key == "gm_demo_local" { return "Demó: csak ezen a telefonon módosítva." }
+    if key == "gm_pending_t" { return "Függőben lévő módosítások a TV-hez" }
+    if key == "gm_pending_b" { return "A jelölések a PC-n elmentve, és az Omni360 újratöltése után lépnek érvénybe a TV-n. Mentés és újratöltés között ne változtasd a jelöléseket az Xboxon, különben a TV a régi memóriájából felülírja a fájlt." }
+    if key == "gm_reload_btn" { return "Alkalmazás (Omni360 újratöltése)" }
+    if key == "gm_reload_title" { return "Újratöltöd az Omni360-ot a TV-n?" }
+    if key == "gm_reload_body" { return "Ez alkalmazza a függőben lévő jelöléseket, és csak az Omni360 felületet indítja újra a TV-n. A konzol NEM kapcsol ki. Körülbelül 15-30 másodperc. Mentés és újratöltés között ne módosíts jelöléseket az Xboxon: a TV a régi memóriájából írja felül a fájlt." }
+    if key == "gm_reload_confirm" { return "Omni360 újratöltése" }
+    if key == "gm_reload_sent" { return "Újratöltés elküldve. Az Omni360 a TV-n körülbelül 15-30 másodperc múlva újraindul." }
+    if key == "gm_err_bad_idx" { return "Ez a játék már nincs a könyvtár listájában. Frissítsd a játékokat, és próbáld újra." }
+    if key == "gm_err_bad_name" { return "A név üres vagy érvénytelen karaktereket tartalmaz. Használj 1-64 látható karaktert perjelek nélkül." }
+    if key == "gm_err_not_folder" { return "Az indítófájl csak mappás játékoknál választható, laza csomagoknál nem." }
+    if key == "gm_err_bad_file" { return "Válassz egy .xex fájlt, amely e játék mappájában van." }
+    if key == "gm_err_bad_col" { return "A gyűjtemény neve üres vagy érvénytelen, vagy a gyűjtemény már nem létezik." }
+    if key == "gm_err_col_full" { return "Túl sok gyűjtemény a GameMarks.txt-ben. Előbb törölj egy nem használt gyűjteményt az Xboxon." }
+    if key == "gm_err_reload_not_dash" { return "A jelölések alkalmazásához a konzolnak az Omni360 főképernyőjén kell lennie, nem játékban." }
+    if key == "gm_err_reload_failed" { return "Nem sikerült újraindítani az Omni360-ot FTP-n keresztül. Ellenőrizd a konzol FTP-hozzáférését, és próbáld újra." }
+    if key == "gm_err_backup" { return "Nem sikerült biztonsági másolatot menteni a PC-re a GameMarks.txt módosítása előtt. A konzolon lévő fájl nem változott." }
+    if key == "power_confirm_restart_home_body" { return "A konzol a főmenüből újraindul. Amikor visszatér, újra kell csatlakoznod." }
+    if key == "diag_open_btn" { return "Rejtett mappák" }
+    if key == "diag_title" { return "Könyvtár diagnosztikája" }
+    if key == "diag_loading" { return "Mappák beolvasása a konzolról FTP-n..." }
+    if key == "diag_what_shown" { return "FTP-n talált mappák és csomagok, amelyek nem szerepelnek szokásos játékként a Játékok listában, az okkal együtt." }
+    if key == "diag_autoscan_off_note" { return "Az AutoScan ki van kapcsolva. A konzol a gyorsítótárból olvassa a könyvtárat, amíg az Xboxon le nem futtatod a Settings > Library > Scan now menüt vagy újra nem töltöd az Omni360-ot." }
+    if key == "diag_scan_paths_t" { return "Beolvasási mappák a beállításokban" }
+    if key == "diag_none" { return "Nem találtunk kihagyott vagy extra mappákat a látható játéklista körül." }
+    if key == "diag_reason_shelf" { return "A TV {1} polcához tartozik, nem a Játékok könyvtárhoz (a Library.cache csak játékokat tárol)." }
+    if key == "diag_shelf_ports" { return "Portok" }
+    if key == "diag_shelf_apps" { return "Alkalmazások" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emulátorok" }
+    if key == "diag_reason_hidden" { return "Benne van a Library.cache-ben, és a GameMarks.txt elrejti. A TV-n a Játékok, Rejtett szűrő alatt látható." }
+    if key == "diag_reason_ctype" { return "{1} típusú tartalommappa, nem játék. A TU-frissítések, DLC-k, mentések és avatartárgyak nem jelennek meg játékként." }
+    if key == "diag_ct_tu" { return "Címfrissítés (TU)" }
+    if key == "diag_ct_dlc" { return "Letölthető tartalom (DLC)" }
+    if key == "diag_ct_avatar" { return "Avatartárgy" }
+    if key == "diag_ct_save" { return "Mentett játék" }
+    if key == "diag_ct_profile" { return "Játékosprofil" }
+    if key == "diag_ct_pic" { return "Játékoskép" }
+    if key == "diag_ct_theme" { return "Kezelőfelület-téma" }
+    if key == "diag_ct_cache" { return "Rendszer-cache" }
+    if key == "diag_ct_demo" { return "Játék demó" }
+    if key == "diag_ct_video" { return "Videó" }
+    if key == "diag_ct_trailer" { return "Videóelőzetes" }
+    if key == "diag_ct_arcade" { return "Arcade játék" }
+    if key == "diag_ct_game" { return "Teljes játéktartalom" }
+    if key == "diag_ct_other" { return "Egyéb tartalomtípus" }
+    if key == "diag_reason_skip_hex" { return "A mappa neve hexadecimális. A szkenner kihagyja a hex neveket, például TitleID vagy tartalomtípus mappákat." }
+    if key == "diag_reason_skip_dollar" { return "A mappa neve $ jellel kezdődik. A konzol szkennere figyelmen kívül hagyja a $-ral kezdődő neveket." }
+    if key == "diag_reason_skip_data" { return "A mappa neve .data-ra végződik. A konzol szkennere kihagyja a .data mappákat." }
+    if key == "diag_reason_archive" { return "Kicsomagolatlan archívum (ZIP, 7z, RAR). A szkenner figyelmen kívül hagyja az archívumokat, csak kicsomagolt fájlokat és STFS-csomagokat listáz." }
+    if key == "diag_reason_noexe" { return "Nincs .xex, .xbe vagy játékcsomag közvetlenül ebben a mappában. A fájlok a beolvasási mélységnél mélyebben lehetnek, vagy a másolat hiányos." }
+    if key == "diag_reason_outside" { return "Van futtatható fájlja, de a beállításokban megadott beolvasási mappákon és a polcmappákon kívül van." }
+    if key == "diag_reason_notpicked" { return "Beolvasási mappában van futtatható fájlokkal, de nincs a Library.cache-ben. Lehetséges okok: a beolvasási mélységnél mélyebben ágyazva, hiányzó vagy olvashatatlan XEX-fejléc, magányos .xex a gyökérben default.xex vagy egyező mappanév nélkül, vagy duplikátként összevonva. Futtasd az Xboxon a Settings > Library > Scan now lehetőséget." }
+    if key == "diag_reason_other" { return "Nem látható játékként az Omni360 Játékok könyvtárában. Ellenőrizd a mappa tartalmát és futtasd a Scan now menüt az Xboxon." }
+    if key == "diag_exes_label" { return "Futtathatók:" }
+    if key == "q_diag_btn" { return "Ok megtekintése" }
+    if key == "q_diag_title" { return "Sorhiba diagnosztikája" }
+    if key == "q_diag_loading" { return "A sor adatai és a DebugInfo.txt beolvasása a konzolról FTP-n..." }
+    if key == "q_diag_console_says" { return "A konzol üzenete" }
+    if key == "q_diag_xbox_recent" { return "Legutóbbi hibák a konzolon" }
+    if key == "q_diag_log_t" { return "Egyező sorok a DebugInfo.txt-ből" }
+    if key == "q_diag_outcome_t" { return "Konzol eredménykód" }
+    if key == "q_copy_report" { return "Jelentés másolása a szerzőnek" }
+    if key == "q_report_copied" { return "Jelentés a vágólapra másolva." }
+    if key == "err_copy_clip" { return "Nem sikerült a vágólapra másolni." }
+    if key == "q_hint_keys" { return "Az Internet Archive kulcsai elutasításra kerültek (HTTP 401/403). Ellenőrizd, hogy érvényes kulcsok vannak-e a PC-n és a archive.org fiókod hozzáfér-e az elemhez." }
+    if key == "q_hint_no_space" { return "Nincs elég szabad hely az Xbox célmeghajtóján. Szabadíts fel helyet vagy válassz másik meghajtót." }
+    if key == "q_hint_archive" { return "Az archívum sérült, nem támogatott módszerű, CRC-hibás, rossz játékváltozat, vagy nincs benne default.xex kicsomagolás után. Részletek lent." }
+    if key == "q_hint_http404" { return "A szerveren nincs meg ez a fájl (HTTP 404). A hivatkozás vagy az elem lehet, hogy törlődött vagy átneveződött." }
+    if key == "q_hint_rate_limit" { return "archive.org lekérdezési korlát (HTTP 429, túl sok kérés). Várj egy kicsit, majd próbáld újra." }
+    if key == "q_hint_network" { return "Kapcsolat időtúllépés, megszakadás vagy a gépnév feloldhatatlan. Hálózati hiba: az újrapróbálás vagy folytatás segíthet." }
+    if key == "q_hint_already" { return "Az Xbox szerint ez a játék már telepítve van." }
+    if key == "q_hint_partial" { return "Csak a fájlok egy része csomagolódott ki vagy települt a konzolon (részleges telepítés)." }
+    if key == "q_hint_failed" { return "Az Xbox hibát jelzett ennél az elemnél. Lásd a konzol üzenetét, a friss bejegyzéseket és a naplósorokat lent." }
+    if key == "q_hint_none" { return "Nincs egyező hibabejegyzés a mentett konzolnaplókban. Az Xbox csak a legutóbbi telepítéseket és letöltéseket őrzi, vagy a napló az Omni360 újraindulásakor törlődött. A találatok lent." }
+    if key == "q_out_none" { return "Nincs eredmény" }
+    if key == "q_out_installed" { return "Telepítve" }
+    if key == "q_out_already" { return "Már telepítve" }
+    if key == "q_out_partial" { return "Részleges" }
+    if key == "q_out_failed" { return "Sikertelen" }
+    if key == "q_out_keys" { return "Kulcsok elutasítva" }
+    if key == "q_out_nospace" { return "Nincs hely" }
+    if key == "q_out_cancelled" { return "Törölve" }
     tr_en(key)
 }
 
@@ -3047,7 +3796,7 @@ fn tr_it(key: str) -> str {
     if key == "a11y_job_remove" { return "Rimuovi dalla coda: {1}" }
     if key == "a11y_actions_for" { return "Azioni per {1}" }
     if key == "q_swipe_hint" { return "Scorri un'attivit? a sinistra per rimuoverla." }
-    if key == "games_hint" { return "Tocca un gioco per aprire la sua cartella in File." }
+    if key == "games_hint" { return "Tocca una riga del gioco per preferiti, nascosti, rinomina, raccolte o aprire la cartella." }
     if key == "m_move_btn" { return "Sposta" }
     if key == "m_copy_btn" { return "Copia" }
     if key == "m_merge_btn" { return "Unisci" }
@@ -3088,11 +3837,118 @@ fn tr_it(key: str) -> str {
     if key == "taking_screenshot" { return "Acquisizione screenshot..." }
     if key == "ok_shot_saved" { return "Screenshot salvato in Download." }
     if key == "err_screenshot" { return "Impossibile acquisire lo schermo della console." }
-    if key == "power_need_live" { return "Attiva guide-live in Omni360 per usare i controlli di alimentazione durante un gioco." }
-    if key == "power_need_game" { return "Riavvio e spegnimento funzionano solo durante un gioco." }
+    if key == "power_need_live" { return "Attiva guide-live in Omni360 per riavviare e spegnere dal telefono." }
+    if key == "power_need_game" { return "Riavvio e spegnimento nella Home richiedono il plugin Guide aggiornato in Omni360 sulla console." }
     if key == "ftp_open_failed" { return "Impossibile aprire la cartella" }
     if key == "ftp_err_folder_missing" { return "Cartella non trovata sulla console. Potrebbe essere stata spostata o eliminata." }
     if key == "ftp_in_game_note" { return "Sulla console è in esecuzione un gioco. L'FTP torna attivo quando torni alla dashboard di Omni360." }
+    if key == "gm_tab_fav" { return "Preferiti" }
+    if key == "gm_tab_hidden" { return "Nascosti" }
+    if key == "gm_badge_fav" { return "Preferito" }
+    if key == "gm_badge_hidden" { return "Nascosto" }
+    if key == "gm_fav_on" { return "Preferito: sì" }
+    if key == "gm_fav_off" { return "Preferito: no" }
+    if key == "gm_hide_on" { return "Nascosto nei Giochi su TV: sì" }
+    if key == "gm_hide_off" { return "Nascosto nei Giochi su TV: no" }
+    if key == "gm_hide_note" { return "I giochi nascosti scompaiono da Giochi e Home sulla TV. Li trovi comunque nel filtro Nascosti sulla TV e qui nell'app." }
+    if key == "gm_rename_btn" { return "Cambia nome" }
+    if key == "gm_rename_title" { return "Nome del gioco su TV" }
+    if key == "gm_rename_hint" { return "Lascia vuoto o inserisci il titolo originale per ripristinare il nome originale." }
+    if key == "gm_col_t" { return "Raccolte" }
+    if key == "gm_col_note" { return "I chip selezionati contengono questo gioco. Tocca una raccolta per aggiungerlo o rimuoverlo." }
+    if key == "gm_col_none" { return "Nessuna raccolta. Creane una qui sotto." }
+    if key == "gm_new_col_ph" { return "Nuova raccolta (es. Co-op)" }
+    if key == "gm_new_col_add" { return "Aggiungi raccolta" }
+    if key == "gm_launch_t" { return "File di avvio" }
+    if key == "gm_launch_auto" { return "Automatico (default.xex)" }
+    if key == "gm_launch_note" { return "Eseguibile avviato quando avvii questo gioco da Giochi sulla TV." }
+    if key == "gm_launch_loading" { return "Lettura dei file .xex nella cartella..." }
+    if key == "gm_launch_empty" { return "Nessun file .xex trovato. Verrà usato l'avvio automatico." }
+    if key == "gm_saving" { return "Salvataggio sul PC..." }
+    if key == "gm_saved_pending" { return "Salvato sul PC. Attivo sulla TV dopo la ricarica di Omni360." }
+    if key == "gm_demo_local" { return "Demo: modificato solo su questo telefono." }
+    if key == "gm_pending_t" { return "Modifiche in attesa per la TV" }
+    if key == "gm_pending_b" { return "I contrassegni sono salvati sul PC e valgono sulla TV dopo la ricarica di Omni360. Non modificare i contrassegni sulla Xbox tra salvataggio e ricarica: la TV sovrascriverebbe il file con la vecchia memoria." }
+    if key == "gm_reload_btn" { return "Applica (ricarica Omni360)" }
+    if key == "gm_reload_title" { return "Ricaricare Omni360 sulla TV?" }
+    if key == "gm_reload_body" { return "Questo applica i contrassegni in sospeso e riavvia solo la dashboard Omni360 sulla TV. La console NON si spegne. Richiede circa 15-30 secondi. Non cambiare contrassegni su Xbox tra salvataggio e ricarica: la TV sovrascrive il file con la vecchia memoria." }
+    if key == "gm_reload_confirm" { return "Ricarica Omni360" }
+    if key == "gm_reload_sent" { return "Ricarica inviata. Omni360 sulla TV si riavvia tra circa 15-30 secondi." }
+    if key == "gm_err_bad_idx" { return "Questo gioco non è più nell'elenco della libreria. Aggiorna i giochi e riprova." }
+    if key == "gm_err_bad_name" { return "Il nome è vuoto o contiene caratteri non validi. Usa da 1 a 64 caratteri visibili senza barre." }
+    if key == "gm_err_not_folder" { return "Il file di avvio si sceglie solo per giochi in cartella, non per singoli pacchetti." }
+    if key == "gm_err_bad_file" { return "Scegli un file .xex che si trova nella cartella di questo gioco." }
+    if key == "gm_err_bad_col" { return "Il nome della raccolta è vuoto o non valido, oppure la raccolta non esiste più." }
+    if key == "gm_err_col_full" { return "Troppe raccolte in GameMarks.txt. Rimuovi prima una raccolta inutilizzata sulla Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Per applicare i contrassegni la console deve essere nella schermata principale di Omni360, non in un gioco." }
+    if key == "gm_err_reload_failed" { return "Impossibile riavviare Omni360 tramite FTP. Controlla l'accesso FTP sulla console e riprova." }
+    if key == "gm_err_backup" { return "Impossibile salvare una copia di backup sul PC prima di modificare GameMarks.txt. Il file sulla console non è stato modificato." }
+    if key == "power_confirm_restart_home_body" { return "La console si riavvia dalla dashboard. Dovrai riconnetterti quando torna disponibile." }
+    if key == "diag_open_btn" { return "Cartelle nascoste" }
+    if key == "diag_title" { return "Diagnostica libreria" }
+    if key == "diag_loading" { return "Scansione delle cartelle sulla console via FTP..." }
+    if key == "diag_what_shown" { return "Cartelle e pacchetti trovati via FTP che non sono giochi normali nella lista Giochi, con il motivo per ciascuno." }
+    if key == "diag_autoscan_off_note" { return "AutoScan è disattivato. La console legge la libreria dalla cache finché non esegui Settings > Library > Scan now sulla Xbox o ricarichi Omni360." }
+    if key == "diag_scan_paths_t" { return "Cartelle di scansione nelle impostazioni" }
+    if key == "diag_none" { return "Nessuna cartella ignorata o extra trovata fuori dall'elenco giochi visibile." }
+    if key == "diag_reason_shelf" { return "Appartiene allo scaffale {1} sulla TV, non alla libreria Giochi (Library.cache contiene solo giochi)." }
+    if key == "diag_shelf_ports" { return "Port" }
+    if key == "diag_shelf_apps" { return "App" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emulatori" }
+    if key == "diag_reason_hidden" { return "È in Library.cache e nascosto da GameMarks.txt. Sulla TV è in Giochi, filtro Nascosti." }
+    if key == "diag_reason_ctype" { return "Cartella contenuto di tipo {1}, non un gioco. Aggiornamenti TU, DLC, salvataggi e oggetti avatar non sono elencati come giochi." }
+    if key == "diag_ct_tu" { return "Aggiornamento titolo (TU)" }
+    if key == "diag_ct_dlc" { return "Contenuto scaricabile (DLC)" }
+    if key == "diag_ct_avatar" { return "Elemento avatar" }
+    if key == "diag_ct_save" { return "Salvataggio" }
+    if key == "diag_ct_profile" { return "Profilo giocatore" }
+    if key == "diag_ct_pic" { return "Immagine giocatore" }
+    if key == "diag_ct_theme" { return "Tema dashboard" }
+    if key == "diag_ct_cache" { return "Cache di sistema" }
+    if key == "diag_ct_demo" { return "Demo del gioco" }
+    if key == "diag_ct_video" { return "Video" }
+    if key == "diag_ct_trailer" { return "Trailer video" }
+    if key == "diag_ct_arcade" { return "Gioco arcade" }
+    if key == "diag_ct_game" { return "Contenuto gioco completo" }
+    if key == "diag_ct_other" { return "Altro tipo di contenuto" }
+    if key == "diag_reason_skip_hex" { return "Il nome della cartella è esadecimale. Lo scanner salta i nomi hex come cartelle TitleID o tipo contenuto." }
+    if key == "diag_reason_skip_dollar" { return "Il nome della cartella inizia con $. Lo scanner della console ignora i nomi che iniziano con $." }
+    if key == "diag_reason_skip_data" { return "Il nome della cartella termina con .data. Lo scanner della console salta le cartelle .data." }
+    if key == "diag_reason_archive" { return "Archivio non estratto (ZIP, 7z, RAR). Lo scanner ignora gli archivi ed elenca solo file estratti e pacchetti STFS." }
+    if key == "diag_reason_noexe" { return "Nessun .xex, .xbe o pacchetto gioco direttamente in questa cartella. I file possono essere più profondi della profondità di scansione o la copia incompleta." }
+    if key == "diag_reason_outside" { return "Contiene eseguibili, ma è fuori dalle cartelle di scansione nelle impostazioni e fuori dalle cartelle degli scaffali." }
+    if key == "diag_reason_notpicked" { return "Nella cartella di scansione con eseguibili, ma assente da Library.cache. Cause possibili: annidato più in profondità della scansione, header XEX mancante o illeggibile, .xex isolato alla radice senza default.xex o nome cartella corrispondente, oppure unito come duplicato. Esegui Settings > Library > Scan now sulla Xbox." }
+    if key == "diag_reason_other" { return "Non elencato come gioco nella libreria Giochi di Omni360. Controlla il contenuto della cartella ed esegui Scan now sulla Xbox." }
+    if key == "diag_exes_label" { return "Eseguibili:" }
+    if key == "q_diag_btn" { return "Verifica motivo" }
+    if key == "q_diag_title" { return "Diagnosi errore coda" }
+    if key == "q_diag_loading" { return "Lettura dei record della coda e di DebugInfo.txt dalla console via FTP..." }
+    if key == "q_diag_console_says" { return "Messaggio della console" }
+    if key == "q_diag_xbox_recent" { return "Ultimi errori sulla console" }
+    if key == "q_diag_log_t" { return "Righe corrispondenti da DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Codice esito console" }
+    if key == "q_copy_report" { return "Copia rapporto per l'autore" }
+    if key == "q_report_copied" { return "Rapporto copiato negli appunti." }
+    if key == "err_copy_clip" { return "Impossibile copiare negli appunti." }
+    if key == "q_hint_keys" { return "Le chiavi Internet Archive sono state rifiutate (HTTP 401/403). Verifica che chiavi valide siano salvate sul PC e che il tuo account archive.org abbia accesso." }
+    if key == "q_hint_no_space" { return "Spazio libero insufficiente sull'unità di destinazione della Xbox. Libera spazio o scegli un'altra unità." }
+    if key == "q_hint_archive" { return "Archivio danneggiato, metodo non supportato, errore CRC, versione sbagliata o senza default.xex dopo l'estrazione. Dettagli sotto." }
+    if key == "q_hint_http404" { return "Il server non ha questo file (HTTP 404). Il link o l'elemento potrebbe essere stato rimosso o rinominato." }
+    if key == "q_hint_rate_limit" { return "Limite di richieste archive.org (HTTP 429, troppe richieste). Attendi un po' e riprova." }
+    if key == "q_hint_network" { return "Timeout di connessione, caduta del link o host non risolto. Problema di rete: riprovare o riprendere può aiutare." }
+    if key == "q_hint_already" { return "Xbox segnala che questo gioco è già installato." }
+    if key == "q_hint_partial" { return "Solo parte dei file è stata estratta o installata sulla console (installazione parziale)." }
+    if key == "q_hint_failed" { return "Xbox ha segnalato un errore per questo elemento. Vedi il messaggio console, i record e il log qui sotto." }
+    if key == "q_hint_none" { return "Nessun record di errore corrispondente nei log salvati della console. Xbox conserva solo installazioni e download recenti, oppure i log sono stati azzerati al riavvio di Omni360. Gli elementi trovati sono sotto." }
+    if key == "q_out_none" { return "Nessun esito" }
+    if key == "q_out_installed" { return "Installato" }
+    if key == "q_out_already" { return "Già installato" }
+    if key == "q_out_partial" { return "Parziale" }
+    if key == "q_out_failed" { return "Non riuscito" }
+    if key == "q_out_keys" { return "Chiavi rifiutate" }
+    if key == "q_out_nospace" { return "Spazio insufficiente" }
+    if key == "q_out_cancelled" { return "Annullato" }
     tr_en(key)
 }
 
@@ -3413,8 +4269,8 @@ fn tr_pt(key: str) -> str {
     if key == "a11y_back" { return "Voltar" }
     if key == "a11y_job_remove" { return "Remover da fila: {1}" }
     if key == "a11y_actions_for" { return "Ações para {1}" }
-    if key == "q_swipe_hint" { return "Deslize uma tarefa para a esquerda para remov?-la." }
-    if key == "games_hint" { return "Toque em um jogo para abrir a pasta dele em Arquivos." }
+    if key == "q_swipe_hint" { return "Deslize uma tarefa para a esquerda para removê-la." }
+    if key == "games_hint" { return "Toque em um jogo para favoritos, ocultar, renomear, coleções ou abrir a pasta." }
     if key == "m_move_btn" { return "Mover" }
     if key == "m_copy_btn" { return "Copiar" }
     if key == "m_merge_btn" { return "Mesclar" }
@@ -3455,11 +4311,118 @@ fn tr_pt(key: str) -> str {
     if key == "taking_screenshot" { return "Capturando tela..." }
     if key == "ok_shot_saved" { return "Captura salva em Downloads." }
     if key == "err_screenshot" { return "Não foi possível capturar a tela do console." }
-    if key == "power_need_live" { return "Ative o guide-live no Omni360 para usar os controles de energia durante um jogo." }
-    if key == "power_need_game" { return "Reiniciar e desligar só funcionam durante um jogo." }
+    if key == "power_need_live" { return "Ative guide-live no Omni360 para reiniciar e desligar pelo telefone." }
+    if key == "power_need_game" { return "Reiniciar e desligar no Início precisam do plugin Guide atualizado no Omni360 na consola." }
     if key == "ftp_open_failed" { return "Não é possível abrir a pasta" }
     if key == "ftp_err_folder_missing" { return "Pasta não encontrada no console. Pode ter sido movida ou excluída." }
     if key == "ftp_in_game_note" { return "Um jogo está rodando no console. O FTP volta a funcionar quando você retornar ao painel do Omni360." }
+    if key == "gm_tab_fav" { return "Favoritos" }
+    if key == "gm_tab_hidden" { return "Ocultos" }
+    if key == "gm_badge_fav" { return "Favorito" }
+    if key == "gm_badge_hidden" { return "Oculto" }
+    if key == "gm_fav_on" { return "Favorito: sim" }
+    if key == "gm_fav_off" { return "Favorito: não" }
+    if key == "gm_hide_on" { return "Oculto nos Jogos da TV: sim" }
+    if key == "gm_hide_off" { return "Oculto nos Jogos da TV: não" }
+    if key == "gm_hide_note" { return "Os jogos ocultos saem de Jogos e da tela inicial na TV. Você ainda os encontra no filtro Ocultos da TV e aqui no app." }
+    if key == "gm_rename_btn" { return "Alterar nome" }
+    if key == "gm_rename_title" { return "Nome do jogo na TV" }
+    if key == "gm_rename_hint" { return "Deixe vazio ou digite o título original para restaurar o nome original." }
+    if key == "gm_col_t" { return "Coleções" }
+    if key == "gm_col_note" { return "Os chips selecionados contêm este jogo. Toque em uma coleção para adicioná-lo ou removê-lo." }
+    if key == "gm_col_none" { return "Ainda não há coleções. Crie uma abaixo." }
+    if key == "gm_new_col_ph" { return "Nova coleção (ex.: Co-op)" }
+    if key == "gm_new_col_add" { return "Adicionar coleção" }
+    if key == "gm_launch_t" { return "Arquivo inicial" }
+    if key == "gm_launch_auto" { return "Automático (default.xex)" }
+    if key == "gm_launch_note" { return "Executável usado ao iniciar este jogo por Jogos na TV." }
+    if key == "gm_launch_loading" { return "Lendo arquivos .xex nesta pasta..." }
+    if key == "gm_launch_empty" { return "Nenhum arquivo .xex encontrado. O início automático será usado." }
+    if key == "gm_saving" { return "Salvando no PC..." }
+    if key == "gm_saved_pending" { return "Salvo no PC. Vale na TV após recarregar o Omni360." }
+    if key == "gm_demo_local" { return "Demo: alterado só neste telefone." }
+    if key == "gm_pending_t" { return "Alterações pendentes para a TV" }
+    if key == "gm_pending_b" { return "As marcas estão salvas no PC e valem na TV após recarregar o Omni360. Não altere marcas no Xbox entre salvar e recarregar: a TV sobrescreveria o arquivo com a memória antiga." }
+    if key == "gm_reload_btn" { return "Aplicar (recarregar Omni360)" }
+    if key == "gm_reload_title" { return "Recarregar o Omni360 na TV?" }
+    if key == "gm_reload_body" { return "Isto aplica as marcas pendentes e reinicia apenas o painel Omni360 na TV. O console NÃO desliga. Leva cerca de 15-30 segundos. Não altere marcas no Xbox entre salvar e recarregar: a TV sobrescreve o arquivo com a memória antiga." }
+    if key == "gm_reload_confirm" { return "Recarregar Omni360" }
+    if key == "gm_reload_sent" { return "Recarga enviada. O Omni360 na TV reinicia em cerca de 15-30 segundos." }
+    if key == "gm_err_bad_idx" { return "Este jogo já não está na lista da biblioteca. Atualize os jogos e tente de novo." }
+    if key == "gm_err_bad_name" { return "O nome está vazio ou contém caracteres inválidos. Use de 1 a 64 caracteres visíveis sem barras." }
+    if key == "gm_err_not_folder" { return "O arquivo inicial só pode ser escolhido em jogos de pasta, não em pacotes soltos." }
+    if key == "gm_err_bad_file" { return "Escolha um arquivo .xex que esteja na pasta deste jogo." }
+    if key == "gm_err_bad_col" { return "O nome da coleção está vazio ou inválido, ou a coleção já não existe." }
+    if key == "gm_err_col_full" { return "Coleções demais em GameMarks.txt. Remova primeiro uma coleção sem uso no Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Para aplicar as marcas, o console precisa estar no painel inicial do Omni360, não em um jogo." }
+    if key == "gm_err_reload_failed" { return "Não foi possível reiniciar o Omni360 por FTP. Verifique o acesso FTP no console e tente de novo." }
+    if key == "gm_err_backup" { return "Não foi possível guardar uma cópia de segurança no PC antes de editar GameMarks.txt. O ficheiro na consola não foi alterado." }
+    if key == "power_confirm_restart_home_body" { return "O console reinicia a partir do painel inicial. Você precisará se reconectar quando ele voltar." }
+    if key == "diag_open_btn" { return "Pastas ocultas" }
+    if key == "diag_title" { return "Diagnóstico da biblioteca" }
+    if key == "diag_loading" { return "Lendo pastas no console por FTP..." }
+    if key == "diag_what_shown" { return "Pastas e pacotes encontrados por FTP que não são jogos normais na lista Jogos, com o motivo de cada um." }
+    if key == "diag_autoscan_off_note" { return "O AutoScan está desligado. O console lê a biblioteca do cache até você usar Settings > Library > Scan now no Xbox ou recarregar o Omni360." }
+    if key == "diag_scan_paths_t" { return "Pastas de varredura nas configurações" }
+    if key == "diag_none" { return "Nenhuma pasta ignorada ou extra foi encontrada fora da lista de jogos visível." }
+    if key == "diag_reason_shelf" { return "Pertence à prateleira {1} na TV, não à biblioteca Jogos (Library.cache guarda só jogos)." }
+    if key == "diag_shelf_ports" { return "Ports" }
+    if key == "diag_shelf_apps" { return "Apps" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emuladores" }
+    if key == "diag_reason_hidden" { return "Está em Library.cache e oculto por GameMarks.txt. Na TV aparece em Jogos, filtro Ocultos." }
+    if key == "diag_reason_ctype" { return "Pasta de conteúdo do tipo {1}, não um jogo. Atualizações TU, DLC, saves e itens de avatar não aparecem como jogos." }
+    if key == "diag_ct_tu" { return "Atualização de título (TU)" }
+    if key == "diag_ct_dlc" { return "Conteúdo transferível (DLC)" }
+    if key == "diag_ct_avatar" { return "Item de avatar" }
+    if key == "diag_ct_save" { return "Save do jogo" }
+    if key == "diag_ct_profile" { return "Perfil do jogador" }
+    if key == "diag_ct_pic" { return "Imagem do jogador" }
+    if key == "diag_ct_theme" { return "Tema do painel" }
+    if key == "diag_ct_cache" { return "Cache do sistema" }
+    if key == "diag_ct_demo" { return "Demo de jogo" }
+    if key == "diag_ct_video" { return "Vídeo" }
+    if key == "diag_ct_trailer" { return "Trailer de vídeo" }
+    if key == "diag_ct_arcade" { return "Jogo arcade" }
+    if key == "diag_ct_game" { return "Conteúdo de jogo completo" }
+    if key == "diag_ct_other" { return "Outro tipo de conteúdo" }
+    if key == "diag_reason_skip_hex" { return "O nome da pasta é hexadecimal. O scanner pula nomes hex, como pastas de TitleID ou tipo de conteúdo." }
+    if key == "diag_reason_skip_dollar" { return "O nome da pasta começa com $. O scanner do console ignora nomes que começam com $." }
+    if key == "diag_reason_skip_data" { return "O nome da pasta termina com .data. O scanner do console pula pastas .data." }
+    if key == "diag_reason_archive" { return "Arquivo não extraído (ZIP, 7z, RAR). O scanner ignora arquivos compactados e lista só itens extraídos e pacotes STFS." }
+    if key == "diag_reason_noexe" { return "Sem .xex, .xbe ou pacote de jogo diretamente nesta pasta. Os arquivos podem estar mais fundo que a profundidade de varredura ou a cópia está incompleta." }
+    if key == "diag_reason_outside" { return "Tem executáveis, mas fica fora das pastas de varredura nas configurações e fora das pastas de prateleiras." }
+    if key == "diag_reason_notpicked" { return "Está numa pasta de varredura com executáveis, mas falta em Library.cache. Causas possíveis: aninhado mais fundo que a profundidade de varredura, cabeçalho XEX ausente ou ilegível, .xex solto na raiz sem default.xex ou nome correspondente da pasta, ou mesclado como duplicado. Execute Settings > Library > Scan now no Xbox." }
+    if key == "diag_reason_other" { return "Não listado como jogo na biblioteca Jogos do Omni360. Verifique o conteúdo da pasta e execute Scan now no Xbox." }
+    if key == "diag_exes_label" { return "Executáveis:" }
+    if key == "q_diag_btn" { return "Ver motivo" }
+    if key == "q_diag_title" { return "Diagnóstico de erro da fila" }
+    if key == "q_diag_loading" { return "Lendo registros da fila e DebugInfo.txt do console via FTP..." }
+    if key == "q_diag_console_says" { return "Mensagem do console" }
+    if key == "q_diag_xbox_recent" { return "Falhas recentes no console" }
+    if key == "q_diag_log_t" { return "Linhas correspondentes do DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Código de resultado no console" }
+    if key == "q_copy_report" { return "Copiar relatório para o autor" }
+    if key == "q_report_copied" { return "Relatório copiado para a área de transferência." }
+    if key == "err_copy_clip" { return "Não foi possível copiar para a área de transferência." }
+    if key == "q_hint_keys" { return "As chaves do Internet Archive foram recusadas (HTTP 401/403). Verifique se chaves válidas estão salvas no PC e se sua conta archive.org tem acesso." }
+    if key == "q_hint_no_space" { return "Pouco espaço livre na unidade de destino do Xbox. Libere espaço ou escolha outra unidade." }
+    if key == "q_hint_archive" { return "Arquivo danificado, método não suportado, erro de CRC, versão errada do jogo ou sem default.xex após extrair. Detalhes abaixo." }
+    if key == "q_hint_http404" { return "O servidor não tem este arquivo (HTTP 404). O link ou item pode ter sido removido ou renomeado." }
+    if key == "q_hint_rate_limit" { return "Limite de requisições do archive.org (HTTP 429, pedidos demais). Aguarde um pouco e tente de novo." }
+    if key == "q_hint_network" { return "Tempo esgotado, queda de conexão ou host não resolvido. Problema de rede: tentar de novo ou retomar pode ajudar." }
+    if key == "q_hint_already" { return "Xbox informa que este jogo já está instalado." }
+    if key == "q_hint_partial" { return "Só parte dos arquivos foi extraída ou instalada no console (instalação parcial)." }
+    if key == "q_hint_failed" { return "Xbox relatou falha para este item. Veja a mensagem do console, os registros e o log abaixo." }
+    if key == "q_hint_none" { return "Sem registro de falha correspondente nos logs salvos do console. O Xbox guarda só instalações e downloads recentes, ou os logs zeraram ao reiniciar o Omni360. O que foi encontrado está abaixo." }
+    if key == "q_out_none" { return "Sem resultado" }
+    if key == "q_out_installed" { return "Instalado" }
+    if key == "q_out_already" { return "Já instalado" }
+    if key == "q_out_partial" { return "Parcial" }
+    if key == "q_out_failed" { return "Falhou" }
+    if key == "q_out_keys" { return "Chaves recusadas" }
+    if key == "q_out_nospace" { return "Sem espaço" }
+    if key == "q_out_cancelled" { return "Cancelado" }
     tr_en(key)
 }
 
@@ -3778,10 +4741,10 @@ fn tr_ru(key: str) -> str {
     if key == "sec_conn" { return "Подключение" }
     if key == "a11y_up_folder" { return "На папку выше" }
     if key == "a11y_back" { return "Назад" }
-    if key == "a11y_job_remove" { return "??????? ?? ???????: {1}" }
+    if key == "a11y_job_remove" { return "Удалить из очереди: {1}" }
     if key == "a11y_actions_for" { return "Действия для {1}" }
-    if key == "q_swipe_hint" { return "???????? ?????? ?????, ????? ??????? ??." }
-    if key == "games_hint" { return "Нажмите на строку игры, чтобы открыть её папку в Файлах." }
+    if key == "q_swipe_hint" { return "Проведите задачу влево, чтобы удалить её." }
+    if key == "games_hint" { return "Коснитесь строки игры для избранного, скрытия, переименования, коллекций или открытия папки." }
     if key == "m_move_btn" { return "Переместить" }
     if key == "m_copy_btn" { return "Копировать" }
     if key == "m_merge_btn" { return "Объединить" }
@@ -3822,11 +4785,118 @@ fn tr_ru(key: str) -> str {
     if key == "taking_screenshot" { return "Снимок экрана..." }
     if key == "ok_shot_saved" { return "Снимок сохранён в Загрузки." }
     if key == "err_screenshot" { return "Не удалось захватить экран консоли." }
-    if key == "power_need_live" { return "Включите guide-live в Omni360, чтобы управлять питанием во время игры." }
-    if key == "power_need_game" { return "Перезапуск и выключение работают только во время игры." }
+    if key == "power_need_live" { return "Включите guide-live в Omni360 для перезапуска и выключения с телефона." }
+    if key == "power_need_game" { return "Перезапуск и выключение с главного экрана требуют обновлённого плагина Guide в Omni360 на консоли." }
     if key == "ftp_open_failed" { return "Не удалось открыть папку" }
     if key == "ftp_err_folder_missing" { return "Папка не найдена на консоли. Возможно, она была перемещена или удалена." }
     if key == "ftp_in_game_note" { return "На консоли сейчас запущена игра. FTP снова заработает после возврата в оболочку Omni360." }
+    if key == "gm_tab_fav" { return "Избранное" }
+    if key == "gm_tab_hidden" { return "Скрытые" }
+    if key == "gm_badge_fav" { return "Избранная" }
+    if key == "gm_badge_hidden" { return "Скрыта" }
+    if key == "gm_fav_on" { return "В избранном: да" }
+    if key == "gm_fav_off" { return "В избранном: нет" }
+    if key == "gm_hide_on" { return "Скрыта в Играх на ТВ: да" }
+    if key == "gm_hide_off" { return "Скрыта в Играх на ТВ: нет" }
+    if key == "gm_hide_note" { return "Скрытые игры исчезают из разделов Игры и Главная на ТВ. Они по-прежнему доступны в фильтре Скрытые на ТВ и здесь в приложении." }
+    if key == "gm_rename_btn" { return "Изменить название" }
+    if key == "gm_rename_title" { return "Название игры на ТВ" }
+    if key == "gm_rename_hint" { return "Оставьте пустым или введите исходное название, чтобы вернуть оригинальное имя." }
+    if key == "gm_col_t" { return "Коллекции" }
+    if key == "gm_col_note" { return "Отмеченные метки содержат эту игру. Коснитесь коллекции, чтобы добавить или удалить её." }
+    if key == "gm_col_none" { return "Коллекций пока нет. Создайте первую ниже." }
+    if key == "gm_new_col_ph" { return "Новая коллекция (напр. Кооп)" }
+    if key == "gm_new_col_add" { return "Добавить коллекцию" }
+    if key == "gm_launch_t" { return "Файл запуска" }
+    if key == "gm_launch_auto" { return "Автоматически (default.xex)" }
+    if key == "gm_launch_note" { return "Исполняемый файл при запуске этой игры из списка Игры на ТВ." }
+    if key == "gm_launch_loading" { return "Чтение файлов .xex в этой папке..." }
+    if key == "gm_launch_empty" { return "Файлы .xex не найдены. Будет использован автоматический запуск." }
+    if key == "gm_saving" { return "Сохранение на ПК..." }
+    if key == "gm_saved_pending" { return "Сохранено на ПК. Вступит в силу на ТВ после перезагрузки Omni360." }
+    if key == "gm_demo_local" { return "Демо: изменено только на этом телефоне." }
+    if key == "gm_pending_t" { return "Изменения ждут применения на ТВ" }
+    if key == "gm_pending_b" { return "Метки сохранены на ПК и применятся на ТВ после перезагрузки Omni360. Не меняйте метки на Xbox между сохранением и перезагрузкой: ТВ перезапишет файл старыми данными из памяти." }
+    if key == "gm_reload_btn" { return "Применить (перезагрузить Omni360)" }
+    if key == "gm_reload_title" { return "Перезагрузить Omni360 на ТВ?" }
+    if key == "gm_reload_body" { return "Это применит ожидающие метки и перезапустит только оболочку Omni360 на ТВ. Консоль НЕ выключится. Это займёт около 15-30 секунд. Не меняйте метки на Xbox между сохранением и перезагрузкой: ТВ перезапишет файл старыми данными из памяти." }
+    if key == "gm_reload_confirm" { return "Перезагрузить Omni360" }
+    if key == "gm_reload_sent" { return "Команда отправлена. Omni360 на ТВ перезапустится примерно через 15-30 секунд." }
+    if key == "gm_err_bad_idx" { return "Этой игры больше нет в списке библиотеки. Обновите список игр и повторите попытку." }
+    if key == "gm_err_bad_name" { return "Имя пустое или содержит недопустимые символы. Используйте от 1 до 64 видимых символов без косых черт." }
+    if key == "gm_err_not_folder" { return "Файл запуска можно выбрать только для игр в папках, а не для отдельных пакетов." }
+    if key == "gm_err_bad_file" { return "Выберите файл .xex, который находится в папке этой игры." }
+    if key == "gm_err_bad_col" { return "Имя коллекции пустое или неверное, либо коллекция уже не существует." }
+    if key == "gm_err_col_full" { return "Слишком много коллекций в GameMarks.txt. Сначала удалите неиспользуемую коллекцию на Xbox." }
+    if key == "gm_err_reload_not_dash" { return "Чтобы применить метки, консоль должна быть в главном меню Omni360, а не в игре." }
+    if key == "gm_err_reload_failed" { return "Не удалось перезапустить Omni360 по FTP. Проверьте доступ FTP на консоли и повторите попытку." }
+    if key == "gm_err_backup" { return "Не удалось сохранить резервную копию на ПК перед изменением GameMarks.txt. Файл на консоли не изменён." }
+    if key == "power_confirm_restart_home_body" { return "Консоль перезагружается с главного экрана. После возврата потребуется подключиться снова." }
+    if key == "diag_open_btn" { return "Скрытые папки" }
+    if key == "diag_title" { return "Диагностика библиотеки" }
+    if key == "diag_loading" { return "Сканирование папок на консоли по FTP..." }
+    if key == "diag_what_shown" { return "Папки и пакеты, найденные по FTP, которые не входят в обычные игры списка Игры, с причиной по каждому." }
+    if key == "diag_autoscan_off_note" { return "AutoScan выключен. Консоль читает библиотеку из кэша, пока вы не запустите Settings > Library > Scan now на Xbox или не перезагрузите Omni360." }
+    if key == "diag_scan_paths_t" { return "Папки сканирования в настройках" }
+    if key == "diag_none" { return "Пропущенные или дополнительные папки вне видимого списка игр не найдены." }
+    if key == "diag_reason_shelf" { return "Относится к полке {1} на ТВ, а не к библиотеке Игры (Library.cache хранит только игры)." }
+    if key == "diag_shelf_ports" { return "Порты" }
+    if key == "diag_shelf_apps" { return "Приложения" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Эмуляторы" }
+    if key == "diag_reason_hidden" { return "Есть в Library.cache и скрыта через GameMarks.txt. На ТВ находится в Играх, фильтр Скрытые." }
+    if key == "diag_reason_ctype" { return "Папка контента типа {1}, а не игра. Обновления TU, DLC, сохранения и предметы аватара не показываются как игры." }
+    if key == "diag_ct_tu" { return "Обновление игры (TU)" }
+    if key == "diag_ct_dlc" { return "Дополнение (DLC)" }
+    if key == "diag_ct_avatar" { return "Предмет аватара" }
+    if key == "diag_ct_save" { return "Сохранение игры" }
+    if key == "diag_ct_profile" { return "Профиль игрока" }
+    if key == "diag_ct_pic" { return "Изображение игрока" }
+    if key == "diag_ct_theme" { return "Тема оболочки" }
+    if key == "diag_ct_cache" { return "Системный кэш" }
+    if key == "diag_ct_demo" { return "Демо игры" }
+    if key == "diag_ct_video" { return "Видео" }
+    if key == "diag_ct_trailer" { return "Видеотрейлер" }
+    if key == "diag_ct_arcade" { return "Аркадная игра" }
+    if key == "diag_ct_game" { return "Полная игра (контент)" }
+    if key == "diag_ct_other" { return "Другой тип контента" }
+    if key == "diag_reason_skip_hex" { return "Имя папки шестнадцатеричное. Сканер пропускает hex-имена, например папки TitleID или типа контента." }
+    if key == "diag_reason_skip_dollar" { return "Имя папки начинается с $. Сканер консоли игнорирует имена, начинающиеся с $." }
+    if key == "diag_reason_skip_data" { return "Имя папки заканчивается на .data. Сканер консоли пропускает папки .data." }
+    if key == "diag_reason_archive" { return "Нераспакованный архив (ZIP, 7z, RAR). Сканер игнорирует архивы и показывает только распакованные файлы и пакеты STFS." }
+    if key == "diag_reason_noexe" { return "В этой папке напрямую нет .xex, .xbe или пакета игры. Файлы могут лежать глубже глубины сканирования или копирование не завершено." }
+    if key == "diag_reason_outside" { return "Содержит исполняемые файлы, но лежит вне папок сканирования из настроек и вне папок полок." }
+    if key == "diag_reason_notpicked" { return "В папке сканирования с исполняемыми файлами, но отсутствует в Library.cache. Возможные причины: вложенность больше глубины сканирования, отсутствующий или нечитаемый заголовок XEX, одиночный .xex в корне без default.xex или совпадающего имени папки либо слияние как дубликата. Запустите Settings > Library > Scan now на Xbox." }
+    if key == "diag_reason_other" { return "Не отображается как игра в библиотеке Игры Omni360. Проверьте содержимое папки и запустите Scan now на Xbox." }
+    if key == "diag_exes_label" { return "Исполняемые:" }
+    if key == "q_diag_btn" { return "Узнать причину" }
+    if key == "q_diag_title" { return "Диагностика ошибки очереди" }
+    if key == "q_diag_loading" { return "Чтение записей очереди и DebugInfo.txt с консоли по FTP..." }
+    if key == "q_diag_console_says" { return "Сообщение консоли" }
+    if key == "q_diag_xbox_recent" { return "Последние ошибки на консоли" }
+    if key == "q_diag_log_t" { return "Подходящие строки из DebugInfo.txt" }
+    if key == "q_diag_outcome_t" { return "Код результата на консоли" }
+    if key == "q_copy_report" { return "Скопировать отчёт для автора" }
+    if key == "q_report_copied" { return "Отчёт скопирован в буфер обмена." }
+    if key == "err_copy_clip" { return "Не удалось скопировать в буфер обмена." }
+    if key == "q_hint_keys" { return "Ключи Internet Archive отклонены (HTTP 401/403). Проверьте, что на ПК сохранены верные ключи и что у вашего аккаунта archive.org есть доступ к этому файлу." }
+    if key == "q_hint_no_space" { return "Недостаточно свободного места на целевом диске Xbox. Освободите место или выберите другой диск." }
+    if key == "q_hint_archive" { return "Архив повреждён, использует неподдерживаемый метод, ошибка CRC, неверная версия игры или нет default.xex после распаковки. Подробности ниже." }
+    if key == "q_hint_http404" { return "На сервере нет этого файла (HTTP 404). Возможно, ссылку или файл удалили или переименовали." }
+    if key == "q_hint_rate_limit" { return "Лимит запросов archive.org (HTTP 429, слишком много запросов). Подождите немного и повторите." }
+    if key == "q_hint_network" { return "Таймаут соединения, обрыв связи или хост не найден. Проблема сети: повтор или продолжение могут помочь." }
+    if key == "q_hint_already" { return "Xbox сообщает, что эта игра уже установлена." }
+    if key == "q_hint_partial" { return "На консоли распакована или установлена только часть файлов (частичная установка)." }
+    if key == "q_hint_failed" { return "Xbox сообщил об ошибке для этого элемента. Смотрите сообщение консоли, записи и строки журнала ниже." }
+    if key == "q_hint_none" { return "В сохранённых журналах консоли нет подходящей записи об ошибке. Xbox хранит только последние установки и загрузки либо журнал сбросился при перезапуске Omni360. Найденное ниже." }
+    if key == "q_out_none" { return "Нет результата" }
+    if key == "q_out_installed" { return "Установлено" }
+    if key == "q_out_already" { return "Уже установлено" }
+    if key == "q_out_partial" { return "Частично" }
+    if key == "q_out_failed" { return "Ошибка" }
+    if key == "q_out_keys" { return "Ключи отклонены" }
+    if key == "q_out_nospace" { return "Нет места" }
+    if key == "q_out_cancelled" { return "Отменено" }
     tr_en(key)
 }
 
@@ -4145,10 +5215,10 @@ fn tr_tr(key: str) -> str {
     if key == "sec_conn" { return "Bağlantı" }
     if key == "a11y_up_folder" { return "Üst klasöre çık" }
     if key == "a11y_back" { return "Geri" }
-    if key == "a11y_job_remove" { return "Kuyruktan kald?r: {1}" }
+    if key == "a11y_job_remove" { return "Kuyruktan kaldır: {1}" }
     if key == "a11y_actions_for" { return "Şunun için işlemler: {1}" }
-    if key == "q_swipe_hint" { return "Bir g?revi kald?rmak i?in sola kayd?r?n." }
-    if key == "games_hint" { return "Oyunun klasörünü Dosyalar'da açmak için satırına dokunun." }
+    if key == "q_swipe_hint" { return "Bir görevi kaldırmak için sola kaydırın." }
+    if key == "games_hint" { return "Favori, gizleme, yeniden adlandırma, koleksiyon veya klasör için oyun satırına dokunun." }
     if key == "m_move_btn" { return "Taşı" }
     if key == "m_copy_btn" { return "Kopyala" }
     if key == "m_merge_btn" { return "Birleştir" }
@@ -4189,11 +5259,118 @@ fn tr_tr(key: str) -> str {
     if key == "taking_screenshot" { return "Ekran görüntüsü alınıyor..." }
     if key == "ok_shot_saved" { return "Ekran görüntüsü İndirilenler'e kaydedildi." }
     if key == "err_screenshot" { return "Konsol ekranı yakalanamadı." }
-    if key == "power_need_live" { return "Bir oyun sırasında güç kontrollerini kullanmak için Omni360'ta guide-live'ı etkinleştir." }
-    if key == "power_need_game" { return "Yeniden başlatma ve kapatma yalnızca bir oyun sırasında çalışır." }
+    if key == "power_need_live" { return "Telefondan yeniden başlatma ve kapatma için Omni360'da guide-live'ı aç." }
+    if key == "power_need_game" { return "Ana ekranda yeniden başlatma ve kapatma için konsoldaki Omni360'ın güncel Guide eklentisi gerekir." }
     if key == "ftp_open_failed" { return "Klasör açılamıyor" }
     if key == "ftp_err_folder_missing" { return "Klasör konsolda bulunamadı. Taşınmış veya silinmiş olabilir." }
     if key == "ftp_in_game_note" { return "Konsolda şu anda bir oyun çalışıyor. Omni360 ana ekranına dönünce FTP yeniden açılır." }
+    if key == "gm_tab_fav" { return "Favoriler" }
+    if key == "gm_tab_hidden" { return "Gizli" }
+    if key == "gm_badge_fav" { return "Favori" }
+    if key == "gm_badge_hidden" { return "Gizli" }
+    if key == "gm_fav_on" { return "Favori: evet" }
+    if key == "gm_fav_off" { return "Favori: hayır" }
+    if key == "gm_hide_on" { return "TV Oyunlarında gizli: evet" }
+    if key == "gm_hide_off" { return "TV Oyunlarında gizli: hayır" }
+    if key == "gm_hide_note" { return "Gizli oyunlar TV'deki Oyunlar ve Ana ekrandan kalkar. Yine de TV'deki Gizli filtresinde ve burada uygulamada bulunur." }
+    if key == "gm_rename_btn" { return "Adı değiştir" }
+    if key == "gm_rename_title" { return "TV'deki oyun adı" }
+    if key == "gm_rename_hint" { return "Özgün adı geri yüklemek için boş bırakın veya orijinal başlığı yazın." }
+    if key == "gm_col_t" { return "Koleksiyonlar" }
+    if key == "gm_col_note" { return "Seçili çipler bu oyunu içerir. Eklemek veya çıkarmak için bir koleksiyona dokunun." }
+    if key == "gm_col_none" { return "Henüz koleksiyon yok. Aşağıdan bir tane oluşturun." }
+    if key == "gm_new_col_ph" { return "Yeni koleksiyon (örn. Co-op)" }
+    if key == "gm_new_col_add" { return "Koleksiyon ekle" }
+    if key == "gm_launch_t" { return "Başlatma dosyası" }
+    if key == "gm_launch_auto" { return "Otomatik (default.xex)" }
+    if key == "gm_launch_note" { return "Bu oyun TV'deki Oyunlar listesinden başlatıldığında kullanılan dosya." }
+    if key == "gm_launch_loading" { return "Klasördeki .xex dosyaları okunuyor..." }
+    if key == "gm_launch_empty" { return "Bu klasörde .xex dosyası bulunamadı. Otomatik başlatma kullanılacak." }
+    if key == "gm_saving" { return "PC'ye kaydediliyor..." }
+    if key == "gm_saved_pending" { return "PC'ye kaydedildi. Omni360 yeniden yüklendiğinde TV'de geçerli olur." }
+    if key == "gm_demo_local" { return "Demo: yalnızca bu telefonda değiştirildi." }
+    if key == "gm_pending_t" { return "TV için bekleyen değişiklikler" }
+    if key == "gm_pending_b" { return "İşaretler PC'ye kaydedildi ve Omni360 yeniden yüklendiğinde TV'de geçerli olur. Kaydetme ile yeniden yükleme arasında Xbox'ta işaretleri değiştirmeyin: TV dosyayı eski belleğiyle ezer." }
+    if key == "gm_reload_btn" { return "Uygula (Omni360'ı yeniden yükle)" }
+    if key == "gm_reload_title" { return "TV'de Omni360 yeniden yüklensin mi?" }
+    if key == "gm_reload_body" { return "Bu işlem bekleyen işaretleri uygular ve TV'de yalnızca Omni360 ana ekranını yeniden başlatır. Konsol KAPANMAZ. Yaklaşık 15-30 saniye sürer. Kaydetme ile yeniden yükleme arasında Xbox'ta işaretleri değiştirmeyin: TV dosyayı eski belleğinden ezer." }
+    if key == "gm_reload_confirm" { return "Omni360'ı yeniden yükle" }
+    if key == "gm_reload_sent" { return "Yeniden yükleme gönderildi. TV'de Omni360 yaklaşık 15-30 saniyede yeniden başlar." }
+    if key == "gm_err_bad_idx" { return "Bu oyun artık kütüphane listesinde yok. Oyunları yenileyip tekrar deneyin." }
+    if key == "gm_err_bad_name" { return "Ad boş veya geçersiz karakterler içeriyor. Eğik çizgi olmadan 1 ila 64 görünür karakter kullanın." }
+    if key == "gm_err_not_folder" { return "Başlatma dosyası yalnızca klasördeki oyunlar için seçilebilir, tek paketler için değil." }
+    if key == "gm_err_bad_file" { return "Bu oyunun klasöründe bulunan bir .xex dosyası seçin." }
+    if key == "gm_err_bad_col" { return "Koleksiyon adı boş veya geçersiz ya da koleksiyon artık yok." }
+    if key == "gm_err_col_full" { return "GameMarks.txt içinde çok fazla koleksiyon var. Önce Xbox'ta kullanılmayan bir koleksiyonu silin." }
+    if key == "gm_err_reload_not_dash" { return "İşaretleri uygulamak için konsol oyunda değil, Omni360 ana ekranında olmalı." }
+    if key == "gm_err_reload_failed" { return "Omni360 FTP üzerinden yeniden başlatılamadı. Konsoldaki FTP erişimini kontrol edip tekrar deneyin." }
+    if key == "gm_err_backup" { return "GameMarks.txt düzenlenmeden önce PC'ye yedek kopyası kaydedilemedi. Konsoldaki dosya değiştirilmedi." }
+    if key == "power_confirm_restart_home_body" { return "Konsol ana ekrandan yeniden başlıyor. Geri geldiğinde yeniden bağlanman gerekir." }
+    if key == "diag_open_btn" { return "Gizli klasörler" }
+    if key == "diag_title" { return "Kütüphane tanılama" }
+    if key == "diag_loading" { return "Konsoldaki klasörler FTP ile taranıyor..." }
+    if key == "diag_what_shown" { return "FTP ile bulunan ve Oyunlar listesinde normal oyun olmayan klasörler ve paketler, her birinin nedeniyle birlikte." }
+    if key == "diag_autoscan_off_note" { return "AutoScan kapalı. Xbox'ta Settings > Library > Scan now çalıştırana veya Omni360'ı yeniden yükleyene kadar konsol kitaplığı önbellekten okur." }
+    if key == "diag_scan_paths_t" { return "Ayarlardaki tarama klasörleri" }
+    if key == "diag_none" { return "Görünür oyun listesi dışında atlanan veya ek klasör bulunamadı." }
+    if key == "diag_reason_shelf" { return "TV'deki {1} raf sayfasına aittir, Oyunlar kütüphanesine değil (Library.cache yalnızca oyunları tutar)." }
+    if key == "diag_shelf_ports" { return "Portlar" }
+    if key == "diag_shelf_apps" { return "Uygulamalar" }
+    if key == "diag_shelf_homebrew" { return "Homebrew" }
+    if key == "diag_shelf_emulators" { return "Emülatörler" }
+    if key == "diag_reason_hidden" { return "Library.cache içinde ve GameMarks.txt ile gizli. TV'de Oyunlar bölümünün Gizli filtresinde görünür." }
+    if key == "diag_reason_ctype" { return "{1} türünde içerik klasörü, oyun değil. TU güncellemeleri, DLC'ler, kayıtlar ve avatar öğeleri oyun olarak listelenmez." }
+    if key == "diag_ct_tu" { return "Başlık güncellemesi (TU)" }
+    if key == "diag_ct_dlc" { return "İndirilebilir içerik (DLC)" }
+    if key == "diag_ct_avatar" { return "Avatar öğesi" }
+    if key == "diag_ct_save" { return "Oyun kaydı" }
+    if key == "diag_ct_profile" { return "Oyuncu profili" }
+    if key == "diag_ct_pic" { return "Oyuncu resmi" }
+    if key == "diag_ct_theme" { return "Ana ekran teması" }
+    if key == "diag_ct_cache" { return "Sistem önbelleği" }
+    if key == "diag_ct_demo" { return "Oyun demosu" }
+    if key == "diag_ct_video" { return "Video" }
+    if key == "diag_ct_trailer" { return "Video fragmanı" }
+    if key == "diag_ct_arcade" { return "Atari oyunu" }
+    if key == "diag_ct_game" { return "Tam oyun içeriği" }
+    if key == "diag_ct_other" { return "Diğer içerik türü" }
+    if key == "diag_reason_skip_hex" { return "Klasör adı onaltılık (hex). Tarayıcı TitleID veya içerik türü klasörleri gibi hex adları atlar." }
+    if key == "diag_reason_skip_dollar" { return "Klasör adı $ ile başlıyor. Konsol tarayıcısı $ ile başlayan adları yok sayar." }
+    if key == "diag_reason_skip_data" { return "Klasör adı .data ile bitiyor. Konsol tarayıcısı .data klasörlerini atlar." }
+    if key == "diag_reason_archive" { return "Açılmamış arşiv (ZIP, 7z, RAR). Tarayıcı arşivleri yok sayar ve yalnızca açılmış dosyaları ve STFS paketlerini listeler." }
+    if key == "diag_reason_noexe" { return "Bu klasörde doğrudan .xex, .xbe veya oyun paketi yok. Dosyalar tarama derinliğinden derinde olabilir veya kopya eksik olabilir." }
+    if key == "diag_reason_outside" { return "Çalıştırılabilir dosyalar var, ancak ayarlardaki tarama klasörlerinin ve raf klasörlerinin dışında." }
+    if key == "diag_reason_notpicked" { return "Tarama klasöründe ve çalıştırılabilir dosyaları var, ancak Library.cache içinde yok. Olası nedenler: tarama derinliğinden daha derin iç içe, eksik veya okunamayan XEX başlığı, kökte default.xex veya eşleşen klasör adı olmadan tek .xex ya da kopya olarak birleştirilmiş olması. Xbox'ta Settings > Library > Scan now çalıştırın." }
+    if key == "diag_reason_other" { return "Omni360 Oyunlar kitaplığında oyun olarak görünmüyor. Klasör içeriğini kontrol edin ve Xbox'ta Scan now çalıştırın." }
+    if key == "diag_exes_label" { return "Çalıştırılabilirler:" }
+    if key == "q_diag_btn" { return "Nedeni kontrol et" }
+    if key == "q_diag_title" { return "Kuyruk hatası tanılama" }
+    if key == "q_diag_loading" { return "Kuyruk kayıtları ve DebugInfo.txt konsoldan FTP ile okunuyor..." }
+    if key == "q_diag_console_says" { return "Konsol mesajı" }
+    if key == "q_diag_xbox_recent" { return "Konsoldaki son hatalar" }
+    if key == "q_diag_log_t" { return "DebugInfo.txt içinden eşleşen satırlar" }
+    if key == "q_diag_outcome_t" { return "Konsol sonuç kodu" }
+    if key == "q_copy_report" { return "Geliştirici için raporu kopyala" }
+    if key == "q_report_copied" { return "Rapor panoya kopyalandı." }
+    if key == "err_copy_clip" { return "Panoya kopyalanamadı." }
+    if key == "q_hint_keys" { return "Internet Archive anahtarları reddedildi (HTTP 401/403). PC'de geçerli anahtarlar kayıtlı olduğunu ve archive.org hesabınızın erişimi olduğunu kontrol edin." }
+    if key == "q_hint_no_space" { return "Xbox'ta hedef sürücüde yeterli boş alan yok. Alan açın veya başka sürücü seçin." }
+    if key == "q_hint_archive" { return "Arşiv bozuk, desteklenmeyen yöntem kullanıyor, CRC hatası var, yanlış oyun sürümü veya açıldığında default.xex yok. Ayrıntılara aşağıdan bakın." }
+    if key == "q_hint_http404" { return "Sunucuda bu dosya yok (HTTP 404). Bağlantı veya öğe kaldırılmış ya da yeniden adlandırılmış olabilir." }
+    if key == "q_hint_rate_limit" { return "archive.org istek sınırı (HTTP 429, çok fazla istek). Bir süre bekleyip tekrar deneyin." }
+    if key == "q_hint_network" { return "Bağlantı zaman aşımına uğradı, koptu veya sunucu adı çözülemedi. Ağ sorunu: yeniden denemek veya sürdürmek yardımcı olabilir." }
+    if key == "q_hint_already" { return "Xbox, bu oyunun zaten yüklü olduğunu bildiriyor." }
+    if key == "q_hint_partial" { return "Dosyaların yalnızca bir kısmı konsolda açıldı veya yüklendi (kısmi kurulum)." }
+    if key == "q_hint_failed" { return "Xbox bu öğe için hata bildirdi. Aşağıdaki konsol mesajına, kayıtlara ve günlük satırlarına bakın." }
+    if key == "q_hint_none" { return "Konsolun kayıtlı günlüklerinde eşleşen hata kaydı yok. Xbox yalnızca son kurulum ve indirmeleri tutar veya günlük Omni360 yeniden başlayınca sıfırlanmış olabilir. Bulunanlar aşağıda." }
+    if key == "q_out_none" { return "Sonuç yok" }
+    if key == "q_out_installed" { return "Yüklendi" }
+    if key == "q_out_already" { return "Zaten yüklü" }
+    if key == "q_out_partial" { return "Kısmi" }
+    if key == "q_out_failed" { return "Başarısız" }
+    if key == "q_out_keys" { return "Anahtarlar reddedildi" }
+    if key == "q_out_nospace" { return "Yer yok" }
+    if key == "q_out_cancelled" { return "İptal edildi" }
     tr_en(key)
 }
 
@@ -4512,10 +5689,10 @@ fn tr_zh(key: str) -> str {
     if key == "sec_conn" { return "连接" }
     if key == "a11y_up_folder" { return "上一级文件夹" }
     if key == "a11y_back" { return "返回" }
-    if key == "a11y_job_remove" { return "???????{1}" }
+    if key == "a11y_job_remove" { return "从队列中移除: {1}" }
     if key == "a11y_actions_for" { return "操作：{1}" }
-    if key == "q_swipe_hint" { return "???????????" }
-    if key == "games_hint" { return "点按游戏行可在“文件”中打开其文件夹。" }
+    if key == "q_swipe_hint" { return "向左滑动任务卡片将其移除。" }
+    if key == "games_hint" { return "点按游戏行可进行收藏、隐藏、重命名、加入集合或打开文件夹。" }
     if key == "m_move_btn" { return "移动" }
     if key == "m_copy_btn" { return "复制" }
     if key == "m_merge_btn" { return "合并" }
@@ -4556,10 +5733,117 @@ fn tr_zh(key: str) -> str {
     if key == "taking_screenshot" { return "正在截图..." }
     if key == "ok_shot_saved" { return "截图已保存到“下载”。" }
     if key == "err_screenshot" { return "无法截取主机画面。" }
-    if key == "power_need_live" { return "请在 Omni360 中启用 guide-live，以便在游戏中使用电源控制。" }
-    if key == "power_need_game" { return "重新启动和关机仅在游戏运行时可用。" }
+    if key == "power_need_live" { return "在 Omni360 中启用 guide-live，即可从手机重启和关机。" }
+    if key == "power_need_game" { return "主界面上的重启和关机需要主机上的 Omni360 更新 Guide 插件。" }
     if key == "ftp_open_failed" { return "无法打开文件夹" }
     if key == "ftp_err_folder_missing" { return "在主机上找不到该文件夹，可能已被移动或删除。" }
     if key == "ftp_in_game_note" { return "主机当前正在运行游戏。返回 Omni360 主界面后，FTP 会自动恢复。" }
+    if key == "gm_tab_fav" { return "收藏" }
+    if key == "gm_tab_hidden" { return "已隐藏" }
+    if key == "gm_badge_fav" { return "收藏" }
+    if key == "gm_badge_hidden" { return "已隐藏" }
+    if key == "gm_fav_on" { return "已收藏：是" }
+    if key == "gm_fav_off" { return "已收藏：否" }
+    if key == "gm_hide_on" { return "在电视游戏中隐藏：是" }
+    if key == "gm_hide_off" { return "在电视游戏中隐藏：否" }
+    if key == "gm_hide_note" { return "隐藏的游戏不会出现在电视的游戏和主界面中，但仍可在电视的“已隐藏”筛选器和本应用中找到。" }
+    if key == "gm_rename_btn" { return "修改名称" }
+    if key == "gm_rename_title" { return "电视上的游戏名称" }
+    if key == "gm_rename_hint" { return "留空或输入原始标题即可恢复原名称。" }
+    if key == "gm_col_t" { return "集合" }
+    if key == "gm_col_note" { return "高亮标签包含此游戏。点按集合标签可添加或移除该游戏。" }
+    if key == "gm_col_none" { return "暂无集合，请在下方创建。" }
+    if key == "gm_new_col_ph" { return "新集合（例如：合作）" }
+    if key == "gm_new_col_add" { return "新建并添加" }
+    if key == "gm_launch_t" { return "启动文件" }
+    if key == "gm_launch_auto" { return "自动（default.xex）" }
+    if key == "gm_launch_note" { return "在电视的游戏列表中启动此游戏时使用的可执行文件。" }
+    if key == "gm_launch_loading" { return "正在读取此文件夹中的 .xex 文件..." }
+    if key == "gm_launch_empty" { return "未找到 .xex 文件，将使用自动启动。" }
+    if key == "gm_saving" { return "正在保存到电脑..." }
+    if key == "gm_saved_pending" { return "已保存到电脑。重新加载 Omni360 后会在电视上生效。" }
+    if key == "gm_demo_local" { return "演示：仅在此手机上更改。" }
+    if key == "gm_pending_t" { return "等待应用到电视的更改" }
+    if key == "gm_pending_b" { return "标记已保存到电脑，重新加载 Omni360 后会在电视上生效。保存与重载之间请勿在 Xbox 上修改标记，否则电视会用旧内存覆盖该文件。" }
+    if key == "gm_reload_btn" { return "应用（重新加载 Omni360）" }
+    if key == "gm_reload_title" { return "重新加载电视上的 Omni360？" }
+    if key == "gm_reload_body" { return "此操作会应用待处理的标记，并仅重启电视上的 Omni360 界面。主机不会关机。大约需要 15-30 秒。保存与重载之间请勿在 Xbox 上修改标记：电视会用旧内存覆盖文件。" }
+    if key == "gm_reload_confirm" { return "重新加载 Omni360" }
+    if key == "gm_reload_sent" { return "重载指令已发送。电视上的 Omni360 将在约 15-30 秒后重启。" }
+    if key == "gm_err_bad_idx" { return "该游戏已不在游戏库列表中。请刷新游戏后重试。" }
+    if key == "gm_err_bad_name" { return "名称为空或含有无效字符。请使用 1 到 64 个不含斜杠的可见字符。" }
+    if key == "gm_err_not_folder" { return "启动文件仅适用于文件夹形式的游戏，不适用于单个游戏包。" }
+    if key == "gm_err_bad_file" { return "请选择位于此游戏文件夹内的 .xex 文件。" }
+    if key == "gm_err_bad_col" { return "集合名称为空或无效，或该集合已不存在。" }
+    if key == "gm_err_col_full" { return "GameMarks.txt 中的集合过多。请先在 Xbox 上删除一个未使用的集合。" }
+    if key == "gm_err_reload_not_dash" { return "应用标记时，主机必须处于 Omni360 主界面，而不是游戏内。" }
+    if key == "gm_err_reload_failed" { return "无法通过 FTP 重启 Omni360。请检查主机的 FTP 访问后重试。" }
+    if key == "gm_err_backup" { return "修改 GameMarks.txt 前无法将备份副本保存到电脑。主机上的文件未被更改。" }
+    if key == "power_confirm_restart_home_body" { return "主机将从主界面重新启动。恢复后需要重新连接。" }
+    if key == "diag_open_btn" { return "显示未列出的文件夹" }
+    if key == "diag_title" { return "游戏库诊断" }
+    if key == "diag_loading" { return "正在通过 FTP 扫描主机上的文件夹..." }
+    if key == "diag_what_shown" { return "通过 FTP 找到的未作为普通游戏列入游戏列表的文件夹和包，以及各自的原因。" }
+    if key == "diag_autoscan_off_note" { return "自动扫描已关闭。在 Xbox 上执行 Settings > Library > Scan now 或重新加载 Omni360 之前，主机会从缓存读取游戏库。" }
+    if key == "diag_scan_paths_t" { return "设置中的扫描文件夹" }
+    if key == "diag_none" { return "可见游戏列表之外没有发现被跳过或额外的文件夹。" }
+    if key == "diag_reason_shelf" { return "属于电视上的{1}页面，不属于游戏库（Library.cache 只保存游戏）。" }
+    if key == "diag_shelf_ports" { return "移植游戏（Ports）" }
+    if key == "diag_shelf_apps" { return "应用" }
+    if key == "diag_shelf_homebrew" { return "自制软件（Homebrew）" }
+    if key == "diag_shelf_emulators" { return "模拟器" }
+    if key == "diag_reason_hidden" { return "在 Library.cache 中，但被 GameMarks.txt 隐藏。在电视上位于游戏 > 已隐藏筛选器。" }
+    if key == "diag_reason_ctype" { return "类型为 {1} 的内容文件夹，不是游戏。TU 更新、DLC、存档和头像物品不会列为游戏。" }
+    if key == "diag_ct_tu" { return "标题更新 (TU)" }
+    if key == "diag_ct_dlc" { return "可下载内容 (DLC)" }
+    if key == "diag_ct_avatar" { return "虚拟形象物品" }
+    if key == "diag_ct_save" { return "游戏存档" }
+    if key == "diag_ct_profile" { return "玩家档案" }
+    if key == "diag_ct_pic" { return "玩家头像图片" }
+    if key == "diag_ct_theme" { return "界面主题" }
+    if key == "diag_ct_cache" { return "系统缓存" }
+    if key == "diag_ct_demo" { return "游戏试玩版" }
+    if key == "diag_ct_video" { return "视频" }
+    if key == "diag_ct_trailer" { return "视频预告片" }
+    if key == "diag_ct_arcade" { return "街机游戏" }
+    if key == "diag_ct_game" { return "完整游戏内容" }
+    if key == "diag_ct_other" { return "其他内容类型" }
+    if key == "diag_reason_skip_hex" { return "文件夹名称是十六进制。扫描器会跳过 TitleID 或内容类型目录等十六进制名称。" }
+    if key == "diag_reason_skip_dollar" { return "文件夹名称以 $ 开头。主机扫描器会忽略以 $ 开头的名称。" }
+    if key == "diag_reason_skip_data" { return "文件夹名称以 .data 结尾。主机扫描器会跳过 .data 文件夹。" }
+    if key == "diag_reason_archive" { return "未解压的压缩包（ZIP、7z、RAR）。扫描器忽略压缩包，只列出解压后的文件和 STFS 包。" }
+    if key == "diag_reason_noexe" { return "此文件夹内没有直接的 .xex、.xbe 可执行文件或游戏包。文件可能深于扫描深度，或复制不完整。" }
+    if key == "diag_reason_outside" { return "包含可执行文件，但位于设置中的扫描文件夹和货架文件夹之外。" }
+    if key == "diag_reason_notpicked" { return "位于扫描文件夹内且有可执行文件，但不在 Library.cache 中。可能原因：嵌套深度超过扫描深度、XEX 头缺失或不可读、扫描根目录下单个 .xex 无 default.xex 或同名文件夹、或作为重复项被合并。请在 Xbox 上执行 Settings > Library > Scan now。" }
+    if key == "diag_reason_other" { return "未在 Omni360 游戏库中列为游戏。请检查文件夹内容并在 Xbox 上执行立即扫描。" }
+    if key == "diag_exes_label" { return "可执行文件：" }
+    if key == "q_diag_btn" { return "查看原因" }
+    if key == "q_diag_title" { return "队列错误诊断" }
+    if key == "q_diag_loading" { return "正在通过 FTP 从主机读取队列记录和 DebugInfo.txt..." }
+    if key == "q_diag_console_says" { return "主机提示" }
+    if key == "q_diag_xbox_recent" { return "主机上的最近错误记录" }
+    if key == "q_diag_log_t" { return "DebugInfo.txt 中匹配的行" }
+    if key == "q_diag_outcome_t" { return "主机结果代码" }
+    if key == "q_copy_report" { return "复制报告给作者" }
+    if key == "q_report_copied" { return "报告已复制到剪贴板。" }
+    if key == "err_copy_clip" { return "无法复制到剪贴板。" }
+    if key == "q_hint_keys" { return "Internet Archive 密钥被拒绝（HTTP 401/403）。请检查电脑端是否保存了正确的密钥，以及你的 archive.org 账号是否有权访问该项目。" }
+    if key == "q_hint_no_space" { return "Xbox 目标磁盘可用空间不足。请清理空间或选择其他磁盘。" }
+    if key == "q_hint_archive" { return "压缩包损坏、压缩方式不受支持、CRC 校验失败、游戏版本不符，或解压后缺少 default.xex。原始详情见下方。" }
+    if key == "q_hint_http404" { return "服务器上没有此文件（HTTP 404）。链接或文件可能已被删除或改名。" }
+    if key == "q_hint_rate_limit" { return "archive.org 请求频率受限（HTTP 429，请求过多）。请稍等片刻后重试。" }
+    if key == "q_hint_network" { return "连接超时、中断或无法解析主机名。属于网络问题：重试或继续下载可能有帮助。" }
+    if key == "q_hint_already" { return "Xbox 报告此游戏已经安装。" }
+    if key == "q_hint_partial" { return "只有部分文件在主机上完成解压或安装（部分安装）。" }
+    if key == "q_hint_failed" { return "Xbox 报告此项目失败。请查看下方的控制台消息、近期记录和日志行。" }
+    if key == "q_hint_none" { return "在主机保存的日志中没有匹配的错误记录。Xbox 只保留近期的安装和下载记录，或日志在 Omni360 重启时被重置。下方列出了找到的记录和日志行。" }
+    if key == "q_out_none" { return "无结果" }
+    if key == "q_out_installed" { return "已安装" }
+    if key == "q_out_already" { return "已安装" }
+    if key == "q_out_partial" { return "部分" }
+    if key == "q_out_failed" { return "失败" }
+    if key == "q_out_keys" { return "密钥被拒绝" }
+    if key == "q_out_nospace" { return "空间不足" }
+    if key == "q_out_cancelled" { return "已取消" }
     tr_en(key)
 }
