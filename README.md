@@ -1,12 +1,25 @@
+<div align="center">
+
 # OmniDash
 
-[![Release](https://img.shields.io/github/v/release/aRczi137/omnidash?style=flat&logo=github&label=release&color=107C10)](https://github.com/aRczi137/omnidash/releases/latest) [![Stars](https://img.shields.io/github/stars/aRczi137/omnidash?style=flat&logo=github&label=stars&color=107C10)](https://github.com/aRczi137/omnidash/stargazers) [![License](https://img.shields.io/badge/license-AGPL--3.0-107C10?style=flat)](LICENSE) [![Downloads](https://img.shields.io/github/downloads/aRczi137/omnidash/total?style=flat&logo=github&label=downloads&color=107C10)](https://github.com/aRczi137/omnidash/releases) [![Android](https://img.shields.io/static/v1?label=Android&message=9%2B&color=107C10&logo=android&logoColor=white)](https://github.com/aRczi137/omnidash/releases/latest)
-
-![OmniDash on Android: library, Start with live temperatures and power controls, and Queue](screenshots/hero.png)
+### An Android companion and Windows helper for Omni360 on Xbox 360
 
 OmniDash turns an Android phone into a companion for an Xbox 360 running [Omni360](https://github.com/JustGillin/omni360). A Windows helper sits on your PC, pairs with the phone and bridges it to the console over your home network.
 
-[**Download the latest release**](https://github.com/aRczi137/omnidash/releases/latest)
+<br>
+
+[![Version](https://img.shields.io/github/v/release/aRczi137/omnidash?label=version&color=107c10)](https://github.com/aRczi137/omnidash/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/aRczi137/omnidash/total?label=downloads&color=107c10)](https://github.com/aRczi137/omnidash/releases)
+[![Platform: Android 9+](https://img.shields.io/badge/platform-Android%209%2B-107c10?logo=android&logoColor=white)](https://github.com/aRczi137/omnidash/releases/latest)
+[![Built with Blood](https://img.shields.io/badge/built%20with-Blood-b91c1c)](#build-and-test-from-source)
+[![Built with Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](#build-and-test-from-source)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+**[Download the latest release](https://github.com/aRczi137/omnidash/releases/latest)** &nbsp;·&nbsp; **[What you can do](#what-you-can-do)** &nbsp;·&nbsp; **[Screenshots](#screenshots)** &nbsp;·&nbsp; **[How it works](#how-it-works)** &nbsp;·&nbsp; **[Build from source](#build-and-test-from-source)**
+
+</div>
+
+![OmniDash on Android: library, Start with live temperatures and power controls, and Queue](screenshots/hero.png)
 
 ## What you can do
 
