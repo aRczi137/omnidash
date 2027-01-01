@@ -146,7 +146,7 @@ Always pass `OMNIDASH_HELPER_DIR` explicitly to the helper checkout that has the
 
 ```powershell
 $env:OMNIDASH_HELPER_DIR = "<absolute path to helper source with dash endpoints>"
-python scripts\release_dash.py --version 0.2.17 --version-code 19 --helper-version 1.4.6 --tag v0.2.17 --notes-file release-notes.md
+python scripts\release_dash.py --version 0.2.19 --version-code 21 --helper-version 1.4.7 --tag v0.2.19 --notes-file release-notes.md
 # Add --publish only after reviewing the release and approving public upload:
 # python scripts\release_dash.py ... --publish
 ```
